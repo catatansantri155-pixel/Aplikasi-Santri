@@ -168,15 +168,13 @@ html[data-tema="gelap"] body {
   border-radius: 999px;
 }
 
-/* Bilah simpan/aksi digeser ke atas kapsul (tinggi kapsul
+/* Bilah simpan (melayang) digeser ke atas kapsul (tinggi kapsul
    ±74px + jarak dasar 12px) agar tidak tertutup; hanya di
    bawah 1024px — di desktop kapsul sembunyi dan bilah kembali
-   menempel dasar mengikuti aturan ui.css. */
+   menempel dasar mengikuti aturan ui.css. Bilah aksi tidak lagi
+   di sini: ia kini dalam aliran dokumen (globals.css). */
 @media (max-width: 1023px) {
   .bilah-simpan {
-    bottom: calc(94px + env(safe-area-inset-bottom));
-  }
-  .bilah-aksi {
     bottom: calc(94px + env(safe-area-inset-bottom));
   }
 }

@@ -78,8 +78,7 @@ button {
   max-width: 1180px;
   padding: 22px 16px 100px;
 }
-.konten:has(.bilah-simpan),
-.konten:has(.bilah-aksi) {
+.konten:has(.bilah-simpan) {
   padding-bottom: calc(190px + env(safe-area-inset-bottom));
 }
 h1.judul-halaman,
@@ -1072,7 +1071,6 @@ h1.judul-halaman,
   border-radius: 10px;
   box-shadow: 0 2px 8px #18263d09;
   background: var(--permukaan);
-  bottom: calc(var(--tinggi-nav) + 10px + env(safe-area-inset-bottom));
 }
 .tabel-bungkus {
   border: 1px solid var(--garis);
@@ -1212,8 +1210,7 @@ h1.judul-halaman,
   .konten {
     padding: 30px 28px 48px;
   }
-  .konten:has(.bilah-simpan),
-  .konten:has(.bilah-aksi) {
+  .konten:has(.bilah-simpan) {
     padding-bottom: 124px;
   }
   h1.judul-halaman,
@@ -1249,7 +1246,6 @@ h1.judul-halaman,
     padding: 14px 28px;
   }
   .bilah-aksi {
-    bottom: auto;
     border: 0;
     padding: 12px 0 0;
     box-shadow: none;
