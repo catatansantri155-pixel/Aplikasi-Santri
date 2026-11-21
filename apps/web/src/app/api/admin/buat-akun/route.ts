@@ -15,8 +15,15 @@
  *    akun dibuat dengan email_confirm:true, lalu profiles disisipkan.
  *    Bila sisipan profil gagal, akun auth DIHAPUS lagi (rollback)
  *    agar tidak ada akun yatim tanpa profil/peran.
- * 4. Kata sandi sementara hanya dikembalikan SEKALI pada respons
- *    sukses — tidak disimpan, tidak dicatat ke log.
+ * 4. Kata sandi sementara dikembalikan pada respons sukses, dan —
+ *    atas perintah user 21 Nov 2026 — juga DICATAT ke tabel
+ *    arsip_kredensial (migrasi 20261121150200) dengan klien layanan,
+ *    agar tidak hilang bila admin lupa / keluar halaman sebelum
+ *    menyerahkannya. Arsip hanya dapat dibaca admin (RLS). Pencatatan
+ *    arsip TIDAK BOLEH menggagalkan pembuatan akun: bila sisipan
+ *    arsip gagal (mis. migrasi belum dijalankan), akun tetap terbuat
+ *    dan respons membawa arsipTercatat:false agar UI memperingatkan
+ *    admin untuk menyalin kredensial saat itu juga.
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -192,5 +199,25 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  return NextResponse.json({ email, kataSandiSementara }, { status: 201 });
+  // 5) Catat kredensial awal ke arsip (khusus admin, RLS). Kegagalan
+  //    pencatatan TIDAK membatalkan akun — admin cukup diberi tahu
+  //    lewat arsipTercatat:false pada respons sukses.
+  let arsipTercatat = true;
+  const { error: galatArsip } = await klienLayanan
+    .from("arsip_kredensial")
+    .insert({
+      profile_id: dibuat.user.id,
+      nama,
+      email,
+      sandi: kataSandiSementara,
+      peran,
+    });
+  if (galatArsip) {
+    arsipTercatat = false;
+  }
+
+  return NextResponse.json(
+    { email, kataSandiSementara, arsipTercatat },
+    { status: 201 },
+  );
 }

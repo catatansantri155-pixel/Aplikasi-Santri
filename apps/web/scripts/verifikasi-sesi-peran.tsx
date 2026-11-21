@@ -42,6 +42,20 @@ assert.equal(bolehInput("pengajar_diniyyah", "diniyyah"), true);
 assert.equal(bolehInput("pengajar_diniyyah", "hifzh"), false);
 assert.equal(bolehInput("admin", "kehadiran"), false);
 
+/* ---- 3b. Gerbang Arsip Kredensial: modul admin HANYA admin ----
+   Bagian "Arsip Kredensial" (email + sandi awal akun staf, perintah
+   user 21 Nov 2026) tinggal di dalam halaman /admin yang digerbang
+   modul "admin"; matriks ini memastikan tidak ada peran lain yang
+   dapat membuka halamannya. Penegakan data: RLS arsip_kredensial
+   hanya admin (migrasi 20261121150200). */
+assert.equal(bolehAksesModul("admin", "admin"), true);
+assert.equal(bolehAksesModul("pengajar_hifzh", "admin"), false);
+assert.equal(bolehAksesModul("pengajar_diniyyah", "admin"), false);
+assert.equal(bolehAksesModul("musyrif", "admin"), false);
+assert.equal(bolehAksesModul("wali", "admin"), false);
+assert.equal(bolehAksesModul(null, "admin"), false);
+assert.equal(bolehAksesModul(undefined, "admin"), false);
+
 /* ---- 4. PanelAnalitik: panel lintas peran tidak dirender ---- */
 const propsPanel = {
   data: {

@@ -21,8 +21,12 @@ import { Putaran } from "@/components/Muat";
  *    oleh wali di halaman /daftar — bukan lagi panel Supabase.
  * 4) Akun: pembuatan akun staf (pengajar hifzh/diniyyah, musyrif;
  *    wali bila perlu) oleh admin lewat route server
- *    /api/admin/buat-akun (kunci layanan Supabase di env server;
- *    kata sandi sementara tampil sekali). Bila kunci layanan belum
+ *    /api/admin/buat-akun (kunci layanan Supabase di env server).
+ *    Kredensial hasil pembuatan punya tombol Salin untuk surel dan
+ *    kata sandi, dan — perintah user 21 Nov 2026 — route mencatat
+ *    email + kata sandi AWAL ke tabel arsip_kredensial; bagian
+ *    "Arsip Kredensial" di tab ini memuat daftarnya (salin / hapus),
+ *    khusus admin (RLS hanya admin). Bila kunci layanan belum
  *    dipasang, tab menampilkan pesan fitur belum aktif (501).
  *
  * Gerbang peran: PenjagaModul modul "admin" (src/lib/akses.ts) —
@@ -70,6 +74,11 @@ import {
   type SemesterLengkap,
   type TautanWali,
 } from "@/lib/data/admin";
+import {
+  ambilArsipKredensial,
+  hapusArsipKredensial,
+  type ArsipKredensial,
+} from "@/lib/data/arsip-kredensial";
 
 /** "1 Jul 2026" dari tanggal ISO YYYY-MM-DD (gaya ringkas beranda). */
 function formatTanggalSingkat(iso: string): string {
@@ -78,6 +87,46 @@ function formatTanggalSingkat(iso: string): string {
     month: "short",
     year: "numeric",
   });
+}
+
+/** "21 Nov 2026, 14.05" dari timestamptz ISO (waktu catat arsip). */
+function formatTanggalWaktu(iso: string): string {
+  return new Date(iso).toLocaleString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+/**
+ * Tombol salin kecil untuk kredensial (surel / kata sandi): menyalin
+ * teks ke papan klip dan memberi umpan balik singkat "Tersalin".
+ */
+function TombolSalin({ teks, label }: { teks: string; label: string }) {
+  const [tersalin, setTersalin] = useState(false);
+  async function salin() {
+    try {
+      await navigator.clipboard.writeText(teks);
+      setTersalin(true);
+      window.setTimeout(() => setTersalin(false), 1600);
+    } catch {
+      // Papan klip tidak tersedia (izin/konteks) — teks tetap terlihat
+      // di layar untuk disalin manual; jangan tampilkan galat.
+      setTersalin(false);
+    }
+  }
+  return (
+    <button
+      type="button"
+      className="tombol tombol-kecil tombol-sekunder"
+      onClick={() => void salin()}
+      aria-label={`Salin ${label}`}
+    >
+      {tersalin ? "Tersalin" : "Salin"}
+    </button>
+  );
 }
 
 export type TabAdmin = "santri" | "semester" | "wali" | "akun";
@@ -154,8 +203,31 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
   const [hasilAkun, setHasilAkun] = useState<{
     email: string;
     kataSandiSementara: string;
+    /** Apakah route berhasil mencatat kredensial ini ke arsip. */
+    arsipTercatat: boolean;
   } | null>(null);
   const [sedangBuatAkun, setSedangBuatAkun] = useState(false);
+
+  // Arsip kredensial (tab Akun) — dimuat terpisah agar kegagalannya
+  // (mis. migrasi arsip belum dijalankan) tidak menggagalkan panel.
+  const [daftarArsip, setDaftarArsip] = useState<ArsipKredensial[]>([]);
+  const [galatArsip, setGalatArsip] = useState<string | null>(null);
+  const [pesanArsip, setPesanArsip] = useState<string | null>(null);
+
+  const muatArsip = useCallback(async () => {
+    try {
+      const hasil = await ambilArsipKredensial();
+      setDaftarArsip(hasil.data);
+      setGalatArsip(null);
+      if (hasil.sumberContoh) setSumberContoh(true);
+    } catch (e: unknown) {
+      setGalatArsip(
+        e instanceof Error
+          ? e.message
+          : "Arsip kredensial belum dapat dimuat.",
+      );
+    }
+  }, []);
 
   const muatSemua = useCallback(async () => {
     const [kelasHasil, santriHasil, semesterHasil, waliHasil, tautanHasil] =
@@ -187,6 +259,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
   /* Muat profil + semua data panel; juga target tombol coba lagi. */
   const muatAwal = useCallback(async () => {
     setGalatMuat(null);
+    void muatArsip();
     try {
       const [profilHasil] = await Promise.all([
         ambilProfilSaya(),
@@ -198,7 +271,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
         e instanceof Error ? e.message : "Gagal memuat data panel admin.",
       );
     }
-  }, [muatSemua]);
+  }, [muatSemua, muatArsip]);
 
   useEffect(() => {
     void muatAwal();
@@ -506,8 +579,12 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
           peran: peranAkun,
         }),
       });
-      const data: { error?: unknown; email?: unknown; kataSandiSementara?: unknown } =
-        await respons.json().catch(() => ({}));
+      const data: {
+        error?: unknown;
+        email?: unknown;
+        kataSandiSementara?: unknown;
+        arsipTercatat?: unknown;
+      } = await respons.json().catch(() => ({}));
       if (respons.status === 501) {
         // Kunci layanan belum dipasang di server (langkah manual pemilik).
         setAkunBelumAktif(true);
@@ -524,13 +601,43 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       setHasilAkun({
         email: String(data.email ?? emailAkun),
         kataSandiSementara: String(data.kataSandiSementara ?? ""),
+        arsipTercatat: data.arsipTercatat === true,
       });
       setNamaAkun("");
       setEmailAkun("");
+      // Segarkan daftar arsip agar kredensial yang baru dicatat
+      // langsung tampil di bagian Arsip Kredensial.
+      await muatArsip();
     } catch {
       setPesanAkun("Gagal menghubungi server. Coba lagi beberapa saat lagi.");
     } finally {
       setSedangBuatAkun(false);
+    }
+  }
+
+  /* ---------------- Arsip kredensial: hapus entri ---------------- */
+
+  async function tanganiHapusArsip(arsip: ArsipKredensial) {
+    // Konfirmasi menyebut nama + akibatnya: hanya entri arsip yang
+    // hilang; akun pemiliknya tetap ada dan tetap dapat masuk.
+    if (
+      !window.confirm(
+        `Hapus arsip kredensial ${arsip.nama} (${arsip.email})? Hanya catatan arsipnya yang hilang — akunnya tetap ada dan pemiliknya tetap dapat masuk seperti biasa.`,
+      )
+    ) {
+      return;
+    }
+    setPesanArsip(null);
+    try {
+      await hapusArsipKredensial(arsip.id);
+      setPesanArsip(
+        `Arsip kredensial dihapus: ${arsip.nama} (${arsip.email}).`,
+      );
+      await muatArsip();
+    } catch (e: unknown) {
+      setPesanArsip(
+        e instanceof Error ? e.message : "Gagal menghapus arsip kredensial.",
+      );
     }
   }
 
@@ -1158,6 +1265,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
 
       {/* ------------ 4) Buat akun pengguna ------------ */}
       {tab === "akun" && (
+      <>
       <section className="kartu">
         <h2>Buat akun pengguna</h2>
         <p>
@@ -1166,7 +1274,8 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
           umumnya mendaftar sendiri di halaman Daftar). Sistem membuat
           kata sandi sementara yang kuat — serahkan langsung ke pemilik
           akun dan minta ia mengubahnya lewat halaman Akun setelah
-          masuk pertama kali.
+          masuk pertama kali. Kredensial setiap akun yang dibuat juga
+          tersimpan di bagian Arsip Kredensial di bawah, khusus admin.
         </p>
         {akunBelumAktif && (
           <p className="pesan-galat" role="alert">
@@ -1227,18 +1336,163 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
           <div style={{ marginTop: 12 }}>
             <p className="pesan-sukses" role="status">
               Akun dibuat untuk <strong>{hasilAkun.email}</strong>.
-              Kata sandi sementara:{" "}
-              <strong>{hasilAkun.kataSandiSementara}</strong>
             </p>
-            <p className="catatan-kaki" style={{ marginTop: 8 }}>
-              Kata sandi sementara hanya tampil sekali di sini dan
-              tidak disimpan di mana pun. Serahkan langsung ke pemilik
-              akun; setelah masuk, ia dapat mengubahnya di halaman
-              Akun.
-            </p>
+            <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  flexWrap: "wrap",
+                }}
+              >
+                <span style={{ flex: "1 1 200px" }}>
+                  Surel: <strong>{hasilAkun.email}</strong>
+                </span>
+                <TombolSalin teks={hasilAkun.email} label="surel" />
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  flexWrap: "wrap",
+                }}
+              >
+                <span style={{ flex: "1 1 200px" }}>
+                  Kata sandi sementara:{" "}
+                  <strong>{hasilAkun.kataSandiSementara}</strong>
+                </span>
+                <TombolSalin
+                  teks={hasilAkun.kataSandiSementara}
+                  label="kata sandi sementara"
+                />
+              </div>
+            </div>
+            {hasilAkun.arsipTercatat ? (
+              <p className="catatan-kaki" style={{ marginTop: 8 }}>
+                Kredensial ini juga tersimpan di bagian Arsip
+                Kredensial di bawah (hanya dapat dibuka admin), jadi
+                dapat disalin lagi kapan pun. Serahkan ke pemilik akun;
+                setelah masuk, ia dapat mengubah kata sandinya di
+                halaman Akun.
+              </p>
+            ) : (
+              <p className="pesan-galat" role="alert" style={{ marginTop: 8 }}>
+                Akun berhasil dibuat, tetapi kredensialnya GAGAL
+                dicatat ke arsip. Salin surel dan kata sandi di atas
+                sekarang — setelah halaman ini ditutup, kata sandi
+                sementara tidak dapat ditampilkan lagi.
+              </p>
+            )}
           </div>
         )}
       </section>
+
+      {/* ------------ 5) Arsip kredensial (khusus admin) ------------ */}
+      <section className="kartu">
+        <h2>Arsip kredensial</h2>
+        <p>
+          Email dan kata sandi awal setiap akun yang dibuat admin
+          tersimpan di sini, agar tidak hilang bila belum sempat
+          diserahkan ke pemilik akun. Bagian ini hanya dapat dibuka
+          Admin Utama — peran lain tidak dapat melihatnya sama sekali.
+        </p>
+        <p className="catatan-kaki">
+          Yang tersimpan adalah kata sandi AWAL saat akun dibuat. Bila
+          pemilik akun sudah mengganti kata sandinya sendiri, arsip
+          ini tidak ikut berubah — kata sandi di arsip mungkin tidak
+          lagi berlaku untuk masuk.
+        </p>
+        {galatArsip ? (
+          <p className="pesan-galat" role="alert">
+            Arsip kredensial belum dapat dimuat: {galatArsip}
+          </p>
+        ) : daftarArsip.length === 0 ? (
+          <p>
+            Belum ada arsip kredensial. Kredensial akun pertama yang
+            dibuat lewat formulir di atas akan tercatat di sini.
+          </p>
+        ) : (
+          <div style={{ display: "grid", gap: 12, marginTop: 10 }}>
+            {daftarArsip.map((a) => (
+              <div
+                key={a.id}
+                style={{
+                  paddingBottom: 12,
+                  borderBottom: "1px solid var(--garis)",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <AvatarInisial nama={a.nama} ukuran="kecil" />
+                  <div style={{ flex: "1 1 180px" }}>
+                    <div style={{ fontWeight: 700 }}>{a.nama}</div>
+                    <div
+                      style={{ color: "var(--teks-redup)", fontSize: 13 }}
+                    >
+                      {(LABEL_PERAN as Record<string, string>)[a.peran] ??
+                        a.peran}{" "}
+                      · Dicatat {formatTanggalWaktu(a.dibuatPada)}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="tombol tombol-kecil tombol-sekunder"
+                    aria-label={`Hapus arsip kredensial ${a.nama}`}
+                    onClick={() => void tanganiHapusArsip(a)}
+                  >
+                    Hapus dari arsip
+                  </button>
+                </div>
+                <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <span style={{ flex: "1 1 200px" }}>
+                      Surel: <strong>{a.email}</strong>
+                    </span>
+                    <TombolSalin teks={a.email} label={`surel ${a.nama}`} />
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <span style={{ flex: "1 1 200px" }}>
+                      Kata sandi awal: <strong>{a.sandi}</strong>
+                    </span>
+                    <TombolSalin
+                      teks={a.sandi}
+                      label={`kata sandi awal ${a.nama}`}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {pesanArsip && (
+          <p className="catatan-kaki" role="status" style={{ marginTop: 10 }}>
+            {pesanArsip}
+          </p>
+        )}
+      </section>
+      </>
       )}
       </div>
     </>
