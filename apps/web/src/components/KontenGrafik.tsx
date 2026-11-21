@@ -41,6 +41,12 @@
  *   lagi khusus grafik itu, BUKAN tulisan "Belum ada data".
  * - Label grafik pertama diperjelas: yang dihitung adalah catatan
  *   hadir per pekan, bukan jumlah santri unik.
+ *
+ * Gerbang jenis sesi (perintah user 21 Nov 2026): panel setoran hifzh
+ * tidak dimuat & tidak dirender untuk pengajar diniyyah; panel nilai
+ * diniyyah tidak dimuat & tidak dirender untuk pengajar hifzh; grafik
+ * kehadiran pengajar hanya menjumlahkan sesi miliknya. Peran dibaca
+ * lebih dulu — sebelum peran diketahui, tidak ada grafik yang dimuat.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PenandaTahap from "@/components/PenandaTahap";
@@ -53,13 +59,19 @@ import {
 } from "@/lib/data/rekap";
 import { ambilDaftarSantri } from "@/lib/data/santri";
 import {
+  ambilDaftarMapel,
   ambilNilaiHarianSantri,
   ambilNilaiUjianSantri,
   ambilSemester,
   hitungRingkasanMapel,
+  MAPEL_DINIYYAH_CONTOH,
   type SemesterRef,
 } from "@/lib/data/diniyyah";
 import { ambilDaftarSesi } from "@/lib/data/olahraga";
+import { ambilProfilLogin } from "@/lib/sesi";
+import { daftarSesiUntukPeran, sesiBolehDilihat } from "@/lib/akses";
+import type { SesiKehadiran } from "@/lib/data/kehadiran";
+import type { Peran } from "@/lib/peran";
 
 /* ------------------------------------------------------------------ */
 /* Tipe & pembantu                                                    */
@@ -104,6 +116,38 @@ interface OpsiSemester {
 }
 
 export default function KontenGrafik() {
+  /* Peran akun yang masuk: undefined = belum dibaca (belum ada grafik
+     yang dimuat); null = mode contoh / profil tak terbaca (perilaku
+     lama: semua panel tampil). */
+  const [peran, setPeran] = useState<Peran | null | undefined>(undefined);
+
+  useEffect(() => {
+    let aktif = true;
+    ambilProfilLogin()
+      .then((p) => {
+        if (aktif) setPeran(p?.peran ?? null);
+      })
+      .catch(() => {
+        if (aktif) setPeran(null);
+      });
+    return () => {
+      aktif = false;
+    };
+  }, []);
+
+  /* Sesi tunggal milik pengajar (untuk menyaring rekap kehadiran);
+     undefined untuk peran bersesi ganda / contoh. */
+  const sesiKunci: SesiKehadiran | undefined =
+    peran && daftarSesiUntukPeran(peran).length === 1
+      ? daftarSesiUntukPeran(peran)[0]
+      : undefined;
+  const bolehHifzh =
+    peran === undefined || peran === null || sesiBolehDilihat(peran, "hifzh");
+  const bolehDiniyyah =
+    peran === undefined ||
+    peran === null ||
+    sesiBolehDilihat(peran, "diniyyah");
+
   // a. Kehadiran per pekan
   const [hadirPerPekan, setHadirPerPekan] = useState<TitikBatang[] | null>(
     null,
@@ -143,9 +187,10 @@ export default function KontenGrafik() {
   /* ---- a. Hadir per pekan: jumlahkan catatan hadir lintas santri,
          8 pekan terakhir. ---- */
   const muatPekanan = useCallback(async () => {
+    if (peran === undefined) return;
     setGalatPekanan(null);
     try {
-      const pekanan = await ambilRekapPekanan();
+      const pekanan = await ambilRekapPekanan(sesiKunci);
       tandaiContoh(pekanan.sumberContoh);
       const perPekan = new Map<string, number>();
       for (const b of pekanan.data) {
@@ -168,16 +213,17 @@ export default function KontenGrafik() {
         e instanceof Error ? e.message : "Gagal memuat data kehadiran.",
       );
     }
-  }, [tandaiContoh]);
+  }, [tandaiContoh, peran, sesiKunci]);
 
   /* ---- b. Donat: daftar semester + baris rekap semester; donat
          hanya menjumlahkan baris pada semester terpilih. ---- */
   const muatDonat = useCallback(async () => {
+    if (peran === undefined) return;
     setGalatDonat(null);
     try {
       const [semesterHasil, semesteran] = await Promise.all([
         ambilSemester(),
-        ambilRekapSemester(),
+        ambilRekapSemester(sesiKunci),
       ]);
       tandaiContoh(semesterHasil.sumberContoh || semesteran.sumberContoh);
       setDaftarSemester(semesterHasil.data);
@@ -202,11 +248,18 @@ export default function KontenGrafik() {
         e instanceof Error ? e.message : "Gagal memuat data semester.",
       );
     }
-  }, [tandaiContoh]);
+  }, [tandaiContoh, peran, sesiKunci]);
 
   /* ---- c + e. Progres setoran per pekan & proporsi L vs U dari
          agregat hifzh yang sama. ---- */
   const muatHifzh = useCallback(async () => {
+    if (peran === undefined) return;
+    // Pengajar diniyyah: data hifzh tidak dimuat sama sekali.
+    if (!bolehHifzh) {
+      setProgresHifzh([]);
+      setProporsiLU({ l: 0, u: 0 });
+      return;
+    }
     setGalatHifzh(null);
     try {
       const agregat = await ambilAgregatGrafikHifzh();
@@ -237,15 +290,29 @@ export default function KontenGrafik() {
         e instanceof Error ? e.message : "Gagal memuat data hifzh.",
       );
     }
-  }, [tandaiContoh]);
+  }, [tandaiContoh, peran, bolehHifzh]);
 
   /* ---- d. Rata-rata nilai diniyyah per mapel: per santri yang bisa
          diakses peran ini (RLS), diringkas lalu dirata-rata. ---- */
   const muatDiniyyah = useCallback(async () => {
+    if (peran === undefined) return;
+    // Pengajar hifzh: data diniyyah tidak dimuat sama sekali.
+    if (!bolehDiniyyah) {
+      setRataMapel([]);
+      return;
+    }
     setGalatDiniyyah(null);
     try {
       const daftar = await ambilDaftarSantri();
       tandaiContoh(daftar.sumberContoh);
+      // Daftar mapel dari sumber terkelola (tabel diniyyah_mapel);
+      // cadangan: konstanta contoh bila daftar kosong/gagal dibaca.
+      const mapelHasil = await ambilDaftarMapel().catch(() => null);
+      const namaMapelAktif = (mapelHasil?.data ?? [])
+        .filter((m) => m.aktif)
+        .map((m) => m.nama);
+      const daftarMapel =
+        namaMapelAktif.length > 0 ? namaMapelAktif : MAPEL_DINIYYAH_CONTOH;
       const perMapel = new Map<string, number[]>();
       await Promise.all(
         daftar.data.map(async (s) => {
@@ -254,7 +321,11 @@ export default function KontenGrafik() {
             ambilNilaiUjianSantri(s.id),
           ]);
           tandaiContoh(harian.sumberContoh || ujian.sumberContoh);
-          for (const r of hitungRingkasanMapel(harian.data, ujian.data)) {
+          for (const r of hitungRingkasanMapel(
+            harian.data,
+            ujian.data,
+            daftarMapel,
+          )) {
             if (r.rataGabungan === null) continue;
             const ada = perMapel.get(r.mapel) ?? [];
             ada.push(r.rataGabungan);
@@ -278,10 +349,11 @@ export default function KontenGrafik() {
         e instanceof Error ? e.message : "Gagal memuat data diniyyah.",
       );
     }
-  }, [tandaiContoh]);
+  }, [tandaiContoh, peran, bolehDiniyyah]);
 
   /* ---- f. Sesi olahraga per bulan: kelompokkan tanggal sesi. ---- */
   const muatOlahraga = useCallback(async () => {
+    if (peran === undefined) return;
     setGalatOlahraga(null);
     try {
       const sesi = await ambilDaftarSesi();
@@ -305,7 +377,7 @@ export default function KontenGrafik() {
         e instanceof Error ? e.message : "Gagal memuat data olahraga.",
       );
     }
-  }, [tandaiContoh]);
+  }, [tandaiContoh, peran]);
 
   useEffect(() => {
     void muatPekanan();
@@ -371,6 +443,7 @@ export default function KontenGrafik() {
         semester={opsiSemester}
         semesterId={semesterTerpilih?.id ?? ""}
         onSemester={setSemesterId}
+        tampil={{ setoran: bolehHifzh, nilai: bolehDiniyyah }}
       />
     </>
   );

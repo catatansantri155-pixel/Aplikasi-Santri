@@ -11,10 +11,14 @@ import { Putaran } from "@/components/Muat";
  * 2) Tabel ringkasan per mapel: rata-rata harian, nilai ujian gasal,
  *    nilai ujian genap, dan rata-rata gabungan.
  *
- * DUA PENANDA KEJUJURAN di halaman ini (belum final, menunggu user):
- * - Daftar mapel masih MAPEL CONTOH — PDF jadwal diniyyah belum ada.
- *   Setiap kemunculan mapel di halaman ini dilabeli "contoh"; daftarnya
- *   hidup di satu konstanta MAPEL_DINIYYAH_CONTOH (lib/data/diniyyah.ts).
+ * PENANDA KEJUJURAN di halaman ini:
+ * - Daftar mapel DIKELOLA DARI APLIKASI (perintah user 21 Nov 2026):
+ *   sumbernya tabel diniyyah_mapel lewat ambilDaftarMapel di
+ *   lib/data/diniyyah.ts; admin & pengajar diniyyah menambah, mengubah,
+ *   menonaktifkan, dan menghapus mapel dari bagian "Kelola mata
+ *   pelajaran" di halaman ini. Isi awal daftar adalah contoh umum
+ *   madrasah (benih migrasi) yang pondok sesuaikan sendiri mengikuti
+ *   jadwal resminya — karena itu mapel tidak lagi dilabeli "contoh".
  * - Rata-rata memakai RUMUS SEMENTARA (rata-rata sederhana), ditandai
  *   jelas di tabel, menunggu rumus resmi dari user.
  * Slot waktu yang pasti dari rancangan: 10.30–11.30, Ba'da Zhuhur,
@@ -52,21 +56,25 @@ import { ambilProfilLogin } from "@/lib/sesi";
 import type { Peran } from "@/lib/peran";
 import {
   CATATAN_RUMUS_SEMENTARA,
-  LABEL_MAPEL_CONTOH,
   LABEL_SEMESTER,
   MAPEL_DINIYYAH_CONTOH,
   SLOT_DINIYYAH,
+  ambilDaftarMapel,
   ambilNilaiHarianSantri,
   ambilNilaiUjianSantri,
   ambilSemester,
   formatNilai,
+  hapusMapel,
   hapusNilaiHarian,
   hapusNilaiUjian,
   hitungRingkasanMapel,
   simpanNilaiHarian,
   simpanNilaiUjian,
+  tambahMapel,
+  ubahMapel,
   ubahNilaiHarian,
   ubahNilaiUjian,
+  type MapelDiniyyah,
   type NilaiHarian,
   type NilaiUjian,
   type SemesterRef,
@@ -101,14 +109,9 @@ function tanggalHariIni(): string {
   return `${d.getFullYear()}-${dua(d.getMonth() + 1)}-${dua(d.getDate())}`;
 }
 
-/** Label mapel dengan penanda contoh (daftar mapel resmi belum ada). */
+/** Label mapel — daftar mapel kini terkelola dari aplikasi. */
 function LabelMapel({ mapel }: { mapel: string }) {
-  return (
-    <>
-      {mapel}{" "}
-      <span style={{ color: "var(--teks-redup)", fontSize: 12 }}>(contoh)</span>
-    </>
-  );
+  return <>{mapel}</>;
 }
 
 export type TabDiniyyah = "harian" | "ujian" | "ringkasan";
@@ -148,6 +151,17 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
   const [santriId, setSantriId] = useState<string>("");
   const [mapel, setMapel] = useState<string>(MAPEL_DINIYYAH_CONTOH[0]);
 
+  // Daftar mapel terkelola (tabel diniyyah_mapel / gudang contoh)
+  const [daftarMapel, setDaftarMapel] = useState<MapelDiniyyah[]>([]);
+  const [mapelTermuat, setMapelTermuat] = useState(false);
+  // Keadaan bagian "Kelola mata pelajaran"
+  const [namaMapelBaru, setNamaMapelBaru] = useState("");
+  const [editMapelId, setEditMapelId] = useState<string | null>(null);
+  const [namaEditMapel, setNamaEditMapel] = useState("");
+  const [urutanEditMapel, setUrutanEditMapel] = useState("");
+  const [pesanMapel, setPesanMapel] = useState<string | null>(null);
+  const [sibukMapel, setSibukMapel] = useState(false);
+
   // Nilai milik santri terpilih
   const [harian, setHarian] = useState<NilaiHarian[]>([]);
   const [ujian, setUjian] = useState<NilaiUjian[]>([]);
@@ -166,20 +180,38 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
   const [pesanUjian, setPesanUjian] = useState<string | null>(null);
   const [simpanUjianBerjalan, setSimpanUjianBerjalan] = useState(false);
 
-  /* Muat daftar santri + semester sekali; juga target coba lagi. */
+  /* Muat daftar santri + semester + mapel sekali; juga target coba lagi. */
   const muatAwal = useCallback(async () => {
     setGalatMuat(null);
     try {
-      const [santriHasil, semesterHasil, profilLogin] = await Promise.all([
-        ambilDaftarSantri(),
-        ambilSemester(),
-        ambilProfilLogin(),
-      ]);
+      const [santriHasil, semesterHasil, profilLogin, mapelHasil] =
+        await Promise.all([
+          ambilDaftarSantri(),
+          ambilSemester(),
+          ambilProfilLogin(),
+          // Daftar mapel boleh gagal sendiri (mis. migrasi tabel mapel
+          // belum dijalankan): halaman tetap jalan dengan daftar
+          // cadangan, bagian kelola menampilkan pesannya.
+          ambilDaftarMapel().catch(() => null),
+        ]);
       setPeranMasuk(profilLogin?.peran ?? null);
       setIdMasuk(profilLogin?.id ?? null);
       setSemuaSantri(santriHasil.data);
       setDaftarSemester(semesterHasil.data);
       setSumberContoh(santriHasil.sumberContoh || semesterHasil.sumberContoh);
+      if (mapelHasil) {
+        setDaftarMapel(mapelHasil.data);
+        setMapelTermuat(true);
+        // Pilihan mapel awal mengikuti daftar terkelola: pertahankan
+        // pilihan lama bila masih aktif; bila tidak, mapel aktif
+        // pertama.
+        const aktif = mapelHasil.data.filter((m) => m.aktif);
+        setMapel((lama) =>
+          aktif.some((m) => m.nama === lama)
+            ? lama
+            : (aktif[0]?.nama ?? lama),
+        );
+      }
       // Santri TIDAK dipilih otomatis (audit Fase 1): pilihan awal
       // kosong agar nilai tidak berisiko masuk ke anak yang salah.
       // Semester bawaan form ujian (audit Fase 3): semester yang
@@ -263,9 +295,25 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
   const pantauanAdmin =
     !sumberContoh && peranMasuk !== null && !bolehInput(peranMasuk, "diniyyah");
 
+  /* Nama mapel AKTIF dari daftar terkelola — sumber chip pilihan &
+     baris ringkasan. Bila daftar belum termuat/kosong, cadangan
+     konstanta contoh agar halaman tetap berfungsi. */
+  const namaMapelAktif = useMemo(() => {
+    const aktif = daftarMapel.filter((m) => m.aktif).map((m) => m.nama);
+    return aktif.length > 0 ? aktif : MAPEL_DINIYYAH_CONTOH;
+  }, [daftarMapel]);
+
+  /* Kelola mapel hanya untuk admin & pengajar diniyyah (RLS tabel
+     diniyyah_mapel menegakkan hal yang sama di database). Mode
+     contoh: boleh, karena semua datanya fiktif. */
+  const bolehKelolaMapel =
+    sumberContoh ||
+    peranMasuk === "admin" ||
+    peranMasuk === "pengajar_diniyyah";
+
   const ringkasan = useMemo(
-    () => hitungRingkasanMapel(harian, ujian),
-    [harian, ujian],
+    () => hitungRingkasanMapel(harian, ujian, namaMapelAktif),
+    [harian, ujian, namaMapelAktif],
   );
 
   /* Nilai yang SUDAH tercatat untuk konteks form saat ini (audit
@@ -311,7 +359,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
         nilai,
       });
       setPesanHarian(
-        `Tersimpan: nilai harian ${mapel} (contoh) untuk ${santriTerpilih?.nama ?? "santri terpilih"} tanggal ${hasil.data.tanggal} = ${formatNilai(hasil.data.nilai)}.` +
+        `Tersimpan: nilai harian ${mapel} untuk ${santriTerpilih?.nama ?? "santri terpilih"} tanggal ${hasil.data.tanggal} = ${formatNilai(hasil.data.nilai)}.` +
           (hasil.sumberContoh
             ? " (Data contoh — tersimpan sementara di halaman ini.)"
             : ""),
@@ -359,7 +407,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
         nilai,
       });
       setPesanUjian(
-        `Tersimpan: nilai ujian ${hasil.data.semesterNama} (${LABEL_SEMESTER[hasil.data.jenisSemester]}) mapel ${mapel} (contoh) untuk ${santriTerpilih?.nama ?? "santri terpilih"} = ${formatNilai(hasil.data.nilai)}.` +
+        `Tersimpan: nilai ujian ${hasil.data.semesterNama} (${LABEL_SEMESTER[hasil.data.jenisSemester]}) mapel ${mapel} untuk ${santriTerpilih?.nama ?? "santri terpilih"} = ${formatNilai(hasil.data.nilai)}.` +
           (hasil.sumberContoh
             ? " (Data contoh — tersimpan sementara di halaman ini.)"
             : ""),
@@ -481,6 +529,118 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
     }
   }
 
+  /* ---------- Kelola mata pelajaran (admin & pengajar diniyyah) ---- */
+
+  /** Muat ulang daftar mapel setelah perubahan; jaga pilihan mapel
+      tetap menunjuk mapel aktif (pindah ke mapel aktif pertama bila
+      yang terpilih barusan dihapus/dinonaktifkan). */
+  const muatUlangMapel = useCallback(async () => {
+    const hasil = await ambilDaftarMapel();
+    setDaftarMapel(hasil.data);
+    setMapelTermuat(true);
+    const aktif = hasil.data.filter((m) => m.aktif);
+    setMapel((lama) =>
+      aktif.some((m) => m.nama === lama) ? lama : (aktif[0]?.nama ?? lama),
+    );
+  }, []);
+
+  async function tanganiTambahMapel() {
+    setPesanMapel(null);
+    if (!namaMapelBaru.trim()) {
+      setPesanMapel("Isi dulu nama mata pelajaran barunya.");
+      return;
+    }
+    setSibukMapel(true);
+    try {
+      const hasil = await tambahMapel(namaMapelBaru);
+      setNamaMapelBaru("");
+      setPesanMapel(
+        `Mapel "${hasil.data.nama}" ditambahkan dan langsung bisa dipilih.` +
+          (hasil.sumberContoh
+            ? " (Data contoh — tersimpan sementara di halaman ini.)"
+            : ""),
+      );
+      await muatUlangMapel();
+    } catch (e: unknown) {
+      setPesanMapel(
+        e instanceof Error ? e.message : "Gagal menambah mata pelajaran.",
+      );
+    } finally {
+      setSibukMapel(false);
+    }
+  }
+
+  async function tanganiSimpanUbahMapel(m: MapelDiniyyah) {
+    setPesanMapel(null);
+    const urutan = Number(urutanEditMapel);
+    if (
+      urutanEditMapel.trim() === "" ||
+      Number.isNaN(urutan) ||
+      urutan < 0 ||
+      !Number.isInteger(urutan)
+    ) {
+      setPesanMapel("Urutan harus berupa bilangan bulat 0 atau lebih.");
+      return;
+    }
+    setSibukMapel(true);
+    try {
+      await ubahMapel(m.id, { nama: namaEditMapel, urutan });
+      setEditMapelId(null);
+      setPesanMapel(`Mapel diperbarui menjadi "${namaEditMapel.trim()}".`);
+      await muatUlangMapel();
+    } catch (e: unknown) {
+      setPesanMapel(
+        e instanceof Error ? e.message : "Gagal mengubah mata pelajaran.",
+      );
+    } finally {
+      setSibukMapel(false);
+    }
+  }
+
+  async function tanganiAktifMapel(m: MapelDiniyyah) {
+    setPesanMapel(null);
+    setSibukMapel(true);
+    try {
+      await ubahMapel(m.id, { aktif: !m.aktif });
+      setPesanMapel(
+        m.aktif
+          ? `Mapel "${m.nama}" dinonaktifkan — hilang dari pilihan isian, nilai lamanya tetap tersimpan.`
+          : `Mapel "${m.nama}" diaktifkan kembali.`,
+      );
+      await muatUlangMapel();
+    } catch (e: unknown) {
+      setPesanMapel(
+        e instanceof Error ? e.message : "Gagal mengubah status mapel.",
+      );
+    } finally {
+      setSibukMapel(false);
+    }
+  }
+
+  async function tanganiHapusMapel(m: MapelDiniyyah) {
+    if (
+      !window.confirm(
+        `Hapus mapel "${m.nama}" dari daftar? Mapel yang sudah memiliki nilai tidak dapat dihapus dan akan ditolak dengan penjelasan.`,
+      )
+    ) {
+      return;
+    }
+    setPesanMapel(null);
+    setSibukMapel(true);
+    try {
+      await hapusMapel(m.id);
+      if (editMapelId === m.id) setEditMapelId(null);
+      setPesanMapel(`Mapel "${m.nama}" dihapus dari daftar.`);
+      await muatUlangMapel();
+    } catch (e: unknown) {
+      setPesanMapel(
+        e instanceof Error ? e.message : "Gagal menghapus mata pelajaran.",
+      );
+    } finally {
+      setSibukMapel(false);
+    }
+  }
+
   return (
     <>
       {sumberContoh && (
@@ -495,18 +655,22 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
         Slot kegiatan: {SLOT_DINIYYAH.join(" · ")}.
       </p>
 
-      {/* Penanda jujur: mapel contoh + rumus sementara. Kini ringkas
-          satu baris yang bisa dibuka (audit Fase 3) — transparansi
-          dipertahankan, tetapi tidak lagi mendominasi halaman kerja. */}
+      {/* Penanda jujur: daftar mapel kini terkelola dari aplikasi;
+          yang belum final tinggal rumus rata-rata. Kotak ini ringkas
+          satu baris yang bisa dibuka (audit Fase 3). */}
       <details className="rincian">
-        <summary>Konfigurasi akademik belum final</summary>
+        <summary>Konfigurasi akademik</summary>
         <div>
           <p>
-            <strong>{LABEL_MAPEL_CONTOH}:</strong> daftar mata pelajaran di
-            halaman ini (Nahwu, Shorof, Fiqih, Tauhid) adalah contoh umum
-            madrasah, bukan daftar resmi pondok. Daftar resmi mengikuti PDF
-            jadwal diniyyah dari user; bila sudah ada, daftar ini diganti dari
-            satu konstanta di lapisan data.
+            <strong>Daftar mata pelajaran dikelola dari aplikasi.</strong>{" "}
+            Admin &amp; pengajar diniyyah dapat menambah, mengubah,
+            menonaktifkan, dan menghapus mapel lewat bagian &ldquo;Kelola
+            mata pelajaran&rdquo; pada kartu Santri &amp; mata pelajaran di
+            bawah. Isi awal daftar (Nahwu, Shorof, Fiqih, Tauhid) adalah
+            contoh umum madrasah — sesuaikan dengan jadwal resmi pondok dari
+            sana. Mapel yang sudah memiliki nilai tidak dapat diganti nama
+            atau dihapus, agar riwayat nilai santri tidak hilang;
+            nonaktifkan saja bila tidak dipakai lagi.
           </p>
           <p>
             <strong>Rata-rata masih rumus sementara.</strong>{" "}
@@ -575,14 +739,14 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
                   marginBottom: 6,
                 }}
               >
-                Mata pelajaran (contoh)
+                Mata pelajaran
               </span>
               <div
                 className="grup-chip"
                 role="group"
                 aria-label="Mata pelajaran"
               >
-                {MAPEL_DINIYYAH_CONTOH.map((m) => (
+                {namaMapelAktif.map((m) => (
                   <button
                     key={m}
                     type="button"
@@ -596,6 +760,184 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
               </div>
             </div>
           </div>
+
+          {/* Kelola mata pelajaran — hanya admin & pengajar diniyyah
+              (mode contoh: boleh, datanya fiktif). Ditaruh sebagai
+              rincian terlipat agar kartu kerja harian tetap ringkas. */}
+          {bolehKelolaMapel && (
+            <details className="rincian" style={{ marginTop: 14 }}>
+              <summary>Kelola mata pelajaran</summary>
+              <div>
+                {!mapelTermuat ? (
+                  <p className="catatan-kaki">
+                    Daftar mapel terkelola belum dapat dimuat (pada mode
+                    Supabase, tabel mapel dibuat lewat migrasi
+                    20261121150000). Pilihan mapel di atas sementara memakai
+                    daftar cadangan.
+                  </p>
+                ) : (
+                  <>
+                    <div style={{ display: "grid", gap: 8 }}>
+                      {daftarMapel.map((m) => (
+                        <div
+                          key={m.id}
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: 10,
+                            flexWrap: "wrap",
+                            paddingBottom: 8,
+                            borderBottom: "1px solid var(--garis)",
+                            fontSize: 14,
+                          }}
+                        >
+                          {editMapelId === m.id ? (
+                            <span
+                              style={{
+                                display: "flex",
+                                gap: 6,
+                                alignItems: "center",
+                                flexWrap: "wrap",
+                              }}
+                            >
+                              <input
+                                type="text"
+                                value={namaEditMapel}
+                                onChange={(e) =>
+                                  setNamaEditMapel(e.target.value)
+                                }
+                                aria-label="Nama mapel"
+                                style={{ minHeight: 40, maxWidth: 200 }}
+                              />
+                              <input
+                                type="number"
+                                min={0}
+                                step={1}
+                                value={urutanEditMapel}
+                                onChange={(e) =>
+                                  setUrutanEditMapel(e.target.value)
+                                }
+                                aria-label="Urutan tampil"
+                                style={{ width: 76, minHeight: 40 }}
+                              />
+                              <button
+                                type="button"
+                                className="tombol tombol-kecil"
+                                onClick={() => void tanganiSimpanUbahMapel(m)}
+                                disabled={sibukMapel}
+                              >
+                                Simpan
+                              </button>
+                              <button
+                                type="button"
+                                className="tombol tombol-kecil tombol-sekunder"
+                                onClick={() => setEditMapelId(null)}
+                              >
+                                Batal
+                              </button>
+                            </span>
+                          ) : (
+                            <>
+                              <span>
+                                <strong>{m.nama}</strong>{" "}
+                                <span
+                                  style={{
+                                    color: "var(--teks-redup)",
+                                    fontSize: 12,
+                                  }}
+                                >
+                                  urutan {m.urutan} ·{" "}
+                                  {m.aktif ? "aktif" : "nonaktif"}
+                                </span>
+                              </span>
+                              <span
+                                style={{
+                                  display: "flex",
+                                  gap: 6,
+                                  flexWrap: "wrap",
+                                }}
+                              >
+                                <button
+                                  type="button"
+                                  className="tombol tombol-kecil tombol-sekunder"
+                                  onClick={() => {
+                                    setEditMapelId(m.id);
+                                    setNamaEditMapel(m.nama);
+                                    setUrutanEditMapel(String(m.urutan));
+                                    setPesanMapel(null);
+                                  }}
+                                >
+                                  Ubah
+                                </button>
+                                <button
+                                  type="button"
+                                  className="tombol tombol-kecil tombol-sekunder"
+                                  onClick={() => void tanganiAktifMapel(m)}
+                                  disabled={sibukMapel}
+                                >
+                                  {m.aktif ? "Nonaktifkan" : "Aktifkan"}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="tombol tombol-kecil tombol-sekunder"
+                                  onClick={() => void tanganiHapusMapel(m)}
+                                  disabled={sibukMapel}
+                                >
+                                  Hapus
+                                </button>
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      ))}
+                      {daftarMapel.length === 0 && (
+                        <p style={{ margin: 0 }}>
+                          Belum ada mata pelajaran terdaftar — tambahkan yang
+                          pertama di bawah ini.
+                        </p>
+                      )}
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: 8,
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        marginTop: 12,
+                      }}
+                    >
+                      <input
+                        type="text"
+                        value={namaMapelBaru}
+                        onChange={(e) => setNamaMapelBaru(e.target.value)}
+                        placeholder="Nama mapel baru, mis. Akhlak"
+                        aria-label="Nama mata pelajaran baru"
+                        style={{ minHeight: 44, flex: "1 1 200px" }}
+                      />
+                      <button
+                        type="button"
+                        className="tombol"
+                        onClick={() => void tanganiTambahMapel()}
+                        disabled={sibukMapel || !namaMapelBaru.trim()}
+                      >
+                        {sibukMapel && <Putaran />} Tambah mapel
+                      </button>
+                    </div>
+                  </>
+                )}
+                {pesanMapel && (
+                  <p
+                    className="catatan-kaki"
+                    role="status"
+                    style={{ marginTop: 10 }}
+                  >
+                    {pesanMapel}
+                  </p>
+                )}
+              </div>
+            </details>
+          )}
         </section>
 
         {/* ------------ Form nilai harian ------------ */}
@@ -811,7 +1153,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
                   <tr>
-                    <th style={GAYA_SEL}>Mapel (contoh)</th>
+                    <th style={GAYA_SEL}>Mapel</th>
                     <th style={GAYA_SEL_ANGKA}>Rata-rata harian</th>
                     <th style={GAYA_SEL_ANGKA}>Ujian gasal</th>
                     <th style={GAYA_SEL_ANGKA}>Ujian genap</th>

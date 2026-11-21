@@ -10,9 +10,18 @@ import { RangkaKartu, RangkaDaftar } from "@/components/Muat";
  *   semester ringkas, dibaca dari src/lib/data/hifzh.ts.
  * - Tab Diniyyah: ringkasan nilai per mapel santri ini dari
  *   src/lib/data/diniyyah.ts (nilai harian + ujian gasal/genap +
- *   rata-rata gabungan). Daftar mapel masih CONTOH menunggu PDF
- *   jadwal dan rata-rata masih RUMUS SEMENTARA — keduanya ditandai
+ *   rata-rata gabungan). Daftar mapel kini dikelola dari aplikasi
+ *   (tabel diniyyah_mapel; kelola di modul Diniyyah oleh admin &
+ *   pengajar diniyyah); rata-rata masih RUMUS SEMENTARA dan ditandai
  *   apa adanya di UI, mengikuti modul Diniyyah.
+ * - Gerbang tab per peran (perintah user 21 Nov 2026): tab Hifzh
+ *   hanya tampil untuk peran yang berhak atas data hifzh, tab
+ *   Diniyyah hanya untuk peran diniyyah, dan riwayat Kehadiran
+ *   disaring ke jenis sesi milik peran yang masuk — mengikuti
+ *   daftarSesiUntukPeran di src/lib/akses.ts. Admin, musyrif, dan
+ *   wali tetap melihat semua seperti semula; bila peran belum bisa
+ *   dipastikan (mode contoh / profil belum terbaca) semua tab tampil
+ *   seperti perilaku lama.
  * - Tab Catatan: daftar catatan santri ini dari
  *   src/lib/data/catatan.ts (ambilCatatanSantri).
  * Data dibaca lewat lapisan data (src/lib/data/); selama env Supabase
@@ -60,16 +69,19 @@ import {
   type NilaiSetoran,
 } from "@/lib/hifzh";
 import {
+  ambilDaftarMapel,
   ambilNilaiHarianSantri,
   ambilNilaiUjianSantri,
   CATATAN_RUMUS_SEMENTARA,
   formatNilai,
   hitungRingkasanMapel,
-  LABEL_MAPEL_CONTOH,
   MAPEL_DINIYYAH_CONTOH,
   type NilaiHarian,
   type NilaiUjian,
 } from "@/lib/data/diniyyah";
+import { ambilProfilLogin } from "@/lib/sesi";
+import { sesiBolehDilihat } from "@/lib/akses";
+import type { Peran } from "@/lib/peran";
 import {
   ambilCatatanSantri,
   LABEL_KATEGORI as LABEL_KATEGORI_CATATAN,
@@ -165,14 +177,10 @@ const GAYA_SEL_ANGKA: CSSProperties = {
   fontVariantNumeric: "tabular-nums",
 };
 
-/** Label mapel dengan penanda contoh (daftar mapel resmi belum ada). */
+/** Label mapel — daftar mapel kini dikelola dari aplikasi (modul
+ *  Diniyyah), jadi tidak lagi berlabel contoh. */
 function LabelMapel({ mapel }: { mapel: string }) {
-  return (
-    <>
-      {mapel}{" "}
-      <span style={{ color: "var(--teks-redup)", fontSize: 12 }}>(contoh)</span>
-    </>
-  );
+  return <>{mapel}</>;
 }
 
 export default function HalamanDetailSantri({
@@ -190,6 +198,13 @@ export default function HalamanDetailSantri({
   const [harianDiniyyah, setHarianDiniyyah] = useState<NilaiHarian[]>([]);
   const [ujianDiniyyah, setUjianDiniyyah] = useState<NilaiUjian[]>([]);
   const [catatan, setCatatan] = useState<CatatanMusyrif[]>([]);
+  /** Peran akun yang masuk (null = belum bisa dipastikan: mode
+      contoh atau profil belum terbaca → semua tab tampil seperti
+      perilaku lama). Dipakai gerbang tab Hifzh/Diniyyah per peran. */
+  const [peranSaya, setPeranSaya] = useState<Peran | null>(null);
+  /** Nama mapel aktif dari sumber terkelola (tabel diniyyah_mapel);
+      kosong = pakai daftar contoh sebagai cadangan. */
+  const [namaMapel, setNamaMapel] = useState<string[]>([]);
   /** Batas riwayat setoran yang dimuat (50 → 100 → 200, audit Fase 1). */
   const [batasSetoran, setBatasSetoran] = useState(50);
   const [sumberSetoranContoh, setSumberSetoranContoh] = useState(false);
@@ -213,6 +228,8 @@ export default function HalamanDetailSantri({
         harianHasil,
         ujianDiniyyahHasil,
         catatanHasil,
+        profilLogin,
+        mapelHasil,
       ] = await Promise.all([
         ambilDetailSantri(id),
         ambilRiwayatKehadiranSantri(id),
@@ -224,7 +241,15 @@ export default function HalamanDetailSantri({
         ambilNilaiHarianSantri(id),
         ambilNilaiUjianSantri(id),
         ambilCatatanSantri(id),
+        // Peran untuk gerbang tab; kegagalan membaca profil tidak
+        // boleh menggagalkan pemuatan halaman (peran = belum pasti).
+        ambilProfilLogin().catch(() => null),
+        ambilDaftarMapel().catch(() => null),
       ]);
+      setPeranSaya(profilLogin?.peran ?? null);
+      setNamaMapel(
+        (mapelHasil?.data ?? []).filter((m) => m.aktif).map((m) => m.nama),
+      );
       setSantri(detail.data);
       setRiwayat(riwayatHasil.data);
       setLogRevisi(logHasil.data);
@@ -271,6 +296,33 @@ export default function HalamanDetailSantri({
     muatSetoran(batasSetoran).catch(() => setSetoran([]));
   }, [muatSetoran, batasSetoran]);
 
+  /* Gerbang per peran (21 Nov 2026): tab & data hifzh hanya untuk
+     peran berhak hifzh, diniyyah hanya untuk peran diniyyah.
+     Peran belum pasti (null — mode contoh / profil belum terbaca)
+     mempertahankan perilaku lama: semua tampil. */
+  const peranDiketahui = peranSaya !== null;
+  const lihatHifzh =
+    !peranDiketahui || sesiBolehDilihat(peranSaya, "hifzh");
+  const lihatDiniyyah =
+    !peranDiketahui || sesiBolehDilihat(peranSaya, "diniyyah");
+  const tabTerlihat = TAB.filter(
+    (t) =>
+      t.kunci === "kehadiran" ||
+      t.kunci === "catatan" ||
+      (t.kunci === "hifzh" ? lihatHifzh : lihatDiniyyah),
+  );
+  const tabEfektif: KunciTab = tabTerlihat.some((t) => t.kunci === tabAktif)
+    ? tabAktif
+    : "kehadiran";
+  /** Riwayat kehadiran tersaring ke jenis sesi milik peran ini. */
+  const riwayatTerlihat = useMemo(
+    () =>
+      riwayat.filter(
+        (b) => !peranDiketahui || sesiBolehDilihat(peranSaya, b.sesiJenis),
+      ),
+    [riwayat, peranDiketahui, peranSaya],
+  );
+
   const ringkasan = useMemo(() => {
     const hitung: Record<StatusKehadiran, number> = {
       hadir: 0,
@@ -278,13 +330,18 @@ export default function HalamanDetailSantri({
       izin: 0,
       alpa: 0,
     };
-    for (const b of riwayat) hitung[b.status] += 1;
+    for (const b of riwayatTerlihat) hitung[b.status] += 1;
     return hitung;
-  }, [riwayat]);
+  }, [riwayatTerlihat]);
 
   const ringkasanDiniyyah = useMemo(
-    () => hitungRingkasanMapel(harianDiniyyah, ujianDiniyyah),
-    [harianDiniyyah, ujianDiniyyah],
+    () =>
+      hitungRingkasanMapel(
+        harianDiniyyah,
+        ujianDiniyyah,
+        namaMapel.length > 0 ? namaMapel : MAPEL_DINIYYAH_CONTOH,
+      ),
+    [harianDiniyyah, ujianDiniyyah, namaMapel],
   );
 
   const logPerBaris = useMemo(() => {
@@ -345,6 +402,40 @@ export default function HalamanDetailSantri({
     );
   }
 
+  /* Kartu ringkas kepala halaman — kartu setoran hanya tampil bila
+     peran berhak data hifzh, kartu rata-rata hanya bila berhak
+     diniyyah; kartu kehadiran mengikuti riwayat yang tersaring. */
+  const kartuRingkas: { label: string; nilai: string }[] = [
+    ...(lihatHifzh
+      ? [{ label: "Setoran tercatat", nilai: String(setoran.length) }]
+      : []),
+    {
+      label: "Kehadiran",
+      nilai:
+        riwayatTerlihat.length > 0
+          ? `${Math.round((ringkasan.hadir / riwayatTerlihat.length) * 100)}%`
+          : "—",
+    },
+    ...(lihatDiniyyah
+      ? [
+          {
+            label: "Rata-rata diniyyah",
+            nilai: (() => {
+              const gabungan = ringkasanDiniyyah
+                .map((r) => r.rataGabungan)
+                .filter((x): x is number => x !== null);
+              if (gabungan.length === 0) return "—";
+              const rata =
+                gabungan.reduce((a, b) => a + b, 0) / gabungan.length;
+              return rata.toLocaleString("id-ID", {
+                maximumFractionDigits: 1,
+              });
+            })(),
+          },
+        ]
+      : []),
+  ];
+
   return (
     <>
       {sumberContoh && (
@@ -371,40 +462,18 @@ export default function HalamanDetailSantri({
         </div>
       </div>
 
-      {/* Tiga kartu ringkas prototipe — angka NYATA santri ini:
-          jumlah setoran, persen hadir, rata-rata diniyyah. */}
+      {/* Kartu ringkas prototipe — angka NYATA santri ini, tersaring
+          per hak peran: jumlah setoran, persen hadir, rata-rata
+          diniyyah. */}
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+          gridTemplateColumns: `repeat(${kartuRingkas.length}, minmax(0, 1fr))`,
           gap: 12,
           marginBottom: 16,
         }}
       >
-        {[
-          { label: "Setoran tercatat", nilai: String(setoran.length) },
-          {
-            label: "Kehadiran",
-            nilai:
-              riwayat.length > 0
-                ? `${Math.round((ringkasan.hadir / riwayat.length) * 100)}%`
-                : "—",
-          },
-          {
-            label: "Rata-rata diniyyah",
-            nilai: (() => {
-              const gabungan = ringkasanDiniyyah
-                .map((r) => r.rataGabungan)
-                .filter((x): x is number => x !== null);
-              if (gabungan.length === 0) return "—";
-              const rata =
-                gabungan.reduce((a, b) => a + b, 0) / gabungan.length;
-              return rata.toLocaleString("id-ID", {
-                maximumFractionDigits: 1,
-              });
-            })(),
-          },
-        ].map((k) => (
+        {kartuRingkas.map((k) => (
           <div
             key={k.label}
             style={{
@@ -438,10 +507,11 @@ export default function HalamanDetailSantri({
         ))}
       </div>
 
-      {/* Kerangka tab pill — bisa diklik; isi per tab di bawah. */}
+      {/* Kerangka tab pill — bisa diklik; tab Hifzh/Diniyyah hanya
+          dirender untuk peran yang berhak atas datanya. */}
       <div role="tablist" aria-label="Bagian data santri" className="tab-pil">
-        {TAB.map((t) => {
-          const aktifTab = tabAktif === t.kunci;
+        {tabTerlihat.map((t) => {
+          const aktifTab = tabEfektif === t.kunci;
           return (
             <button
               key={t.kunci}
@@ -455,7 +525,7 @@ export default function HalamanDetailSantri({
         })}
       </div>
 
-      {tabAktif === "kehadiran" && (
+      {tabEfektif === "kehadiran" && (
         <>
           <section className="kartu">
             <h2>Ringkasan kehadiran</h2>
@@ -470,19 +540,23 @@ export default function HalamanDetailSantri({
               ))}
             </div>
             <p className="catatan-kaki" style={{ marginTop: 10 }}>
-              Dari {riwayat.length} sesi terakhir yang tercatat (hifzh &
-              diniyyah). Rekap pekanan dan semesteran lengkap ada di modul
-              Rekap.
+              Dari {riwayatTerlihat.length} sesi terakhir yang tercatat (
+              {lihatHifzh && lihatDiniyyah
+                ? "hifzh & diniyyah"
+                : lihatHifzh
+                  ? "sesi hifzh"
+                  : "sesi diniyyah"}
+              ). Rekap pekanan dan semesteran lengkap ada di modul Rekap.
             </p>
           </section>
 
           <section className="kartu">
             <h2>Riwayat kehadiran</h2>
-            {riwayat.length === 0 && (
+            {riwayatTerlihat.length === 0 && (
               <p>Belum ada catatan kehadiran untuk santri ini.</p>
             )}
             <div style={{ display: "grid", gap: 10 }}>
-              {riwayat.map((b) => (
+              {riwayatTerlihat.map((b) => (
                 <div
                   key={b.id}
                   style={{
@@ -518,7 +592,7 @@ export default function HalamanDetailSantri({
         </>
       )}
 
-      {tabAktif === "hifzh" && (
+      {tabEfektif === "hifzh" && (
         <>
           <section className="kartu">
             <h2>Riwayat setoran Buku Hafalan</h2>
@@ -624,15 +698,19 @@ export default function HalamanDetailSantri({
         </>
       )}
 
-      {tabAktif === "diniyyah" && (
+      {tabEfektif === "diniyyah" && (
         <>
           <section className="kartu">
             <h2>Nilai diniyyah per mapel</h2>
             <p>
-              <strong>{LABEL_MAPEL_CONTOH}:</strong> daftar mata pelajaran (
-              {MAPEL_DINIYYAH_CONTOH.join(", ")}) adalah contoh umum madrasah,
-              bukan daftar resmi pondok — daftar resmi mengikuti PDF jadwal
-              diniyyah dari user.
+              Daftar mata pelajaran (
+              {(namaMapel.length > 0
+                ? namaMapel
+                : MAPEL_DINIYYAH_CONTOH
+              ).join(", ")}
+              ) dikelola dari modul Diniyyah oleh admin &amp; pengajar
+              diniyyah — sesuaikan dari sana bila jadwal resmi pondok
+              berubah.
             </p>
             <p>
               Kolom rata-rata memakai <strong>rumus sementara</strong>{" "}
@@ -647,7 +725,7 @@ export default function HalamanDetailSantri({
               >
                 <thead>
                   <tr>
-                    <th style={GAYA_SEL}>Mapel (contoh)</th>
+                    <th style={GAYA_SEL}>Mapel</th>
                     <th style={GAYA_SEL_ANGKA}>Rata-rata harian</th>
                     <th style={GAYA_SEL_ANGKA}>Ujian gasal</th>
                     <th style={GAYA_SEL_ANGKA}>Ujian genap</th>
@@ -762,7 +840,7 @@ export default function HalamanDetailSantri({
         </>
       )}
 
-      {tabAktif === "catatan" && (
+      {tabEfektif === "catatan" && (
         <section className="kartu">
           <h2>Catatan keseharian santri ini</h2>
           {catatan.length === 0 && <p>Belum ada catatan untuk santri ini.</p>}

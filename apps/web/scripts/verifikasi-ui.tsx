@@ -78,7 +78,18 @@ for (const [role, menu] of Object.entries(expected)) {
     !html.includes("beranda-menu-panah"),
     "Tidak ada chevron pada tombol menu",
   );
-  assert.ok(html.includes(">17</dd>") && html.includes(">23</dd>"));
+  assert.ok(html.includes(">17</dd>"));
+  // Gerbang sesi per peran (21 Nov 2026): angka setoran adalah data
+  // hifzh — batang "Setoran" di RincianAktivitas TIDAK lagi tampil
+  // untuk pengajar diniyyah; peran lain tetap melihatnya.
+  if (peran === "pengajar_diniyyah") {
+    assert.ok(
+      !html.includes(">23</dd>"),
+      "Angka setoran hifzh tidak tampil untuk pengajar diniyyah",
+    );
+  } else {
+    assert.ok(html.includes(">23</dd>"));
+  }
   if (peran !== "admin") assert.ok(!html.includes('href="/admin"'));
   for (const m of modulBeranda(peran))
     assert.ok(

@@ -9,19 +9,31 @@ export default function RincianAktivitas({
   memuat,
   galat,
   onMuatUlang,
+  sembunyikanSetoran = false,
 }: {
   statistik: StatistikBeranda | null;
   wali: boolean;
   memuat: boolean;
   galat: boolean;
   onMuatUlang: () => void;
+  /**
+   * Gerbang jenis kepengajaran (21 Nov 2026): batang "Setoran" adalah
+   * angka hifzh — disembunyikan untuk pengajar diniyyah. Statistiknya
+   * sendiri berasal dari RPC gabungan statistik_beranda, jadi
+   * penyaringan dilakukan di level render di sini.
+   */
+  sembunyikanSetoran?: boolean;
 }) {
   const baris = [
-    {
-      label: wali ? "Setoran tercatat" : "Setoran hari ini",
-      nilai: statistik?.setoran,
-      warna: "#218a7b",
-    },
+    ...(!sembunyikanSetoran
+      ? [
+          {
+            label: wali ? "Setoran tercatat" : "Setoran hari ini",
+            nilai: statistik?.setoran,
+            warna: "#218a7b",
+          },
+        ]
+      : []),
     {
       label: wali ? "Kehadiran tercatat" : "Kehadiran hari ini",
       nilai: statistik?.kehadiran,

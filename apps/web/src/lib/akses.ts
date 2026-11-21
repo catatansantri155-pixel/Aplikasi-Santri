@@ -153,6 +153,51 @@ export function bolehRevisiKehadiran(peran: Peran | null | undefined): boolean {
   return peran === PERAN.ADMIN;
 }
 
+/* ------------------------------------------------------------------ */
+/* Gerbang JENIS SESI per peran (perintah user 21 Nov 2026)            */
+/*                                                                     */
+/* Prinsip user: pengajar hifzh hanya memegang fitur & data hifzh,     */
+/* pengajar diniyyah hanya fitur & data diniyyah — tidak ada fitur     */
+/* lintas peran. Peta modul di atas memisahkan HALAMAN Hifzh dan       */
+/* Diniyyah, tetapi halaman bersama (Kehadiran, Laporan, detail        */
+/* santri) merender data KEDUA jenis untuk kedua pengajar. Peta di     */
+/* bawah ini yang dipakai halaman bersama untuk menyaring DATA yang    */
+/* dirender per jenis sesi:                                            */
+/* - admin: kedua jenis (tetap semua, terkelompok jelas per jenis).    */
+/* - pengajar_hifzh: hanya "hifzh".                                    */
+/* - pengajar_diniyyah: hanya "diniyyah".                              */
+/* - musyrif & wali: kedua jenis — cakupan mereka TIDAK berubah        */
+/*   (wali memang hanya menerima data anaknya sendiri lewat RLS;       */
+/*   musyrif membaca perkembangan santri seperti semula).              */
+/* - peran belum diketahui (null): tidak ada jenis yang boleh tampil,  */
+/*   agar data lintas peran tidak berkedip sebelum profil termuat.     */
+/* Penegakan tulis di database sudah per sesi (RLS 0005 + penguatan    */
+/* 20261109); peta ini menutup sisi tampilannya.                       */
+/* ------------------------------------------------------------------ */
+
+/** Jenis sesi/konten berkepengajaran: hifzh atau diniyyah. */
+export type JenisSesi = "hifzh" | "diniyyah";
+
+export const SEMUA_JENIS_SESI: JenisSesi[] = ["hifzh", "diniyyah"];
+
+/** Daftar jenis sesi yang datanya boleh dirender untuk peran ini. */
+export function daftarSesiUntukPeran(
+  peran: Peran | null | undefined,
+): JenisSesi[] {
+  if (!peran) return [];
+  if (peran === PERAN.PENGAJAR_HIFZH) return ["hifzh"];
+  if (peran === PERAN.PENGAJAR_DINIYYAH) return ["diniyyah"];
+  return [...SEMUA_JENIS_SESI];
+}
+
+/** True bila data jenis sesi ini boleh tampil untuk peran tsb. */
+export function sesiBolehDilihat(
+  peran: Peran | null | undefined,
+  sesi: JenisSesi,
+): boolean {
+  return daftarSesiUntukPeran(peran).includes(sesi);
+}
+
 /**
  * MODE PANTAUAN ADMIN (keputusan user 4 Nov 2026): Admin Utama
  * bertugas MEMANTAU dan MENGOREKSI/REVISI entri yang sudah ada —

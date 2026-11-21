@@ -43,6 +43,13 @@ export interface PropsPanelAnalitik {
   semester: { id: string; label: string }[];
   semesterId: string;
   onSemester: (id: string) => void;
+  /**
+   * Gerbang panel per jenis kepengajaran (21 Nov 2026): panel setoran
+   * hifzh & hasil setoran hanya dirender bila `setoran` true; panel
+   * nilai diniyyah hanya bila `nilai` true. Bawaan keduanya tampil —
+   * pemanggil (KontenGrafik) yang menyaring mengikuti peran.
+   */
+  tampil?: { setoran?: boolean; nilai?: boolean };
 }
 const jumlah = (d: TitikAnalitik[] | null) =>
   d === null ? null : d.reduce((s, b) => s + b.nilai, 0);
@@ -135,7 +142,11 @@ export default function PanelAnalitik({
   semester,
   semesterId,
   onSemester,
+  tampil,
 }: PropsPanelAnalitik) {
+  const tampilSetoran = tampil?.setoran !== false;
+  const tampilNilai = tampil?.nilai !== false;
+  const jumlahPanel = 3 + (tampilSetoran ? 2 : 0) + (tampilNilai ? 1 : 0);
   const kpi: {
     label: string;
     nilai: number | null;
@@ -150,21 +161,30 @@ export default function PanelAnalitik({
       ikon: "kehadiran",
       utama: true,
     },
-    {
-      label: "Setoran hifzh",
-      nilai: galat.setoran ? null : jumlah(data.setoran),
-      cakupan: "8 pekan terakhir",
-      ikon: "hifzh",
-    },
-    {
-      label: "Rata-rata mapel",
-      nilai:
-        galat.nilai || data.nilai === null || !data.nilai.length
-          ? null
-          : data.nilai.reduce((s, b) => s + b.rata, 0) / data.nilai.length,
-      cakupan: "Gabungan harian & ujian",
-      ikon: "diniyyah",
-    },
+    ...(tampilSetoran
+      ? [
+          {
+            label: "Setoran hifzh",
+            nilai: galat.setoran ? null : jumlah(data.setoran),
+            cakupan: "8 pekan terakhir",
+            ikon: "hifzh" as NamaIkon,
+          },
+        ]
+      : []),
+    ...(tampilNilai
+      ? [
+          {
+            label: "Rata-rata mapel",
+            nilai:
+              galat.nilai || data.nilai === null || !data.nilai.length
+                ? null
+                : data.nilai.reduce((s, b) => s + b.rata, 0) /
+                  data.nilai.length,
+            cakupan: "Gabungan harian & ujian",
+            ikon: "diniyyah" as NamaIkon,
+          },
+        ]
+      : []),
     {
       label: "Sesi olahraga",
       nilai: galat.olahraga ? null : jumlah(data.olahraga),
@@ -182,7 +202,8 @@ export default function PanelAnalitik({
           <p>Angka mengikuti data yang dapat diakses akun Anda.</p>
         </div>
         <span className="analitik-tag">
-          <Ikon nama="rekap" ukuran={15} />6 analitik
+          <Ikon nama="rekap" ukuran={15} />
+          {jumlahPanel} analitik
         </span>
       </div>
       <div className="analitik-kpi">
@@ -271,6 +292,7 @@ export default function PanelAnalitik({
             <Keadaan kosong />
           )}
         </KartuAnalitik>
+        {tampilSetoran && (
         <KartuAnalitik
           judul="Progres setoran hifzh"
           sub="Jumlah setoran · 8 pekan terakhir"
@@ -288,6 +310,8 @@ export default function PanelAnalitik({
             <GarisAnalitik data={data.setoran} />
           )}
         </KartuAnalitik>
+        )}
+        {tampilSetoran && (
         <KartuAnalitik
           judul="Hasil setoran"
           sub="Lancar dan ulang · Seluruh data yang dapat diakses"
@@ -309,6 +333,8 @@ export default function PanelAnalitik({
             <Keadaan kosong />
           )}
         </KartuAnalitik>
+        )}
+        {tampilNilai && (
         <KartuAnalitik
           judul="Nilai diniyyah"
           sub="Rata-rata gabungan harian dan ujian per mata pelajaran"
@@ -324,6 +350,7 @@ export default function PanelAnalitik({
             <Keadaan kosong />
           )}
         </KartuAnalitik>
+        )}
         <KartuAnalitik
           judul="Aktivitas olahraga"
           sub="Sesi tercatat · 6 bulan terakhir"

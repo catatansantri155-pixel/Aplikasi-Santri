@@ -10,10 +10,14 @@
  *   (src/lib/supabase/client.ts); akses tetap dibatasi RLS di database.
  *
  * DUA HAL YANG BELUM FINAL pada modul ini (disengaja, menunggu user):
- * 1) DAFTAR MAPEL belum resmi — PDF jadwal diniyyah dari user belum ada.
- *    Daftar mapel hidup di SATU konstanta MAPEL_DINIYYAH_CONTOH di bawah
- *    ini; ganti isi konstanta itu saja bila PDF jadwal sudah diterima.
- *    Di UI, semua mapel ini wajib dilabeli "contoh".
+ * 1) DAFTAR MAPEL kini DIKELOLA DARI APLIKASI (perintah user 21 Nov
+ *    2026): sumber kebenarannya tabel `diniyyah_mapel` (migrasi
+ *    20261121150000), dikelola admin & pengajar diniyyah lewat fungsi
+ *    ambilDaftarMapel/tambahMapel/ubahMapel/hapusMapel di file ini.
+ *    Konstanta MAPEL_DINIYYAH_CONTOH di bawah hanya menjadi BENIH awal
+ *    tabel + daftar contoh pada mode contoh + cadangan bila tabel
+ *    kosong. Isi awalnya contoh umum madrasah; pondok menyesuaikannya
+ *    sendiri dari dalam aplikasi mengikuti jadwal resminya.
  * 2) RUMUS RATA-RATA belum dikonfirmasi user. Sementara dipakai
  *    RATA-RATA SEDERHANA (lihat hitungRingkasanMapel) dan hasilnya wajib
  *    ditandai "rumus sementara" di UI.
@@ -30,10 +34,12 @@ import { SANTRI_CONTOH } from "@/lib/contoh/santri-contoh";
 /* ------------------------------------------------------------------ */
 
 /**
- * === MAPEL CONTOH — MENUNGGU PDF JADWAL ===
- * Nilai di bawah ini CONTOH UMUM madrasah, BUKAN daftar mapel resmi
- * Ponpes Minhajus Sunnah. Daftar resmi menunggu PDF jadwal diniyyah
- * dari user. Bila PDF sudah diterima, ganti HANYA isi array ini.
+ * === MAPEL AWAL (BENIH) ===
+ * Nilai di bawah ini CONTOH UMUM madrasah, dipakai sebagai: (1) benih
+ * awal tabel diniyyah_mapel pada migrasi 20261121150000, (2) daftar
+ * mapel mode contoh, (3) cadangan bila tabel mapel masih kosong.
+ * Daftar yang berlaku sehari-hari adalah isi tabel diniyyah_mapel
+ * yang dikelola dari aplikasi — BUKAN konstanta ini.
  */
 export const MAPEL_DINIYYAH_CONTOH: string[] = [
   "Nahwu",
@@ -42,7 +48,11 @@ export const MAPEL_DINIYYAH_CONTOH: string[] = [
   "Tauhid",
 ];
 
-/** Label yang wajib menyertai daftar mapel di UI selama masih contoh. */
+/**
+ * Label lama daftar mapel contoh. Dipertahankan untuk kompatibilitas
+ * pemanggil lama; UI baru tidak lagi melabeli mapel "contoh" karena
+ * daftar mapel kini terkelola dari aplikasi.
+ */
 export const LABEL_MAPEL_CONTOH = "MAPEL CONTOH — menunggu PDF jadwal";
 
 /**
@@ -702,6 +712,272 @@ export async function hapusNilaiUjian(
   if (!data || data.length === 0) {
     throw new Error(
       "Nilai tidak ditemukan, atau Anda tidak berhak menghapusnya (hanya pengisi pemilik entri atau Admin Utama).",
+    );
+  }
+  return { data: { terhapus: true }, sumberContoh: false };
+}
+
+/* ------------------------------------------------------------------ */
+/* Kelola MATA PELAJARAN (perintah user 21 Nov 2026)                    */
+/*                                                                      */
+/* Sumber kebenaran daftar mapel: tabel `diniyyah_mapel` (migrasi      */
+/* 20261121150000_mapel_diniyyah.sql). Tulis di database dibatasi RLS   */
+/* hanya untuk admin & pengajar diniyyah; UI pengelola hanya tampil     */
+/* untuk kedua peran itu.                                               */
+/*                                                                      */
+/* Nilai harian & ujian menyimpan mapel sebagai TEKS (bukan kunci       */
+/* asing), jadi mengganti nama / menghapus mapel yang sudah memiliki    */
+/* nilai akan memutuskan riwayat nilainya. Karena itu kedua tindakan    */
+/* itu DITOLAK di lapisan ini dengan pesan jelas — jalan amannya:       */
+/* nonaktifkan mapel (aktif=false) agar hilang dari pilihan isian       */
+/* tanpa menyentuh nilai yang sudah tercatat.                           */
+/* ------------------------------------------------------------------ */
+
+/** Satu mata pelajaran diniyyah terkelola. */
+export interface MapelDiniyyah {
+  id: string;
+  nama: string;
+  urutan: number;
+  aktif: boolean;
+}
+
+/** Gudang contoh mapel (mode contoh saja), dibenih dari konstanta. */
+const gudangMapelContoh: MapelDiniyyah[] = MAPEL_DINIYYAH_CONTOH.map(
+  (nama, i) => ({
+    id: `contoh-mapel-${i + 1}`,
+    nama,
+    urutan: i + 1,
+    aktif: true,
+  }),
+);
+
+interface BarisMapelDb {
+  id: string;
+  nama: string;
+  urutan: number;
+  aktif: boolean;
+}
+
+function barisDbKeMapel(b: BarisMapelDb): MapelDiniyyah {
+  return { id: b.id, nama: b.nama, urutan: b.urutan, aktif: b.aktif };
+}
+
+function urutkanMapel(daftar: MapelDiniyyah[]): MapelDiniyyah[] {
+  return [...daftar].sort(
+    (a, b) => a.urutan - b.urutan || a.nama.localeCompare(b.nama, "id"),
+  );
+}
+
+/** Daftar mapel terkelola (semua status), terurut urutan lalu nama. */
+export async function ambilDaftarMapel(): Promise<
+  HasilSantri<MapelDiniyyah[]>
+> {
+  if (!supabaseTerhubung()) {
+    // MODE CONTOH: dari gudang contoh di memori.
+    return { data: urutkanMapel(gudangMapelContoh), sumberContoh: true };
+  }
+  const supabase = buatKlienBrowser();
+  const { data, error } = await supabase
+    .from("diniyyah_mapel")
+    .select("id, nama, urutan, aktif")
+    .order("urutan", { ascending: true })
+    .order("nama", { ascending: true });
+  if (error) {
+    throw new Error(`Gagal membaca daftar mata pelajaran: ${error.message}`);
+  }
+  return {
+    data: (data as BarisMapelDb[]).map(barisDbKeMapel),
+    sumberContoh: false,
+  };
+}
+
+/** Jumlah nilai (harian + ujian) yang sudah memakai nama mapel ini. */
+async function hitungNilaiUntukMapel(nama: string): Promise<number> {
+  if (!supabaseTerhubung()) {
+    // MODE CONTOH: hitung dari gudang contoh di memori.
+    return (
+      gudangHarianContoh.filter((n) => n.mapel === nama).length +
+      gudangUjianContoh.filter((u) => u.mapel === nama).length
+    );
+  }
+  const supabase = buatKlienBrowser();
+  const [harian, ujian] = await Promise.all([
+    supabase
+      .from("diniyyah_nilai_harian")
+      .select("id", { count: "exact", head: true })
+      .eq("mapel", nama),
+    supabase
+      .from("diniyyah_ujian")
+      .select("id", { count: "exact", head: true })
+      .eq("mapel", nama),
+  ]);
+  if (harian.error || ujian.error) {
+    throw new Error(
+      `Gagal memeriksa pemakaian mata pelajaran: ${(harian.error ?? ujian.error)?.message}`,
+    );
+  }
+  return (harian.count ?? 0) + (ujian.count ?? 0);
+}
+
+function pesanMapelTerpakai(
+  nama: string,
+  jumlah: number,
+  tindakan: "diganti namanya" | "dihapus",
+): string {
+  return (
+    `Mapel "${nama}" sudah memiliki ${jumlah} nilai tercatat, jadi tidak dapat ${tindakan} — ` +
+    "riwayat nilai santri tidak boleh hilang. Nonaktifkan mapel ini bila tidak dipakai lagi; " +
+    "mapel nonaktif hilang dari pilihan isian tetapi nilai lamanya tetap terbaca."
+  );
+}
+
+/** Tambah mapel baru (urutan otomatis di akhir daftar). */
+export async function tambahMapel(
+  namaMentah: string,
+): Promise<HasilSantri<MapelDiniyyah>> {
+  const nama = namaMentah.trim();
+  if (!nama) throw new Error("Nama mata pelajaran wajib diisi.");
+  const daftar = (await ambilDaftarMapel()).data;
+  if (daftar.some((m) => m.nama.toLowerCase() === nama.toLowerCase())) {
+    throw new Error(`Mapel "${nama}" sudah ada di daftar.`);
+  }
+  const urutanBerikutnya =
+    daftar.reduce((maks, m) => Math.max(maks, m.urutan), 0) + 1;
+
+  if (!supabaseTerhubung()) {
+    // MODE CONTOH: tulis ke gudang contoh di memori.
+    const baris: MapelDiniyyah = {
+      id: idContohBaru("mapel"),
+      nama,
+      urutan: urutanBerikutnya,
+      aktif: true,
+    };
+    gudangMapelContoh.push(baris);
+    return { data: baris, sumberContoh: true };
+  }
+  const supabase = buatKlienBrowser();
+  const { data, error } = await supabase
+    .from("diniyyah_mapel")
+    .insert({ nama, urutan: urutanBerikutnya })
+    .select("id, nama, urutan, aktif")
+    .single();
+  if (error) {
+    throw new Error(
+      error.code === "23505"
+        ? `Mapel "${nama}" sudah ada di daftar.`
+        : `Gagal menambah mata pelajaran: ${error.message}`,
+    );
+  }
+  return { data: barisDbKeMapel(data as BarisMapelDb), sumberContoh: false };
+}
+
+export interface PerubahanMapel {
+  nama?: string;
+  urutan?: number;
+  aktif?: boolean;
+}
+
+/**
+ * Ubah mapel: nama, urutan tampil, dan/atau status aktif.
+ * Mengganti NAMA ditolak bila mapel sudah memiliki nilai (lihat
+ * catatan di kepala bagian ini); urutan & status aktif selalu boleh.
+ */
+export async function ubahMapel(
+  id: string,
+  perubahan: PerubahanMapel,
+): Promise<HasilSantri<MapelDiniyyah>> {
+  const daftar = (await ambilDaftarMapel()).data;
+  const lama = daftar.find((m) => m.id === id);
+  if (!lama) throw new Error("Mata pelajaran tidak ditemukan.");
+
+  const namaBaru =
+    perubahan.nama !== undefined ? perubahan.nama.trim() : lama.nama;
+  if (!namaBaru) throw new Error("Nama mata pelajaran wajib diisi.");
+  if (
+    namaBaru.toLowerCase() !== lama.nama.toLowerCase() &&
+    daftar.some(
+      (m) => m.id !== id && m.nama.toLowerCase() === namaBaru.toLowerCase(),
+    )
+  ) {
+    throw new Error(`Mapel "${namaBaru}" sudah ada di daftar.`);
+  }
+  if (namaBaru !== lama.nama) {
+    const jumlahNilai = await hitungNilaiUntukMapel(lama.nama);
+    if (jumlahNilai > 0) {
+      throw new Error(
+        pesanMapelTerpakai(lama.nama, jumlahNilai, "diganti namanya"),
+      );
+    }
+  }
+
+  if (!supabaseTerhubung()) {
+    // MODE CONTOH: ubah gudang contoh di memori.
+    lama.nama = namaBaru;
+    if (perubahan.urutan !== undefined) lama.urutan = perubahan.urutan;
+    if (perubahan.aktif !== undefined) lama.aktif = perubahan.aktif;
+    return { data: { ...lama }, sumberContoh: true };
+  }
+  const supabase = buatKlienBrowser();
+  const tambalan: Record<string, unknown> = {
+    updated_at: new Date().toISOString(),
+  };
+  if (perubahan.nama !== undefined) tambalan.nama = namaBaru;
+  if (perubahan.urutan !== undefined) tambalan.urutan = perubahan.urutan;
+  if (perubahan.aktif !== undefined) tambalan.aktif = perubahan.aktif;
+  const { data, error } = await supabase
+    .from("diniyyah_mapel")
+    .update(tambalan)
+    .eq("id", id)
+    .select("id, nama, urutan, aktif")
+    .maybeSingle();
+  if (error) {
+    throw new Error(
+      error.code === "23505"
+        ? `Mapel "${namaBaru}" sudah ada di daftar.`
+        : `Gagal mengubah mata pelajaran: ${error.message}`,
+    );
+  }
+  if (!data) {
+    throw new Error(
+      "Mapel tidak ditemukan, atau Anda tidak berhak mengubahnya (hanya Admin Utama atau pengajar diniyyah).",
+    );
+  }
+  return { data: barisDbKeMapel(data as BarisMapelDb), sumberContoh: false };
+}
+
+/**
+ * Hapus mapel. DITOLAK bila mapel sudah memiliki nilai — nilai yang
+ * ada tidak pernah ikut terhapus dari sini (lihat pesan penolakannya).
+ */
+export async function hapusMapel(
+  id: string,
+): Promise<HasilSantri<{ terhapus: boolean }>> {
+  const daftar = (await ambilDaftarMapel()).data;
+  const lama = daftar.find((m) => m.id === id);
+  if (!lama) throw new Error("Mata pelajaran tidak ditemukan.");
+  const jumlahNilai = await hitungNilaiUntukMapel(lama.nama);
+  if (jumlahNilai > 0) {
+    throw new Error(pesanMapelTerpakai(lama.nama, jumlahNilai, "dihapus"));
+  }
+
+  if (!supabaseTerhubung()) {
+    // MODE CONTOH: hapus dari gudang contoh di memori.
+    const indeks = gudangMapelContoh.findIndex((m) => m.id === id);
+    if (indeks >= 0) gudangMapelContoh.splice(indeks, 1);
+    return { data: { terhapus: true }, sumberContoh: true };
+  }
+  const supabase = buatKlienBrowser();
+  const { data, error } = await supabase
+    .from("diniyyah_mapel")
+    .delete()
+    .eq("id", id)
+    .select("id");
+  if (error) {
+    throw new Error(`Gagal menghapus mata pelajaran: ${error.message}`);
+  }
+  if (!data || data.length === 0) {
+    throw new Error(
+      "Mapel tidak ditemukan, atau Anda tidak berhak menghapusnya (hanya Admin Utama atau pengajar diniyyah).",
     );
   }
   return { data: { terhapus: true }, sumberContoh: false };

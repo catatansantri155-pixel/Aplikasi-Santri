@@ -296,6 +296,7 @@ export default function BerandaMonitoring({
             memuat={memuatData}
             galat={galat}
             onMuatUlang={onMuatUlang}
+            sembunyikanSetoran={profil.peran === "pengajar_diniyyah"}
           />
         )}
       </div>

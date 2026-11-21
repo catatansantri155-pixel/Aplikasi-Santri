@@ -1,0 +1,111 @@
+// Verifikasi gerbang jenis sesi per peran (perintah user 21 Nov 2026):
+// pengajar hifzh hanya data hifzh, pengajar diniyyah hanya data
+// diniyyah — di peta akses (lib/akses.ts) dan di level render
+// (PanelAnalitik & RincianAktivitas). Jalankan lewat runner .cjs-nya.
+import assert from "node:assert/strict";
+import { renderToStaticMarkup as render } from "react-dom/server";
+import {
+  bolehAksesModul,
+  bolehInput,
+  daftarSesiUntukPeran,
+  sesiBolehDilihat,
+} from "../src/lib/akses";
+import PanelAnalitik from "../src/components/PanelAnalitik";
+import RincianAktivitas from "../src/components/RincianAktivitas";
+
+/* ---- 1. Matriks daftar sesi per peran ---- */
+assert.deepEqual(daftarSesiUntukPeran("admin"), ["hifzh", "diniyyah"]);
+assert.deepEqual(daftarSesiUntukPeran("pengajar_hifzh"), ["hifzh"]);
+assert.deepEqual(daftarSesiUntukPeran("pengajar_diniyyah"), ["diniyyah"]);
+assert.deepEqual(daftarSesiUntukPeran("musyrif"), ["hifzh", "diniyyah"]);
+assert.deepEqual(daftarSesiUntukPeran("wali"), ["hifzh", "diniyyah"]);
+assert.deepEqual(daftarSesiUntukPeran(null), []);
+assert.deepEqual(daftarSesiUntukPeran(undefined), []);
+
+/* ---- 2. sesiBolehDilihat: inti keluhan user ---- */
+assert.equal(sesiBolehDilihat("pengajar_diniyyah", "hifzh"), false);
+assert.equal(sesiBolehDilihat("pengajar_diniyyah", "diniyyah"), true);
+assert.equal(sesiBolehDilihat("pengajar_hifzh", "diniyyah"), false);
+assert.equal(sesiBolehDilihat("pengajar_hifzh", "hifzh"), true);
+assert.equal(sesiBolehDilihat("admin", "hifzh"), true);
+assert.equal(sesiBolehDilihat("admin", "diniyyah"), true);
+assert.equal(sesiBolehDilihat(null, "hifzh"), false);
+
+/* ---- 3. Regresi peta modul & input: tidak berubah oleh gerbang sesi ---- */
+assert.equal(bolehAksesModul("pengajar_diniyyah", "hifzh"), false);
+assert.equal(bolehAksesModul("pengajar_diniyyah", "diniyyah"), true);
+assert.equal(bolehAksesModul("pengajar_hifzh", "hifzh"), true);
+assert.equal(bolehAksesModul("pengajar_hifzh", "diniyyah"), false);
+assert.equal(bolehAksesModul("pengajar_diniyyah", "kehadiran"), true);
+assert.equal(bolehAksesModul("pengajar_hifzh", "kehadiran"), true);
+assert.equal(bolehInput("pengajar_diniyyah", "diniyyah"), true);
+assert.equal(bolehInput("pengajar_diniyyah", "hifzh"), false);
+assert.equal(bolehInput("admin", "kehadiran"), false);
+
+/* ---- 4. PanelAnalitik: panel lintas peran tidak dirender ---- */
+const propsPanel = {
+  data: {
+    hadir: null,
+    setoran: null,
+    olahraga: null,
+    nilai: null,
+    komposisi: null,
+    hasil: null,
+  },
+  galat: {
+    hadir: null,
+    setoran: null,
+    olahraga: null,
+    nilai: null,
+    komposisi: null,
+  },
+  muatUlang: {
+    hadir() {},
+    setoran() {},
+    olahraga() {},
+    nilai() {},
+    komposisi() {},
+  },
+  semester: [],
+  semesterId: "",
+  onSemester() {},
+};
+const panelPenuh = render(<PanelAnalitik {...propsPanel} />);
+assert.ok(panelPenuh.includes("Progres setoran hifzh"));
+assert.ok(panelPenuh.includes("Nilai diniyyah"));
+assert.ok(panelPenuh.includes("6 analitik"));
+
+const panelDiniyyah = render(
+  <PanelAnalitik {...propsPanel} tampil={{ setoran: false }} />,
+);
+assert.ok(!panelDiniyyah.includes("Progres setoran hifzh"));
+assert.ok(!panelDiniyyah.includes("Hasil setoran"));
+assert.ok(!panelDiniyyah.includes("Setoran hifzh"));
+assert.ok(panelDiniyyah.includes("Nilai diniyyah"));
+assert.ok(panelDiniyyah.includes("4 analitik"));
+
+const panelHifzh = render(
+  <PanelAnalitik {...propsPanel} tampil={{ nilai: false }} />,
+);
+assert.ok(panelHifzh.includes("Progres setoran hifzh"));
+assert.ok(!panelHifzh.includes("Nilai diniyyah"));
+assert.ok(!panelHifzh.includes("Rata-rata mapel"));
+assert.ok(panelHifzh.includes("5 analitik"));
+
+/* ---- 5. RincianAktivitas beranda: batang setoran tersembunyi ---- */
+const propsRincian = {
+  statistik: { santri: 17, setoran: 8, kehadiran: 4, catatan: 0, olahraga: 2 },
+  wali: false,
+  memuat: false,
+  galat: false,
+  onMuatUlang() {},
+};
+const rincianPenuh = render(<RincianAktivitas {...propsRincian} />);
+assert.ok(rincianPenuh.includes("Setoran hari ini"));
+const rincianDiniyyah = render(
+  <RincianAktivitas {...propsRincian} sembunyikanSetoran />,
+);
+assert.ok(!rincianDiniyyah.includes("Setoran hari ini"));
+assert.ok(rincianDiniyyah.includes("Kehadiran hari ini"));
+
+console.log("verifikasi-sesi-peran: SEMUA LULUS");

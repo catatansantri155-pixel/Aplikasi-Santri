@@ -1,5 +1,5 @@
 "use client";
-import { Putaran } from "@/components/Muat";
+import { Putaran, RangkaKartu } from "@/components/Muat";
 
 /**
  * Halaman Kehadiran — Jalur C, Tahap 2.
@@ -31,6 +31,17 @@ import { Putaran } from "@/components/Muat";
  * daftar/ringkasan sesi dan formulir REVISI tetap tampil, karena
  * memantau + mengoreksi memang tugas admin. Gerbangnya bolehInput
  * di src/lib/akses.ts; mode contoh tidak berubah.
+ *
+ * Gerbang jenis sesi (perintah user 21 Nov 2026): halaman ini dipakai
+ * bersama admin + kedua pengajar, tetapi sebelumnya kedua pengajar
+ * bisa berpindah ke sesi milik peran lain dan membaca baris
+ * tersimpannya — kebocoran tampilan lintas peran. Kini jenis sesi
+ * yang tampil & termuat mengikuti daftarSesiUntukPeran di
+ * src/lib/akses.ts: pengajar hifzh hanya sesi hifzh, pengajar
+ * diniyyah hanya sesi diniyyah (tanpa pemindah sesi), admin tetap
+ * kedua sesi dengan pemisah yang jelas. Data tidak dimuat sama
+ * sekali sebelum profil diketahui, agar tidak ada kedipan data
+ * sesi peran lain.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PenandaTahap from "@/components/PenandaTahap";
@@ -40,7 +51,9 @@ import AvatarInisial from "@/components/AvatarInisial";
 import {
   bolehInput,
   bolehRevisiKehadiran,
+  daftarSesiUntukPeran,
   pesanModePantauan,
+  type JenisSesi,
 } from "@/lib/akses";
 import {
   hitungKosong,
@@ -74,7 +87,7 @@ function tanggalHariIni(): string {
 }
 
 /** Label ringkas tanggal untuk baris konteks filter di HP. */
-function _formatTanggalRingkas(tanggalIso: string): string {
+function formatTanggalRingkas(tanggalIso: string): string {
   const cocok = /^(\d{4})-(\d{2})-(\d{2})$/.exec(tanggalIso);
   if (!cocok) return tanggalIso;
   const tanggal = new Date(
@@ -111,6 +124,10 @@ export default function HalamanKehadiran() {
 
 function IsiHalamanKehadiran() {
   const [profil, setProfil] = useState<ProfilSaya | null>(null);
+  /** Profil sudah selesai dicoba muat (berhasil atau gagal). Selama
+      belum, TIDAK ada data sesi yang dimuat/dirender — gerbang sesi
+      per peran tidak boleh berkedip menampilkan sesi peran lain. */
+  const [profilDimuat, setProfilDimuat] = useState(false);
   const [semuaSantri, setSemuaSantri] = useState<Santri[]>([]);
   const [sumberContoh, setSumberContoh] = useState(false);
   const [galatMuat, setGalatMuat] = useState<string | null>(null);
@@ -139,6 +156,20 @@ function IsiHalamanKehadiran() {
   const [pesanRevisi, setPesanRevisi] = useState<string | null>(null);
   const [sedangRevisi, setSedangRevisi] = useState(false);
 
+  /* Jenis sesi yang boleh tampil untuk peran yang masuk — satu-
+     satunya sumber kebenaran gerbang sesi halaman ini. */
+  const sesiBoleh: JenisSesi[] = useMemo(
+    () => daftarSesiUntukPeran(profil?.peran ?? null),
+    [profil],
+  );
+  /* Sesi yang benar-benar dipakai memuat & merender data: pilihan
+     pengguna hanya berlaku bila termasuk hak perannya; bila tidak
+     (mis. bawaan "hifzh" untuk pengajar diniyyah), pakai sesi
+     pertama milik perannya. */
+  const sesiEfektif: SesiKehadiran = sesiBoleh.includes(sesi)
+    ? sesi
+    : (sesiBoleh[0] ?? "hifzh");
+
   /* Muat profil + daftar santri sekali; juga target tombol coba lagi. */
   const muatAwal = useCallback(async () => {
     setGalatMuat(null);
@@ -154,6 +185,8 @@ function IsiHalamanKehadiran() {
       setGalatMuat(
         e instanceof Error ? e.message : "Gagal memuat data kehadiran.",
       );
+    } finally {
+      setProfilDimuat(true);
     }
   }, []);
 
@@ -161,10 +194,12 @@ function IsiHalamanKehadiran() {
     void muatAwal();
   }, [muatAwal]);
 
-  /* Jadwal mengikuti jenis sesi terpilih. */
+  /* Jadwal mengikuti jenis sesi EFEKTIF (sudah tersaring peran), dan
+     hanya dimuat setelah profil diketahui. */
   useEffect(() => {
+    if (!profilDimuat) return;
     let aktif = true;
-    ambilJadwalSesi(sesi)
+    ambilJadwalSesi(sesiEfektif)
       .then((hasil) => {
         if (!aktif) return;
         setDaftarJadwal(hasil.data);
@@ -176,12 +211,16 @@ function IsiHalamanKehadiran() {
     return () => {
       aktif = false;
     };
-  }, [sesi]);
+  }, [sesiEfektif, profilDimuat]);
 
   /* Baris tersimpan untuk tanggal+sesi+slot terpilih → isi awal formulir
      sekaligus sumber daftar revisi. */
   const muatBarisTersimpan = useCallback(async () => {
-    const hasil = await ambilKehadiran(tanggal, sesi, jadwalId ?? undefined);
+    const hasil = await ambilKehadiran(
+      tanggal,
+      sesiEfektif,
+      jadwalId ?? undefined,
+    );
     setBarisTersimpan(hasil.data);
     const awal: Record<string, StatusKehadiran> = {};
     for (const b of hasil.data) awal[b.santriId] = b.status;
@@ -189,15 +228,22 @@ function IsiHalamanKehadiran() {
     // Isi awal dari basis data bukan perubahan pengguna.
     setKotor(false);
     setRevisiId(hasil.data[0]?.id ?? "");
-  }, [tanggal, sesi, jadwalId]);
+  }, [tanggal, sesiEfektif, jadwalId]);
 
   useEffect(() => {
+    if (!profilDimuat) return;
     muatBarisTersimpan().catch(() => setBarisTersimpan([]));
-  }, [muatBarisTersimpan]);
+  }, [muatBarisTersimpan, profilDimuat]);
 
   const santriKelas = useMemo(
     () => semuaSantri.filter((s) => s.kelasTingkat === tingkat),
     [semuaSantri, tingkat],
+  );
+
+  /** Slot jadwal terpilih — untuk baris konteks kartu formulir. */
+  const jadwalTerpilih = useMemo(
+    () => daftarJadwal.find((j) => j.id === jadwalId) ?? null,
+    [daftarJadwal, jadwalId],
   );
 
   const namaSantri = useCallback(
@@ -279,12 +325,12 @@ function IsiHalamanKehadiran() {
     try {
       const hasil = await simpanKehadiranMassal({
         tanggal,
-        sesiJenis: sesi,
+        sesiJenis: sesiEfektif,
         jadwalId,
         entri,
       });
       setPesanSimpan(
-        `Tersimpan: ${hasil.data.tersimpan} santri untuk sesi ${LABEL_SESI[sesi]} tanggal ${tanggal}.` +
+        `Tersimpan: ${hasil.data.tersimpan} santri untuk sesi ${LABEL_SESI[sesiEfektif]} tanggal ${tanggal}.` +
           (hasil.sumberContoh
             ? " (Data contoh — tersimpan sementara, hilang saat halaman dimuat ulang penuh.)"
             : ""),
@@ -337,16 +383,27 @@ function IsiHalamanKehadiran() {
       )}
       <h1 className="judul-halaman">Kehadiran</h1>
       <p className="subjudul">
-        Isi kehadiran santri untuk sesi hifzh dan diniyyah.
+        {sesiBoleh.length > 1
+          ? "Isi kehadiran santri untuk sesi hifzh dan diniyyah."
+          : `Isi kehadiran santri untuk sesi ${LABEL_SESI[sesiEfektif].toLowerCase()} — sesuai peran Anda.`}
       </p>
 
       {galatMuat && (
         <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />
       )}
 
+      {!profilDimuat && !galatMuat && <RangkaKartu />}
+
+      {profilDimuat && (
+        <>
       {/* ------------ Pilihan tanggal & sesi ------------ */}
       {/* Baris saringan prototipe: selalu terlihat, tanpa kartu dan
-          tanpa label tampak (aria-label menjaga aksesibilitas). */}
+          tanpa label tampak (aria-label menjaga aksesibilitas).
+          Pemindah jenis sesi HANYA dirender bila peran memang berhak
+          atas lebih dari satu sesi (admin); pengajar melihat lencana
+          sesi miliknya — tidak ada jalan berpindah ke sesi peran
+          lain. Tanggal tampil juga dalam bentuk terbaca di samping
+          pemilih tanggal agar konteks cepat terbaca. */}
       <div className="filter-baris">
         <input
           type="date"
@@ -358,22 +415,27 @@ function IsiHalamanKehadiran() {
             mintaGantiKonteks(() => setTanggal(nilai));
           }}
         />
-        <div className="segmen" role="group" aria-label="Jenis sesi">
-          <button
-            type="button"
-            aria-pressed={sesi === "hifzh"}
-            onClick={() => mintaGantiKonteks(() => setSesi("hifzh"))}
-          >
-            Hifzh
-          </button>
-          <button
-            type="button"
-            aria-pressed={sesi === "diniyyah"}
-            onClick={() => mintaGantiKonteks(() => setSesi("diniyyah"))}
-          >
-            Diniyyah
-          </button>
-        </div>
+        <span className="catatan-kaki" aria-hidden="true">
+          {formatTanggalRingkas(tanggal)}
+        </span>
+        {sesiBoleh.length > 1 ? (
+          <div className="segmen" role="group" aria-label="Jenis sesi">
+            {sesiBoleh.map((jenis) => (
+              <button
+                key={jenis}
+                type="button"
+                aria-pressed={sesiEfektif === jenis}
+                onClick={() => mintaGantiKonteks(() => setSesi(jenis))}
+              >
+                {LABEL_SESI[jenis]}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <span className="lencana lencana--besar lencana--netral">
+            Sesi {LABEL_SESI[sesiEfektif]}
+          </span>
+        )}
         <select
           className="masukan"
           aria-label="Slot jadwal"
@@ -461,11 +523,15 @@ function IsiHalamanKehadiran() {
       {/* ------------ Formulir cepat satu kelas ------------ */}
       <section className="kartu">
         <h2>
-          Kelas {tingkat} — {LABEL_SESI[sesi]}
+          Kelas {tingkat} — Sesi {LABEL_SESI[sesiEfektif]}
         </h2>
         <p>
-          Terisi {jumlahTerisi} dari {santriKelas.length} santri. Status yang
-          sudah tersimpan untuk sesi ini terisi otomatis.
+          {formatTanggalRingkas(tanggal)}
+          {jadwalTerpilih
+            ? ` · Slot ${jadwalTerpilih.jamLabel}${jadwalTerpilih.mapel ? ` · ${jadwalTerpilih.mapel}` : ""}`
+            : ""}{" "}
+          · Terisi {jumlahTerisi} dari {santriKelas.length} santri. Status
+          yang sudah tersimpan untuk sesi ini terisi otomatis.
         </p>
         {pantauanAdmin && (
           <p className="catatan-pantauan" role="note">
@@ -662,6 +728,8 @@ function IsiHalamanKehadiran() {
           )}
         </section>
       ) : null}
+        </>
+      )}
     </>
   );
 }

@@ -14,6 +14,12 @@ import { RangkaKartu, RangkaGrafik } from "@/components/Muat";
  *   biasa — tanpa library grafik tambahan.
  * Selama env Supabase belum terisi, semua angka adalah DATA CONTOH FIKSI
  * dan halaman menandainya dengan jelas.
+ *
+ * Gerbang jenis sesi (perintah user 21 Nov 2026): rekap kini per jenis
+ * sesi. Pengajar hanya menerima baris sesi miliknya (disaring di
+ * lapisan data lewat view per sesi_jenis); bagian grafik hifzh tidak
+ * dirender untuk pengajar diniyyah. Admin/musyrif/wali tetap melihat
+ * semua, dengan pemisah Semua/Hifzh/Diniyyah agar tidak tercampur.
  */
 import {
   useCallback,
@@ -35,9 +41,17 @@ import {
   type RekapSantriInti,
 } from "@/lib/data/rekap";
 import { SEMUA_JENIS_SETORAN, type JenisSetoran } from "@/lib/hifzh";
+import { ambilProfilLogin } from "@/lib/sesi";
+import { daftarSesiUntukPeran, sesiBolehDilihat } from "@/lib/akses";
+import {
+  LABEL_SESI,
+  type SesiKehadiran,
+} from "@/lib/data/kehadiran";
+import type { Peran } from "@/lib/peran";
 
 type ModeRekap = "pekanan" | "semesteran";
 type ModeGrafik = "mingguan" | "bulanan";
+type SaringSesi = "semua" | SesiKehadiran;
 
 /* Gaya tabel setempat (globals.css belum punya kelas tabel; pola yang
    sama dipakai halaman Hifzh di src/app/hifzh/gaya.ts). */
@@ -366,15 +380,47 @@ export default function KontenRekap() {
   const [modeGrafik, setModeGrafik] = useState<ModeGrafik>("mingguan");
   const [memuat, setMemuat] = useState(true);
   const [galat, setGalat] = useState<string | null>(null);
+  /** Peran akun yang masuk (null = mode contoh / belum pasti →
+      perilaku lama: semua sesi & grafik hifzh tampil). */
+  const [peran, setPeran] = useState<Peran | null>(null);
+  /** Bagian grafik hifzh hanya untuk peran berhak data hifzh. */
+  const [tampilGrafikHifzh, setTampilGrafikHifzh] = useState(true);
+  /** Saringan sesi untuk peran bersesi ganda (admin/musyrif/wali). */
+  const [saringSesi, setSaringSesi] = useState<SaringSesi>("semua");
+
+  /* Sesi tunggal milik pengajar (pengajar terkunci ke sesinya);
+     null untuk peran bersesi ganda / peran belum pasti. */
+  const sesiKunci: SesiKehadiran | null =
+    peran && daftarSesiUntukPeran(peran).length === 1
+      ? daftarSesiUntukPeran(peran)[0]
+      : null;
 
   const muat = useCallback(async () => {
     setMemuat(true);
     setGalat(null);
     try {
+      // Peran dibaca lebih dulu: pengajar hanya memuat rekap sesi
+      // miliknya, dan grafik hifzh tidak dimuat sama sekali untuk
+      // pengajar diniyyah.
+      const profil = await ambilProfilLogin().catch(() => null);
+      const peranMasuk = profil?.peran ?? null;
+      setPeran(peranMasuk);
+      const sesiMilik =
+        peranMasuk && daftarSesiUntukPeran(peranMasuk).length === 1
+          ? daftarSesiUntukPeran(peranMasuk)[0]
+          : undefined;
+      const bolehGrafik =
+        peranMasuk === null || sesiBolehDilihat(peranMasuk, "hifzh");
+      setTampilGrafikHifzh(bolehGrafik);
       const [hasilPekan, hasilSemester, hasilGrafik] = await Promise.all([
-        ambilRekapPekanan(),
-        ambilRekapSemester(),
-        ambilAgregatGrafikHifzh(),
+        ambilRekapPekanan(sesiMilik),
+        ambilRekapSemester(sesiMilik),
+        bolehGrafik
+          ? ambilAgregatGrafikHifzh()
+          : Promise.resolve({
+              data: { mingguan: [], bulanan: [] },
+              sumberContoh: false,
+            }),
       ]);
       setPekanan(hasilPekan.data);
       setSemesteran(hasilSemester.data);
@@ -415,10 +461,19 @@ export default function KontenRekap() {
     return [...peta.entries()].map(([id, nama]) => ({ id, nama }));
   }, [semesteran]);
 
-  const barisAktif: RekapSantriInti[] =
+  const barisPeriode: RekapSantriInti[] =
     modeRekap === "pekanan"
       ? pekanan.filter((b) => b.pekanMulai === pekanTerpilih)
       : semesteran.filter((b) => b.semesterId === semesterTerpilih);
+  /* Saringan sesi tampilan (peran bersesi ganda): baris tanpa
+     sesiJenis (masa peralihan sebelum migrasi per-sesi) selalu lolos
+     karena jenisnya belum terpisah di sumber data. */
+  const barisAktif: RekapSantriInti[] =
+    saringSesi === "semua"
+      ? barisPeriode
+      : barisPeriode.filter(
+          (b) => b.sesiJenis === undefined || b.sesiJenis === saringSesi,
+        );
 
   if (memuat) {
     return (
@@ -456,6 +511,48 @@ export default function KontenRekap() {
       )}
       <section className="kartu">
         <h2>Rekap kehadiran</h2>
+        {/* Pemisah jenis sesi: pengajar terkunci ke sesinya (lencana
+            keterangan); peran bersesi ganda mendapat pemindah
+            Semua/Hifzh/Diniyyah agar tabel tidak tercampur. */}
+        <div
+          style={{
+            display: "flex",
+            gap: 10,
+            flexWrap: "wrap",
+            alignItems: "center",
+            marginBottom: 12,
+          }}
+        >
+          {sesiKunci ? (
+            <span className="lencana lencana--besar lencana--netral">
+              Sesi {LABEL_SESI[sesiKunci]} — sesuai peran Anda
+            </span>
+          ) : (
+            <div className="segmen" role="group" aria-label="Jenis sesi">
+              <button
+                type="button"
+                aria-pressed={saringSesi === "semua"}
+                onClick={() => setSaringSesi("semua")}
+              >
+                Semua sesi
+              </button>
+              <button
+                type="button"
+                aria-pressed={saringSesi === "hifzh"}
+                onClick={() => setSaringSesi("hifzh")}
+              >
+                Hifzh
+              </button>
+              <button
+                type="button"
+                aria-pressed={saringSesi === "diniyyah"}
+                onClick={() => setSaringSesi("diniyyah")}
+              >
+                Diniyyah
+              </button>
+            </div>
+          )}
+        </div>
         <div
           style={{
             display: "flex",
@@ -525,6 +622,7 @@ export default function KontenRekap() {
         </p>
       </section>
 
+      {tampilGrafikHifzh && (
       <section className="kartu">
         <h2>Grafik perkembangan hifzh</h2>
         <div style={{ marginBottom: 12 }}>
@@ -586,6 +684,7 @@ export default function KontenRekap() {
           contoh modul hifzh yang jumlahnya masih sedikit.
         </p>
       </section>
+      )}
     </>
   );
 }

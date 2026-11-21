@@ -24,6 +24,15 @@
  *   konsol — meniru pola lib/data/hifzh.ts. Rekap kehadiran tidak
  *   berkamuflase: galatnya diteruskan agar halaman menampilkan kendala.
  *
+ * PER JENIS SESI (21 Nov 2026): ambilRekapPekanan/ambilRekapSemester
+ * menerima saringan sesi opsional. View kini mengelompokkan per
+ * sesi_jenis (migrasi 20261121150100); selama migrasi itu BELUM
+ * dijalankan di database, kueri dengan kolom sesi_jenis gagal dan
+ * fungsi jatuh kembali ke kueri lama (baris gabungan, sesiJenis tak
+ * terisi) — perilaku persis seperti sebelum perubahan ini, bukan
+ * kegagalan baru. Setelah migrasi jalan, saringan per peran aktif
+ * penuh.
+ *
  * Halaman TIDAK boleh membaca view / gudang contoh secara langsung;
  * selalu lewat fungsi di file ini.
  */
@@ -37,7 +46,10 @@ import {
 } from "@/lib/data/santri";
 import { ambilSetoranTerakhir, type SetoranHifzh } from "@/lib/data/hifzh";
 import { semuaKehadiranContoh } from "@/lib/contoh/kehadiran-contoh";
-import type { StatusKehadiran } from "@/lib/data/kehadiran";
+import type {
+  SesiKehadiran,
+  StatusKehadiran,
+} from "@/lib/data/kehadiran";
 import type { JenisSetoran } from "@/lib/hifzh";
 
 /* ------------------------------------------------------------------ */
@@ -59,6 +71,13 @@ export interface RekapSantriInti {
   totalSesi: number;
   /** Persen hadir = jumlahHadir / totalSesi × 100 (1 angka di belakang koma). */
   persenHadir: number;
+  /**
+   * Jenis sesi baris ini (hifzh/diniyyah) — terisi sejak migrasi
+   * 20261121150100 mengelompokkan view per sesi_jenis. Tak terisi
+   * (undefined) hanya pada masa peralihan sebelum migrasi itu
+   * dijalankan, ketika baris masih gabungan kedua sesi.
+   */
+  sesiJenis?: SesiKehadiran;
 }
 
 export interface BarisRekapPekanan extends RekapSantriInti {
@@ -244,24 +263,36 @@ export function ringkasPerKelas(baris: RekapSantriInti[]): RingkasanKelas[] {
 /* Rekap kehadiran PEKANAN                                              */
 /* ------------------------------------------------------------------ */
 
-export async function ambilRekapPekanan(): Promise<
-  HasilSantri<BarisRekapPekanan[]>
-> {
+export async function ambilRekapPekanan(
+  sesi?: SesiKehadiran,
+): Promise<HasilSantri<BarisRekapPekanan[]>> {
   const peta = await petaSantri();
 
   if (!supabaseTerhubung()) {
     // MODE CONTOH: hitung dari gudang contoh kehadiran (sumber yang sama
-    // dengan halaman Kehadiran, jadi isian sesi ini ikut terhitung).
+    // dengan halaman Kehadiran, jadi isian sesi ini ikut terhitung),
+    // dikelompokkan per jenis sesi dan disaring bila diminta.
     const kelompok = new Map<
       string,
-      { pekanMulai: string; santriId: string; hitung: Hitungan }
+      {
+        pekanMulai: string;
+        santriId: string;
+        sesiJenis: SesiKehadiran;
+        hitung: Hitungan;
+      }
     >();
     for (const k of semuaKehadiranContoh()) {
+      if (sesi && k.sesiJenis !== sesi) continue;
       const pekanMulai = seninPekan(k.tanggal);
-      const kunci = `${pekanMulai}|${k.santriId}`;
+      const kunci = `${pekanMulai}|${k.santriId}|${k.sesiJenis}`;
       let sel = kelompok.get(kunci);
       if (!sel) {
-        sel = { pekanMulai, santriId: k.santriId, hitung: hitunganKosong() };
+        sel = {
+          pekanMulai,
+          santriId: k.santriId,
+          sesiJenis: k.sesiJenis,
+          hitung: hitunganKosong(),
+        };
         kelompok.set(kunci, sel);
       }
       tambahStatus(sel.hitung, k.status);
@@ -276,6 +307,7 @@ export async function ambilRekapPekanan(): Promise<
         kelasNama: s?.kelasNama ?? "Tanpa Kelas",
         ...sel.hitung,
         pekanMulai: sel.pekanMulai,
+        sesiJenis: sel.sesiJenis,
       });
     });
     data.sort(
@@ -287,18 +319,34 @@ export async function ambilRekapPekanan(): Promise<
   }
 
   const supabase = buatKlienBrowser();
-  const data = await semuaBaris<Record<string, unknown>>(() =>
-    supabase
-      .from("rekap_kehadiran_pekanan")
-      .select(
-        "santri_id, santri_nama, kelas_id, pekan_mulai, jumlah_hadir, jumlah_sakit, jumlah_izin, jumlah_alpa, total_sesi",
-        { count: "exact" },
-      )
-      .order("pekan_mulai", { ascending: false })
-      .order("santri_nama", { ascending: true })
-      .order("santri_id"),
-  );
-  const barisDb = (data ?? []) as Array<Record<string, unknown>>;
+  const kolomInti =
+    "santri_id, santri_nama, kelas_id, pekan_mulai, jumlah_hadir, jumlah_sakit, jumlah_izin, jumlah_alpa, total_sesi";
+  let barisDb: Array<Record<string, unknown>>;
+  try {
+    // Jalur utama: view sudah per sesi_jenis (migrasi 20261121150100).
+    barisDb = await semuaBaris<Record<string, unknown>>(() => {
+      const dasar = supabase
+        .from("rekap_kehadiran_pekanan")
+        .select(`${kolomInti}, sesi_jenis`, { count: "exact" });
+      const tersaring = sesi ? dasar.eq("sesi_jenis", sesi) : dasar;
+      return tersaring
+        .order("pekan_mulai", { ascending: false })
+        .order("santri_nama", { ascending: true })
+        .order("santri_id");
+    });
+  } catch {
+    // Masa peralihan: migrasi per-sesi belum dijalankan di database —
+    // jatuh kembali ke kueri lama (baris gabungan, sesiJenis kosong),
+    // sama seperti perilaku sebelum perubahan ini.
+    barisDb = await semuaBaris<Record<string, unknown>>(() =>
+      supabase
+        .from("rekap_kehadiran_pekanan")
+        .select(kolomInti, { count: "exact" })
+        .order("pekan_mulai", { ascending: false })
+        .order("santri_nama", { ascending: true })
+        .order("santri_id"),
+    );
+  }
   return {
     data: barisDb.map((b) => {
       const s = peta.get(String(b.santri_id));
@@ -314,6 +362,10 @@ export async function ambilRekapPekanan(): Promise<
         jumlahAlpa: Number(b.jumlah_alpa ?? 0),
         totalSesi: Number(b.total_sesi ?? 0),
         pekanMulai: String(b.pekan_mulai),
+        sesiJenis:
+          b.sesi_jenis === "hifzh" || b.sesi_jenis === "diniyyah"
+            ? b.sesi_jenis
+            : undefined,
       });
     }),
     sumberContoh: false,
@@ -324,31 +376,39 @@ export async function ambilRekapPekanan(): Promise<
 /* Rekap kehadiran SEMESTERAN                                           */
 /* ------------------------------------------------------------------ */
 
-export async function ambilRekapSemester(): Promise<
-  HasilSantri<BarisRekapSemester[]>
-> {
+export async function ambilRekapSemester(
+  sesi?: SesiKehadiran,
+): Promise<HasilSantri<BarisRekapSemester[]>> {
   const peta = await petaSantri();
 
   if (!supabaseTerhubung()) {
     // MODE CONTOH: baris kehadiran dimasukkan ke semester contoh yang
-    // rentang tanggalnya memuat tanggal kehadiran (meniru view asli).
+    // rentang tanggalnya memuat tanggal kehadiran (meniru view asli),
+    // dikelompokkan per jenis sesi dan disaring bila diminta.
     const kelompok = new Map<
       string,
       {
         semester: (typeof SEMESTER_CONTOH)[number];
         santriId: string;
+        sesiJenis: SesiKehadiran;
         hitung: Hitungan;
       }
     >();
     for (const k of semuaKehadiranContoh()) {
+      if (sesi && k.sesiJenis !== sesi) continue;
       const semester = SEMESTER_CONTOH.find(
         (sm) => k.tanggal >= sm.tanggalMulai && k.tanggal <= sm.tanggalSelesai,
       );
       if (!semester) continue;
-      const kunci = `${semester.id}|${k.santriId}`;
+      const kunci = `${semester.id}|${k.santriId}|${k.sesiJenis}`;
       let sel = kelompok.get(kunci);
       if (!sel) {
-        sel = { semester, santriId: k.santriId, hitung: hitunganKosong() };
+        sel = {
+          semester,
+          santriId: k.santriId,
+          sesiJenis: k.sesiJenis,
+          hitung: hitunganKosong(),
+        };
         kelompok.set(kunci, sel);
       }
       tambahStatus(sel.hitung, k.status);
@@ -365,6 +425,7 @@ export async function ambilRekapSemester(): Promise<
         semesterId: sel.semester.id,
         semesterNama: sel.semester.nama,
         semesterJenis: sel.semester.jenis,
+        sesiJenis: sel.sesiJenis,
       });
     });
     data.sort((a, b) => a.santriNama.localeCompare(b.santriNama));
@@ -372,18 +433,32 @@ export async function ambilRekapSemester(): Promise<
   }
 
   const supabase = buatKlienBrowser();
-  const data = await semuaBaris<Record<string, unknown>>(() =>
-    supabase
-      .from("rekap_kehadiran_semester")
-      .select(
-        "semester_id, semester_nama, semester_jenis, santri_id, santri_nama, kelas_id, jumlah_hadir, jumlah_sakit, jumlah_izin, jumlah_alpa, total_sesi",
-        { count: "exact" },
-      )
-      .order("santri_nama", { ascending: true })
-      .order("semester_id")
-      .order("santri_id"),
-  );
-  const barisDb = (data ?? []) as Array<Record<string, unknown>>;
+  const kolomInti =
+    "semester_id, semester_nama, semester_jenis, santri_id, santri_nama, kelas_id, jumlah_hadir, jumlah_sakit, jumlah_izin, jumlah_alpa, total_sesi";
+  let barisDb: Array<Record<string, unknown>>;
+  try {
+    // Jalur utama: view sudah per sesi_jenis (migrasi 20261121150100).
+    barisDb = await semuaBaris<Record<string, unknown>>(() => {
+      const dasar = supabase
+        .from("rekap_kehadiran_semester")
+        .select(`${kolomInti}, sesi_jenis`, { count: "exact" });
+      const tersaring = sesi ? dasar.eq("sesi_jenis", sesi) : dasar;
+      return tersaring
+        .order("santri_nama", { ascending: true })
+        .order("semester_id")
+        .order("santri_id");
+    });
+  } catch {
+    // Masa peralihan: migrasi per-sesi belum dijalankan — kueri lama.
+    barisDb = await semuaBaris<Record<string, unknown>>(() =>
+      supabase
+        .from("rekap_kehadiran_semester")
+        .select(kolomInti, { count: "exact" })
+        .order("santri_nama", { ascending: true })
+        .order("semester_id")
+        .order("santri_id"),
+    );
+  }
   return {
     data: barisDb.map((b) => {
       const s = peta.get(String(b.santri_id));
@@ -401,6 +476,10 @@ export async function ambilRekapSemester(): Promise<
         semesterId: String(b.semester_id),
         semesterNama: String(b.semester_nama ?? ""),
         semesterJenis: String(b.semester_jenis ?? ""),
+        sesiJenis:
+          b.sesi_jenis === "hifzh" || b.sesi_jenis === "diniyyah"
+            ? b.sesi_jenis
+            : undefined,
       });
     }),
     sumberContoh: false,
