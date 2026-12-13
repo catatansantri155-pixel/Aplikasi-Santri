@@ -1,5 +1,4 @@
 "use client";
-import { Ikon as IkonMaster } from "@/components/Ikon";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 
 /**
@@ -342,7 +341,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
       <header className="master-modul-hero"><div><h1 className="judul-halaman">Hifzh</h1>
       <p className="subjudul">
         Setoran hafalan dan tes semester per juz, dengan nilai otomatis.
-      </p></div><span className="master-modul-ikon"><IkonMaster nama="hifzh" ukuran={42} tebal={1.5} /></span></header>
+      </p></div></header>
 
       <div role="tablist" aria-label="Bagian hifzh" className="tab-pil">
         {DAFTAR_TAB_HIFZH.map((t) => {
@@ -369,7 +368,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
         aria-labelledby={`tab-hifzh-${tabEfektif}`}
       >
         {tabEfektif === "setoran" && (
-          <section className="kartu kartu-form-setoran">
+          <section className="kartu kartu-form-setoran hifzh-bagian">
             <h2>Setoran baru</h2>
             {memuat ? (
               <PenandaMuat teks="Memuat daftar santri…" />
@@ -397,7 +396,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
         )}
 
         {tabEfektif === "riwayat" && (
-          <section className="kartu">
+          <section className="kartu hifzh-bagian">
             <h2>Riwayat setoran</h2>
             <div className="riwayat-toolbar">
               <div className="pencarian">
@@ -449,15 +448,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
             ) : (
               <div>
                 {setoranTampil.map((s) => (
-                  <article
-                    key={s.id}
-                    style={{
-                      display: "flex",
-                      gap: 12,
-                      padding: "12px 0",
-                      borderBottom: "1px solid var(--garis)",
-                    }}
-                  >
+                  <article key={s.id} className="hifzh-entri">
                     {/* Ubin kode jenis prototipe (SetoranRows). */}
                     <span className="ubin-jenis">{s.jenis}</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -471,7 +462,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
                         }}
                       >
                         <div>
-                          <strong style={{ fontSize: 14 }}>
+                          <strong className="hifzh-nama">
                             {s.santriNama || "—"}
                           </strong>
                           <div style={gayaPetunjuk}>
@@ -482,7 +473,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
                           {s.nilaiHuruf} — {LABEL_NILAI_SETORAN[s.nilaiHuruf]}
                         </span>
                       </div>
-                      <p style={{ margin: "6px 0 0", fontSize: 14 }}>
+                      <p className="hifzh-rincian">
                         {s.surat} ayat {s.ayatDari}–{s.ayatSampai} · halaman{" "}
                         {s.halaman} · RG {s.rg} · KK {s.kk} · KB {s.kb}
                       </p>
@@ -683,7 +674,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
         )}
 
         {tabEfektif === "ujian" && (
-          <section className="kartu">
+          <section className="kartu hifzh-bagian">
             <h2>Tes Semester Hifzhul Qur&apos;an</h2>
             <p>
               Hasil per juz (M sampai G) dihitung otomatis dari kesalahan

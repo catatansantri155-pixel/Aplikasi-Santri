@@ -202,3 +202,19 @@
 .kerangka[data-halaman="kehadiran"] .konten .pil-status{min-width:44px;min-height:44px;border-radius:6px;box-shadow:none}
 .kerangka[data-halaman="kehadiran"] .konten .hadir-simpan{padding-block:12px;align-items:center}
 @media(max-width:600px){.kerangka[data-halaman="kehadiran"] .konten .baris-kehadiran{grid-template-columns:minmax(0,1fr)}.kerangka[data-halaman="kehadiran"] .konten .pil-status-grup{width:100%}.kerangka[data-halaman="kehadiran"] .konten .hadir-ringkasan .spaser{display:none}}
+
+/* Hifzh: journal layout with restrained hierarchy. */
+.kerangka[data-halaman="hifzh"] .konten .hifzh-bagian{padding:0;background:none;border:0;box-shadow:none;border-radius:0;margin:16px 0}
+.kerangka[data-halaman="hifzh"] .konten .hifzh-bagian h2{font-size:calc(16px * var(--skala-teks,1));font-weight:600;margin:0 0 12px}
+.kerangka[data-halaman="hifzh"] .konten .hifzh-bagian :is(input,select,textarea){box-sizing:border-box;min-width:0;max-width:100%;border-radius:8px}
+.kerangka[data-halaman="hifzh"] .konten .hifzh-bagian label{min-width:0;line-height:1.5}
+.kerangka[data-halaman="hifzh"] .konten .riwayat-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.kerangka[data-halaman="hifzh"] .konten .riwayat-toolbar .pencarian{flex:1 1 220px;min-width:0}
+.kerangka[data-halaman="hifzh"] .konten .riwayat-toolbar>span{font-size:12px;color:var(--teks-redup)}
+.hifzh-entri{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:16px 0;border-bottom:1px solid var(--garis);overflow-wrap:anywhere}
+.hifzh-entri:first-child{border-top:1px solid var(--garis)}
+.kerangka[data-halaman="hifzh"] .konten .hifzh-entri .ubin-jenis{align-self:start;width:auto;min-width:0;height:auto;padding:5px 7px;border-radius:5px;box-shadow:none;font-size:11px}
+.hifzh-nama{font-size:calc(14px * var(--skala-teks,1));font-weight:600;line-height:1.45}
+.hifzh-rincian{margin:8px 0 4px;font-size:calc(14px * var(--skala-teks,1));line-height:1.6}
+.kerangka[data-halaman="hifzh"] .konten .hifzh-entri .tombol-kecil{min-height:36px}
+@media(max-width:400px){.hifzh-entri{grid-template-columns:minmax(0,1fr);gap:6px}.hifzh-entri .ubin-jenis{justify-self:start}}
