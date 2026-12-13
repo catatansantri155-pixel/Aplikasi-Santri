@@ -36,7 +36,7 @@ export default function KartuInformasi({
             loading="lazy"
             onError={() => setGambarGagal(true)}
           />
-          <div className="informasi-sampul-judul">
+          <div className="informasi-sampul-judul" hidden={ringkas}>
             <h3 title={b.judul}>{b.judul}</h3>
           </div>
         </div>
@@ -66,7 +66,7 @@ export default function KartuInformasi({
             })}
           </p>
         )}
-        {!bergambar && <h3>{b.judul}</h3>}
+        {(!bergambar || ringkas) && <h3>{b.judul}</h3>}
         {b.gambar_path && !bergambar && (
           <p className="catatan-kaki">
             Gambar belum tersedia. Muat ulang halaman untuk mencoba lagi.

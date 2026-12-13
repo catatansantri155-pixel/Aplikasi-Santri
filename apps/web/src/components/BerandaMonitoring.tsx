@@ -4,7 +4,6 @@ import PanduanAplikasi from "@/components/PanduanAplikasi";
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import Logo from "@/components/Logo";
 import BannerMotivasi from "@/components/BannerMotivasi";
 import InformasiPondok from "@/components/InformasiPondok";
 import { Ikon } from "@/components/Ikon";
@@ -47,6 +46,7 @@ export default function BerandaMonitoring({
     () => menuUtamaBeranda(profil?.peran ?? null),
     [profil?.peran],
   );
+  const menuTampil = modul.filter((m) => m.href !== "/lainnya").slice(0, 7);
   const hasil = useMemo(
     () => cariDiBeranda(pencarian, modul, santri),
     [pencarian, modul, santri],
@@ -68,9 +68,6 @@ export default function BerandaMonitoring({
         aria-label="Monitoring Santri Minhajus Sunnah"
       >
         <div className="beranda-profil">
-          <span className="beranda-tanda" aria-hidden="true">
-            <Logo ukuran={40} />
-          </span>
           <div className="beranda-identitas">
             <p>Assalamu&rsquo;alaikum,</p>
             <strong>
@@ -82,7 +79,6 @@ export default function BerandaMonitoring({
                 (profil?.nama ?? "Selamat datang")
               )}
             </strong>
-            <span>Minhajus Sunnah · Magelang</span>
           </div>
         </div>
 
@@ -174,9 +170,7 @@ export default function BerandaMonitoring({
         <div className="beranda-intro">
           <div className="beranda-intro-teks">
             <h1>
-              MONITORING
-              <br />
-              SANTRI
+              Monitoring Santri
             </h1>
             <p>Hafalan, kehadiran, dan perkembangan dalam satu aplikasi.</p>
           </div>
@@ -221,11 +215,11 @@ export default function BerandaMonitoring({
               className="aksi-ringkas"
               data-panduan="lainnya"
             >
-              <Ikon nama="menu" ukuran={16} /> Lainnya{" "}
+              Lihat semua{" "}
               <Ikon nama="chevron-kanan" ukuran={14} />
             </Link>
           </div>
-          <div className="beranda-menu" data-jumlah={modul.length}>
+          <div className="beranda-menu" data-jumlah={menuTampil.length + 1}>
             {memuatProfil
               ? Array.from({ length: 8 }, (_, i) => (
                   <div
@@ -234,7 +228,7 @@ export default function BerandaMonitoring({
                     aria-hidden="true"
                   />
                 ))
-              : modul.map((m) => (
+              : menuTampil.map((m) => (
                   <Link
                     key={m.href}
                     href={m.href}
@@ -260,6 +254,12 @@ export default function BerandaMonitoring({
                     </span>
                   </Link>
                 ))}
+            {!memuatProfil && profil && (
+              <Link href="/lainnya" className="beranda-menu-item" data-panduan="menu:/lainnya">
+                <span className="beranda-menu-lingkaran"><img className="beranda-menu-gambar" src="/images/fitur/lainnya.webp" alt="" width={72} height={72} /></span>
+                <span className="beranda-menu-label">Lainnya</span>
+              </Link>
+            )}
           </div>
         </section>
 
