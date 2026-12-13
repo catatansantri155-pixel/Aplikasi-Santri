@@ -276,7 +276,7 @@ function IsiAkun() {
               <p
                 style={{
                   margin: 0,
-                  fontSize: "calc(16px * var(--skala-teks, 1))",
+                  fontSize: "calc(14px * var(--skala-teks, 1))",
                   fontWeight: 600,
                   lineHeight: 1.3,
                 }}
@@ -308,6 +308,7 @@ function IsiAkun() {
           </section>
 
           <BagianPengaturan />
+          <h2 className="judul-bagian">Pengaturan akun</h2>
           <details className="akun-detail-v3"><summary>Ubah foto profil <Ikon nama="chevron-kanan" ukuran={16} /></summary><FotoProfil id={profil.id} nama={profil.nama} /></details>
 
           <details className="akun-detail-v3">
@@ -320,7 +321,6 @@ function IsiAkun() {
             </p>
           </details>
 
-          <h2 className="judul-bagian">Pengaturan akun</h2>
           <details className="akun-detail-v3">
             <summary>Ubah kata sandi <Ikon nama="chevron-kanan" ukuran={16} /></summary>
             <p>
