@@ -81,18 +81,23 @@ import {
 } from "@/lib/data/diniyyah";
 
 const GAYA_PILIH: CSSProperties = {
-  minHeight: 48,
-  padding: "11px 14px",
-  fontSize: 15,
-  border: "1.5px solid var(--garis)",
-  borderRadius: 12,
+  minHeight: 44,
+  padding: "9px 11px",
+  fontSize: "calc(13px * var(--skala-teks, 1))",
+  fontWeight: 400,
+  fontFamily: "inherit",
+  lineHeight: 1.5,
+  minWidth: 0,
+  maxWidth: "100%",
+  border: "1px solid var(--masukan)",
+  borderRadius: 7,
   background: "var(--permukaan)",
 };
 
 const GAYA_SEL: CSSProperties = {
   padding: "7px 6px",
   borderBottom: "1px solid var(--garis)",
-  fontSize: 13,
+  fontSize: "calc(13px * var(--skala-teks, 1))",
   textAlign: "left",
   verticalAlign: "top",
 };
@@ -734,7 +739,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
               <span
                 style={{
                   display: "block",
-                  fontSize: 13,
+                  fontSize: "calc(13px * var(--skala-teks, 1))",
                   fontWeight: 600,
                   marginBottom: 6,
                 }}
@@ -789,7 +794,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
                             flexWrap: "wrap",
                             paddingBottom: 8,
                             borderBottom: "1px solid var(--garis)",
-                            fontSize: 14,
+                            fontSize: "calc(13px * var(--skala-teks, 1))",
                           }}
                         >
                           {editMapelId === m.id ? (
@@ -1162,7 +1167,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
                       <span
                         style={{
                           display: "block",
-                          fontSize: 11,
+                          fontSize: "calc(12px * var(--skala-teks, 1))",
                           fontWeight: 600,
                           color: "var(--teks-redup)",
                         }}
@@ -1184,7 +1189,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
                           <span
                             style={{
                               display: "block",
-                              fontSize: 11,
+                              fontSize: "calc(12px * var(--skala-teks, 1))",
                               color: "var(--teks-redup)",
                             }}
                           >
@@ -1200,7 +1205,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
                       </td>
                       <td
                         data-label="Gabungan"
-                        style={{ ...GAYA_SEL_ANGKA, fontWeight: 700 }}
+                        style={{ ...GAYA_SEL_ANGKA, fontWeight: 600 }}
                       >
                         {formatNilai(r.rataGabungan)}
                       </td>
@@ -1228,7 +1233,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
                       flexWrap: "wrap",
                       paddingBottom: 6,
                       borderBottom: "1px solid var(--garis)",
-                      fontSize: 14,
+                      fontSize: "calc(13px * var(--skala-teks, 1))",
                     }}
                   >
                     <span>
@@ -1328,7 +1333,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
                       flexWrap: "wrap",
                       paddingBottom: 6,
                       borderBottom: "1px solid var(--garis)",
-                      fontSize: 14,
+                      fontSize: "calc(13px * var(--skala-teks, 1))",
                     }}
                   >
                     <span>

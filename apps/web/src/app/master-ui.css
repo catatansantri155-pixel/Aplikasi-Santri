@@ -418,3 +418,15 @@
 .kerangka[data-halaman="hifzh"] .konten .stepper button{min-width:44px;min-height:44px;border-radius:6px;box-shadow:none}
 .kerangka[data-halaman="hifzh"] .konten .hifzh-entri .hifzh-rincian{font-size:calc(13px * var(--skala-teks,1));line-height:1.65}
 .kerangka[data-halaman="hifzh"] .konten .bilah-simpan .tombol{border-radius:7px;font-weight:500}
+
+/* Diniyyah: align academic fields, compact register and actions. */
+.kerangka[data-halaman="diniyyah"] .konten .diniyyah-bagian .formulir label{font-size:var(--kontrol-label);font-weight:500;line-height:1.5}
+.kerangka[data-halaman="diniyyah"] .konten .diniyyah-bagian .formulir{gap:12px}
+.kerangka[data-halaman="diniyyah"] .konten .diniyyah-bagian .chip{font-size:var(--kontrol-teks);font-weight:500;border-radius:7px;min-height:44px;padding:8px 12px}
+.kerangka[data-halaman="diniyyah"] .konten .rincian{border-radius:7px;box-shadow:none}
+.kerangka[data-halaman="diniyyah"] .konten .rincian summary{font-size:var(--kontrol-teks);font-weight:500;line-height:1.5}
+.kerangka[data-halaman="diniyyah"] .konten .diniyyah-tabel :is(th,td){font-size:calc(12px * var(--skala-teks,1));line-height:1.55;padding:9px 8px}
+.kerangka[data-halaman="diniyyah"] .konten .diniyyah-tabel th{font-weight:500}
+.kerangka[data-halaman="diniyyah"] .konten .diniyyah-tabel td{font-variant-numeric:tabular-nums}
+.kerangka[data-halaman="diniyyah"] .konten .diniyyah-subbagian{font-size:calc(15px * var(--skala-teks,1));font-weight:600}
+.kerangka[data-halaman="diniyyah"] .konten .diniyyah-bagian .tombol{font-weight:500;border-radius:7px}
