@@ -30,14 +30,6 @@ export function langkahPanduan(peran: Peran): LangkahPanduan[] {
       target: "informasi",
     },
     {
-      judul: "Rincian aktivitas",
-      isi:
-        peran === "wali"
-          ? "Anak tertaut menunjukkan jumlah anak yang terhubung ke akun Anda. Grafik merangkum catatan setoran, kehadiran, dan pendampingan yang tersedia."
-          : "Pantau jumlah santri, setoran, kehadiran, catatan harian, dan sesi olahraga. Grafik memakai data yang tersedia untuk akun Anda.",
-      target: "aktivitas",
-    },
-    {
       judul: "Notifikasi untuk Anda",
       isi: "Lonceng menampilkan pembaruan yang ditujukan kepada akun Anda. Pilih notifikasi untuk membaca rincian dan tandai yang sudah dibaca.",
       target: "notifikasi",

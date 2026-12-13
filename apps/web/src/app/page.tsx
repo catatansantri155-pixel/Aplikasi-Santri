@@ -24,12 +24,7 @@ import {
   type CatatanMusyrif,
 } from "@/lib/data/catatan";
 import { ambilDaftarSesi } from "@/lib/data/olahraga";
-import {
-  ambilSemesterAdmin,
-  statusSemester,
-  type SemesterLengkap,
-} from "@/lib/data/admin";
-import { tanggalIsoHariIni, formatHijriahRingkas } from "@/lib/tanggal";
+import { tanggalIsoHariIni } from "@/lib/tanggal";
 import { ambilSetoranTerakhir, type SetoranHifzh } from "@/lib/data/hifzh";
 import { LABEL_NILAI_SETORAN } from "@/lib/hifzh";
 
@@ -62,7 +57,6 @@ export default function HalamanBeranda() {
   const [percobaan, setPercobaan] = useState(0);
   const [statistik, setStatistik] = useState<StatistikBeranda | null>(null);
   const [santri, setSantri] = useState<Santri[]>([]);
-  const [semester, setSemester] = useState<SemesterLengkap | null>(null);
   const [setoranTerbaru, setSetoranTerbaru] = useState<SetoranHifzh[]>([]);
   const [catatanTerbaru, setCatatanTerbaru] = useState<CatatanMusyrif | null>(
     null,
@@ -100,12 +94,11 @@ export default function HalamanBeranda() {
         const wali = profil?.peran === "wali";
         // Nama santri untuk pencarian berasal dari respons ber-RLS ini,
         // bukan daftar global tambahan atau panggilan dengan hak admin.
-        const [daftar, setoran, catatan, hasilSemester, olahraga, ringkasan] =
+        const [daftar, setoran, catatan, olahraga, ringkasan] =
           await Promise.all([
             ambilDaftarSantri(),
             ambilSetoranTerakhir(100),
             ambilCatatanTerbaru(50),
-            ambilSemesterAdmin().catch(() => null),
             wali ? Promise.resolve(null) : ambilDaftarSesi().catch(() => null),
             modeContoh ? Promise.resolve(null) : ambilStatistikBeranda(),
           ]);
@@ -173,10 +166,6 @@ export default function HalamanBeranda() {
                   : catatan.data.filter((c) => c.tanggal === hariIni).length,
                 olahraga: olahragaPekanIni,
               },
-        );
-        setSemester(
-          hasilSemester?.data.find((s) => statusSemester(s) === "berjalan") ??
-            null,
         );
       } catch {
         if (aktif) {
@@ -285,29 +274,6 @@ export default function HalamanBeranda() {
         </section>
       )}
 
-      {identitas && (
-        <div className="beranda-meta">
-          {semester && (
-            <div className="beranda-semester">
-              <span className="semester-ikon">
-                <Ikon nama="kalender" ukuran={24} />
-              </span>
-              <div>
-                <small>Semester aktif</small>
-                <strong>{semester.nama}</strong>
-                {!semester.nama.includes(semester.tahunAjaran) && (
-                  <span>Tahun ajaran {semester.tahunAjaran}</span>
-                )}
-                <span>
-                  {formatTanggal(semester.tanggalMulai)} –{" "}
-                  {formatTanggal(semester.tanggalSelesai)}
-                </span>
-              </div>
-            </div>
-          )}
-          <p>{formatHijriahRingkas()}</p>
-        </div>
-      )}
     </BerandaMonitoring>
   );
 }

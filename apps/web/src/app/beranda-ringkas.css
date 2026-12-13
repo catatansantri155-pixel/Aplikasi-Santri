@@ -1,0 +1,45 @@
+/* Redesign beranda: scoped agar halaman lain tetap sama. */
+.beranda-monitoring .beranda-intro {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+.beranda-monitoring .beranda-ilustrasi {
+  width: 100%; max-width: 220px; height: auto;
+  margin: 0; justify-self: end; object-fit: contain;
+}
+.beranda-monitoring .beranda-intro h1 { font-size: clamp(21px, 6vw, 34px); }
+.beranda-monitoring .beranda-intro p { margin-bottom: 0; }
+.beranda-monitoring .beranda-isi { gap: 18px; }
+.beranda-monitoring .informasi-ringkas .beranda-kepala-seksi { flex-wrap: wrap; }
+.beranda-monitoring .informasi-ringkas .beranda-kepala-seksi > a,
+.beranda-monitoring .informasi-ringkas .informasi-aksi > a {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 7px; min-height: 44px; padding: 9px 13px;
+  border: 1px solid var(--garis); border-radius: 10px;
+  font-size: 12px; font-weight: 650; line-height: 1.4;
+  text-decoration: none; box-shadow: none;
+  background: var(--permukaan); color: var(--teks);
+}
+.beranda-monitoring .informasi-ringkas .informasi-aksi {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  padding-top: 12px; border-top: 1px solid var(--garis);
+}
+.beranda-monitoring .informasi-ringkas .informasi-aksi > a.aksi-ringkas-teks {
+  background: #155c5b; border-color: #155c5b; color: #fff;
+}
+.beranda-monitoring .informasi-ringkas .informasi-aksi > a:hover,
+.beranda-monitoring .informasi-ringkas .beranda-kepala-seksi > a:hover { filter: brightness(.94); }
+.beranda-monitoring .informasi-ringkas a:focus-visible { outline: 2px solid #218a7b; outline-offset: 3px; }
+@media (min-width: 1024px) {
+  .beranda-monitoring .beranda-intro {
+    display: grid; grid-column: 1/-1; margin: 0;
+    padding: 12px 20px; border-radius: 12px;
+    background: #155c5b; color: #fff;
+  }
+  .beranda-monitoring .beranda-intro h1 { color: #fff; font-size: 28px; }
+  .beranda-monitoring .beranda-intro p { color: #e1efed; }
+  .beranda-monitoring .beranda-ilustrasi { max-width: 150px; }
+  .beranda-monitoring .beranda-isi > .banner-gambar { grid-column: 1/-1; }
+  .beranda-monitoring .beranda-pelengkap { grid-column: 1/-1; order: 4; }
+}
