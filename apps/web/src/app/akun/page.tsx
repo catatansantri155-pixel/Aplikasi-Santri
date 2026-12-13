@@ -1,4 +1,5 @@
 "use client";
+import { Ikon as IkonMaster } from "@/components/Ikon";
 import { RangkaKartu, Putaran } from "@/components/Muat";
 
 /**
@@ -233,8 +234,8 @@ function IsiAkun() {
     return (
       <div style={{ maxWidth: 576 }}>
         <PenandaTahap />
-        <h1 className="judul-halaman">Akun</h1>
-        <p className="subjudul">Profil pengguna yang masuk.</p>
+        <header className="master-modul-hero"><div><h1 className="judul-halaman">Akun</h1>
+        <p className="subjudul">Profil pengguna yang masuk.</p></div><span className="master-modul-ikon"><IkonMaster nama="akun" ukuran={42} tebal={1.5} /></span></header>
         <section className="kartu kartu-akun">
           <AvatarInisial nama="Pengguna Contoh" ukuran="besar" />
           <h2>Mode contoh</h2>
@@ -255,7 +256,7 @@ function IsiAkun() {
 
   return (
     <div style={{ maxWidth: 576 }}>
-      <h1 className="judul-halaman">Akun</h1>
+      <header className="master-modul-hero"><div><h1 className="judul-halaman">Akun</h1><p className="subjudul">Kelola profil dan pengaturan aplikasi.</p></div><span className="master-modul-ikon"><IkonMaster nama="akun" ukuran={42} tebal={1.5} /></span></header>
 
       {memuat && <RangkaKartu />}
 

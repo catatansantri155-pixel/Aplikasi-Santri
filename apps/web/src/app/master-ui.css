@@ -76,3 +76,23 @@
  .kerangka[data-halaman] .konten .izin-halaman .kal-kisi>button{min-height:44px;padding:4px 1px;font-size:12px}
  .kerangka[data-halaman] .konten .izin-halaman .izin-detail-kisi{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Stage 5: menu, account and finance */
+.kerangka[data-halaman] .konten .fitur-kelompok{margin:18px 0 24px}
+.kerangka[data-halaman] .konten .fitur-kelompok h2{font-size:16px;font-weight:750;margin:0 0 14px}
+.kerangka[data-halaman] .konten .fitur-bulat-kisi{gap:18px 8px}
+.kerangka[data-halaman] .konten .fitur-bulat{gap:6px}
+.kerangka[data-halaman] .konten .fitur-bulat>span{background:transparent;border:0;box-shadow:none;border-radius:0;width:clamp(48px,14vw,76px)}
+.kerangka[data-halaman] .konten .fitur-bulat img{object-fit:contain;width:100%;height:auto}
+.kerangka[data-halaman] .konten .fitur-bulat strong{font-size:12px;line-height:1.4}
+.kerangka[data-halaman] .konten .kartu-profil{display:flex;align-items:center;gap:14px;border-radius:15px;box-shadow:0 3px 12px #123c3b08}
+.kerangka[data-halaman] .konten .judul-bagian{font-size:16px;font-weight:750;margin:18px 0 10px}
+.kerangka[data-halaman] .konten .baris-atur{gap:10px;flex-wrap:wrap}
+.kerangka[data-halaman] .konten .tautan-baris{min-height:44px}
+.kerangka[data-halaman] .konten .spp-kpi{gap:10px;margin-top:14px}
+.kerangka[data-halaman] .konten .spp-kpi>div{border-radius:14px;padding:14px}
+.kerangka[data-halaman] .konten .spp-kpi>div:first-child{background:linear-gradient(115deg,#104e50,#237e79)}
+.kerangka[data-halaman] .konten .spp-kpi span{margin-bottom:8px}
+.kerangka[data-halaman] .konten .spp-hasil{flex-wrap:wrap;gap:10px;margin:14px 0}
+.kerangka[data-halaman] .konten .spp-tagihan{padding-block:14px}
+@media(max-width:640px){.kerangka[data-halaman] .konten .spp-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.kerangka[data-halaman] .konten .spp-kpi>div{padding:12px}.kerangka[data-halaman] .konten .fitur-bulat-kisi{grid-template-columns:repeat(4,minmax(0,1fr))}}
