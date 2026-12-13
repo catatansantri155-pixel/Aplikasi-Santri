@@ -314,3 +314,24 @@
 .kerangka[data-halaman="olahraga"] .konten .blok-tanggal{border-radius:6px;box-shadow:none}
 .kerangka[data-halaman="olahraga"] .konten .pil-status{min-height:44px;min-width:44px;border-radius:6px}
 @media(max-width:480px){.kerangka[data-halaman] .konten :is(.kalender-editorial,.izin-editorial,.kesehatan-editorial) .izin-filter{display:flex;flex-wrap:wrap;gap:8px}.kerangka[data-halaman] .konten :is(.kalender-editorial,.izin-editorial,.kesehatan-editorial) .izin-filter>*{max-width:100%;min-width:0}}
+
+/* Finance: compact statement and invoice register. */
+.kerangka[data-halaman] .konten .keuangan-editorial .layanan-ilustrasi{display:none}
+.kerangka[data-halaman] .konten .keuangan-editorial .layanan-kop{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.keuangan-editorial .layanan-identitas{flex:1 1 200px;min-width:0}
+.kerangka[data-halaman] .konten .keuangan-editorial .spp-kpi{gap:0;border:1px solid var(--garis);border-radius:8px;overflow:hidden}
+.kerangka[data-halaman] .konten .keuangan-editorial .spp-kpi>div{background:none;color:var(--teks);border:0;border-radius:0;box-shadow:none;padding:16px;min-width:0}
+.kerangka[data-halaman] .konten .keuangan-editorial .spp-kpi>div:first-child{background:none;color:var(--teks)}
+.kerangka[data-halaman] .konten .keuangan-editorial .spp-kpi span{font-size:12px;color:var(--teks-redup);line-height:1.5}
+.kerangka[data-halaman] .konten .keuangan-editorial .spp-kpi strong{font-size:clamp(15px,2.1vw,22px);font-weight:600;line-height:1.35;color:var(--teks);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kerangka[data-halaman] .konten .keuangan-editorial .izin-panel{background:none;border:0;border-bottom:1px solid var(--garis);border-radius:0;box-shadow:none;padding:16px 0;min-width:0}
+.keuangan-editorial .izin-panel h2{font-size:calc(16px * var(--skala-teks,1));font-weight:600}
+.kerangka[data-halaman] .konten .keuangan-register{gap:0;border:1px solid var(--garis);border-radius:8px;overflow:hidden}
+.kerangka[data-halaman] .konten .keuangan-register .spp-tagihan{border:0;border-bottom:1px solid var(--garis);border-radius:0;box-shadow:none;background:none;padding:14px 12px;min-width:0}
+.keuangan-register .spp-tagihan:last-child{border-bottom:0}
+.keuangan-register .spp-tagihan>div{min-width:0;overflow-wrap:anywhere}
+.keuangan-nominal{font-variant-numeric:tabular-nums;font-weight:600;line-height:1.45}
+.keuangan-editorial .spp-status{border-radius:5px;font-size:12px}
+.keuangan-editorial :is(input,select){max-width:100%;min-width:0;border-radius:8px;box-sizing:border-box}
+@media(min-width:900px){.keuangan-register .spp-tagihan>div:nth-child(3),.keuangan-register .spp-tagihan>div:nth-child(4),.keuangan-register .spp-tabel-kop>span:nth-child(3),.keuangan-register .spp-tabel-kop>span:nth-child(4){text-align:right}}
+@media(max-width:640px){.kerangka[data-halaman] .konten .keuangan-editorial .spp-kpi>div{padding:12px}.keuangan-editorial .izin-filter{flex-wrap:wrap}}

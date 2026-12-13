@@ -116,7 +116,7 @@ export default function PusatKeuangan() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return (
-    <div className="izin-halaman spp-halaman">
+    <div className="izin-halaman spp-halaman keuangan-editorial">
       <KopLayanan
         judul="Keuangan Santri"
         kategori="SPP & pembayaran"
@@ -164,7 +164,7 @@ export default function PusatKeuangan() {
         <>
           {d && (
             <>
-              <div className="spp-kpi">
+              <div className="spp-kpi" aria-label="Ringkasan keuangan">
                 {[
                   ["Total tagihan aktif", d.ringkasan.tagihan],
                   ["Pembayaran diterima", d.ringkasan.terbayar],
@@ -261,7 +261,7 @@ export default function PusatKeuangan() {
                     </button>
                   )}
                 </div>
-                <div className="spp-daftar">
+                <div className="spp-daftar keuangan-register">
                   <div className="spp-tabel-kop" aria-hidden="true">
                     <span>Santri / tagihan</span>
                     <span>Jatuh tempo</span>
@@ -291,11 +291,11 @@ export default function PusatKeuangan() {
                       </div>
                       <div>
                         <small className="spp-label-mobile">Nominal</small>
-                        <strong>{rupiah(t.nominal)}</strong>
+                        <strong className="keuangan-nominal">{rupiah(t.nominal)}</strong>
                       </div>
                       <div>
                         <small className="spp-label-mobile">Sisa</small>
-                        <strong>{rupiah(t.sisa)}</strong>
+                        <strong className="keuangan-nominal">{rupiah(t.sisa)}</strong>
                         {t.menunggu > 0 && (
                           <small>Verifikasi {rupiah(t.menunggu)}</small>
                         )}
