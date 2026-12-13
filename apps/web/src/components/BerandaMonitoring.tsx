@@ -7,7 +7,7 @@ import Link from "next/link";
 import BannerMotivasi from "@/components/BannerMotivasi";
 import InformasiPondok from "@/components/InformasiPondok";
 import { Ikon } from "@/components/Ikon";
-import { cariDiBeranda, menuUtamaBeranda, gambarMenu } from "@/lib/beranda";
+import { cariDiBeranda, menuUtamaBeranda } from "@/lib/beranda";
 import type { ProfilLogin } from "@/lib/sesi";
 import type { Santri } from "@/lib/data/santri";
 
@@ -176,9 +176,9 @@ export default function BerandaMonitoring({
           </div>
           <img
             className="beranda-ilustrasi"
-            src="/images/santri-study-hero.webp"
-            width={384}
-            height={384}
+            src="/images/banner/suasana-2.webp"
+            width={2172}
+            height={724}
             alt="Ruang mengaji dengan Al-Qur’an, rehal, dan alas duduk"
             decoding="async"
             fetchPriority="high"
@@ -238,13 +238,7 @@ export default function BerandaMonitoring({
                     {/* Gambar 3D asli dari versi sebelumnya; label menjadi nama aksesibel. */}
                     {}
                     <span className="beranda-menu-lingkaran">
-                      <img
-                        className="beranda-menu-gambar"
-                        src={gambarMenu(m)}
-                        alt=""
-                        width={72}
-                        height={72}
-                      />
+                      <Ikon nama={m.ikon} ukuran={34} tebal={1.7} />
                     </span>
                     <span className="beranda-menu-label">
                       {m.label}
@@ -256,7 +250,7 @@ export default function BerandaMonitoring({
                 ))}
             {!memuatProfil && profil && (
               <Link href="/lainnya" className="beranda-menu-item" data-panduan="menu:/lainnya">
-                <span className="beranda-menu-lingkaran"><img className="beranda-menu-gambar" src="/images/fitur/lainnya.webp" alt="" width={72} height={72} /></span>
+                <span className="beranda-menu-lingkaran"><Ikon nama="menu" ukuran={34} tebal={1.7} /></span>
                 <span className="beranda-menu-label">Lainnya</span>
               </Link>
             )}

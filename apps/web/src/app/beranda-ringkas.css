@@ -93,3 +93,51 @@
   [data-tema="gelap"] .beranda-monitoring .beranda-menu[data-jumlah] .beranda-menu-item:nth-child(n) {background:var(--latar);border-color:var(--garis);}
   [data-tema="gelap"] .kerangka[data-halaman="beranda"] .nav-bawah .nav-slot--aktif {background:#234a46;color:#d9f5ef;}
 }
+
+/* Final mobile refinement: override legacy notification header geometry. */
+@media (max-width:1023px) {
+ .kerangka[data-halaman="beranda"] .bilah-aplikasi {position:relative;inset:auto;width:100%;min-height:58px;box-sizing:border-box;justify-content:space-between;align-items:center;padding:8px 16px;gap:10px;}
+ .kerangka[data-halaman="beranda"] .bilah-aplikasi > .merek-mobile {display:flex;min-width:0;flex:1;color:#155c5b;font-size:16px;}
+ .kerangka[data-halaman="beranda"] .bilah-aplikasi > .jejak-halaman {display:none;}
+ .kerangka[data-halaman="beranda"] .lonceng-tombol {color:#155c5b;border-color:transparent;background:#edf5f3;width:40px;height:40px;}
+ .kerangka[data-halaman="beranda"] .beranda-profil {padding-right:0;}
+ .beranda-monitoring .beranda-hero {padding:6px 16px 0;}
+ .beranda-monitoring .beranda-identitas strong {font-size:23px;color:#155c5b;}
+ .beranda-monitoring .beranda-identitas p {font-size:13px;}
+ .beranda-monitoring .beranda-cari {margin-top:12px;}
+ .beranda-monitoring .beranda-cari input {min-height:38px;font-size:13px;}
+ .beranda-monitoring .beranda-intro {position:relative;isolation:isolate;display:flex;min-height:116px;margin-top:12px;padding:14px;border-radius:15px;box-sizing:border-box;background:#155c5b;}
+ .beranda-monitoring .beranda-intro-teks {width:57%;z-index:2;}
+ .beranda-monitoring .beranda-intro h1 {font-size:19px;line-height:1.2;}
+ .beranda-monitoring .beranda-intro p {font-size:11px;line-height:1.45;}
+ .beranda-monitoring .beranda-intro-teks::after {content:"";display:block;width:32px;height:2px;background:#c5e7e1;margin-top:9px;border-radius:2px;}
+ .beranda-monitoring .beranda-ilustrasi {position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:70% center;z-index:-2;}
+ .beranda-monitoring .beranda-intro::before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#104f50 8%,#155c5bf5 38%,#155c5b55 68%,transparent);z-index:-1;}
+ .beranda-monitoring .beranda-isi {padding:14px 16px 0;gap:14px;}
+ .beranda-monitoring .beranda-kepala-seksi {margin-bottom:8px;}
+ .beranda-monitoring .beranda-kepala-seksi h2 {font-size:16px;}
+ .beranda-monitoring .beranda-modul-panel .beranda-kepala-seksi > a {background:none;border:0;box-shadow:none;color:#155c5b;padding:0;min-height:36px;font-size:11px;}
+ .beranda-monitoring .beranda-menu[data-jumlah] .beranda-menu-item:nth-child(n) {min-height:69px;padding:6px 2px;gap:3px;border-radius:12px;}
+ .beranda-monitoring .beranda-menu-lingkaran {width:38px;height:38px;color:#176b65;filter:drop-shadow(0 2px 1px #155c5b20);}
+ .beranda-monitoring .banner-gambar {display:grid;grid-template-columns:31% 1fr;background:#e6f1ef;min-height:64px;align-items:stretch;}
+ .beranda-monitoring .banner-gambar-bidang {aspect-ratio:auto;min-height:64px;}
+ .beranda-monitoring .banner-gambar-bidang img {height:100%;object-fit:cover;}
+ .beranda-monitoring .banner-motivasi-teks {display:flex;gap:6px;align-items:center;padding:8px 10px;color:#164d49;}
+ .beranda-monitoring .banner-motivasi-teks span {font-size:28px;font-weight:800;line-height:1;}
+ .beranda-monitoring .banner-motivasi-teks p {font-size:10px;font-style:italic;line-height:1.45;margin:0;}
+ .beranda-monitoring .banner-kontrol {max-width:31%;}
+ .beranda-monitoring .informasi-ringkas .beranda-kepala-seksi {flex-wrap:nowrap;}
+ .beranda-monitoring .informasi-ringkas .beranda-kepala-seksi > a {min-height:34px;padding:5px 8px;font-size:11px;color:#155c5b;border-color:#155c5b;flex:none;}
+ .beranda-monitoring .informasi-ringkas .informasi-kartu-bergambar {grid-template-columns:28% minmax(0,1fr);padding:8px;gap:8px;}
+ .beranda-monitoring .informasi-ringkas .informasi-sampul img {object-fit:contain;aspect-ratio:3/4;}
+ .beranda-monitoring .informasi-ringkas .informasi-meta {font-size:10px;gap:4px;}
+ .beranda-monitoring .informasi-ringkas .informasi-konten h3 {font-size:13px;margin:3px 0;}
+ .beranda-monitoring .informasi-ringkas .informasi-aksi {border:0;padding-top:5px;gap:4px;}
+ .beranda-monitoring .informasi-ringkas .informasi-aksi > a {min-height:34px;padding:5px 6px;font-size:10px;gap:3px;flex:1 1 auto;}
+ .beranda-monitoring .informasi-ringkas .informasi-aksi > a svg {width:12px;height:12px;flex:none;}
+ .kerangka[data-halaman="beranda"] .nav-bawah {padding:5px 8px calc(5px + env(safe-area-inset-bottom));}
+ .kerangka[data-halaman="beranda"] .nav-bawah-dalam {min-height:49px;}
+ .kerangka[data-halaman="beranda"] .nav-bawah .nav-slot {min-height:48px;}
+ [data-tema="gelap"] .kerangka[data-halaman="beranda"] .bilah-aplikasi > .merek-mobile,[data-tema="gelap"] .beranda-monitoring .beranda-identitas strong,[data-tema="gelap"] .beranda-monitoring .beranda-menu-lingkaran,[data-tema="gelap"] .beranda-monitoring .beranda-modul-panel .beranda-kepala-seksi > a,[data-tema="gelap"] .beranda-monitoring .informasi-ringkas .beranda-kepala-seksi > a {color:#a6ded4;}
+}
+@media(min-width:1024px){.banner-motivasi-teks{display:none;}}

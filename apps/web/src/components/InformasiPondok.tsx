@@ -219,7 +219,7 @@ export default function InformasiPondok({
             className="aksi-ringkas"
             data-panduan="kelola-informasi"
           >
-            <Ikon nama={admin ? "pengaturan" : "catatan"} ukuran={16} />
+            <Ikon nama={admin ? "pena" : "catatan"} ukuran={16} />
             {admin ? "Kelola" : "Semua info"}
           </Link>
         ) : admin ? (
