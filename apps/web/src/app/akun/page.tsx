@@ -276,8 +276,8 @@ function IsiAkun() {
               <p
                 style={{
                   margin: 0,
-                  fontSize: 16,
-                  fontWeight: 700,
+                  fontSize: "calc(16px * var(--skala-teks, 1))",
+                  fontWeight: 600,
                   lineHeight: 1.3,
                 }}
               >
@@ -286,7 +286,7 @@ function IsiAkun() {
               <p
                 style={{
                   margin: 0,
-                  fontSize: 14,
+                  fontSize: "calc(13px * var(--skala-teks, 1))",
                   color: "var(--teks-redup)",
                 }}
               >
@@ -296,7 +296,7 @@ function IsiAkun() {
                 <p
                   style={{
                     margin: 0,
-                    fontSize: 12,
+                    fontSize: "calc(12px * var(--skala-teks, 1))",
                     color: "var(--teks-redup)",
                     overflowWrap: "anywhere",
                   }}

@@ -770,7 +770,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                     >
                       <AvatarInisial nama={s.nama} ukuran="kecil" />
                       <div style={{ flex: "1 1 180px" }}>
-                        <div style={{ fontWeight: 700 }}>
+                        <div style={{ fontWeight: 600 }}>
                           {s.nama}
                           {!s.statusAktif && (
                             <>
@@ -782,7 +782,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                           )}
                         </div>
                         <div
-                          style={{ color: "var(--teks-redup)", fontSize: 13 }}
+                          style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}
                         >
                           Ayah/Wali: {s.namaAyahWali}
                           {s.nis ? ` · NIS ${s.nis}` : ""}
@@ -1145,7 +1145,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                     style={{ display: "flex", alignItems: "center", gap: 10 }}
                   >
                     <AvatarInisial nama={wali.nama} ukuran="kecil" />
-                    <div style={{ fontWeight: 700 }}>{wali.nama}</div>
+                    <div style={{ fontWeight: 600 }}>{wali.nama}</div>
                   </div>
                   {tautanWali.length === 0 ? (
                     <p className="catatan-kaki" style={{ marginTop: 6 }}>
@@ -1435,9 +1435,9 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                 >
                   <AvatarInisial nama={a.nama} ukuran="kecil" />
                   <div style={{ flex: "1 1 180px" }}>
-                    <div style={{ fontWeight: 700 }}>{a.nama}</div>
+                    <div style={{ fontWeight: 600 }}>{a.nama}</div>
                     <div
-                      style={{ color: "var(--teks-redup)", fontSize: 13 }}
+                      style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}
                     >
                       {(LABEL_PERAN as Record<string, string>)[a.peran] ??
                         a.peran}{" "}
