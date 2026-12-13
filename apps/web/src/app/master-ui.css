@@ -1,0 +1,29 @@
+/* Master visual: Beranda. Shared primitives, no changes to data or permissions. */
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten{
+ --master-teal:#155c5b;--master-radius:15px;
+}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten .judul-halaman{font-weight:800;letter-spacing:-.035em;line-height:1.25}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten .subjudul{line-height:1.55}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.kartu,.kartu-stat,.kartu-akun,.kartu-samping,.kartu-penilaian,.daftar-kartu){border-radius:15px;box-shadow:0 3px 12px #123c3b08}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.kartu h2,.judul-seksi){font-weight:750;letter-spacing:-.02em;line-height:1.4}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.tombol,.tombol-kembali,.tombol-ikon){border-radius:10px;box-shadow:none}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten .tombol:not(.tombol-kecil){min-height:44px}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.tombol,.tombol-kembali,.tombol-ikon,.tab-pil,.segmen,.pencarian) svg{stroke-width:1.5}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.segmen,.tab-pil){border-radius:12px;gap:4px}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.segmen button,.tab-pil button,.tab-pil a){border-radius:9px;min-height:40px}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.segmen button[aria-pressed="true"],.segmen button[data-aktif="true"],.tab-pil button[aria-selected="true"],.tab-pil a[aria-selected="true"]){background:#155c5b;color:#fff}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten .tab-pil :is(button,a)::after{display:none}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten .pencarian{border-radius:14px;min-height:44px}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten .baris-daftar{min-height:56px}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(button,a,input,select,textarea):focus-visible{outline:2px solid #218a7b;outline-offset:2px}
+.kerangka[data-halaman] .nav-bawah .nav-slot svg{stroke-width:1.5}
+@media(max-width:1023px){
+ .kerangka[data-halaman]:not([data-halaman="beranda"]) .konten{padding-inline:16px;padding-bottom:calc(84px + env(safe-area-inset-bottom));min-width:0}
+ .kerangka[data-halaman]:not([data-halaman="beranda"]) .konten .judul-halaman{font-size:calc(23px * var(--skala-teks,1))}
+ .kerangka[data-halaman]:not([data-halaman="beranda"]) .konten .subjudul{font-size:calc(13px * var(--skala-teks,1))}
+ .kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.kartu h2,.judul-seksi){font-size:calc(16px * var(--skala-teks,1))}
+ .kerangka[data-halaman]:not([data-halaman="beranda"]) .konten .kartu{padding:14px;margin-bottom:12px;min-width:0}
+ .kerangka[data-halaman]:not([data-halaman="beranda"]) .konten .santri-detail .kartu{margin-bottom:0}
+ .kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.tab-pil,.segmen){max-width:100%;overflow-x:auto}
+ .kerangka[data-halaman]:not([data-halaman="beranda"]) .konten .tabel-bungkus{max-width:100%;overflow-x:auto}
+}
