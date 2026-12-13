@@ -402,3 +402,19 @@
 .kerangka[data-halaman="kehadiran"] .konten .hadir-revisi p{font-size:calc(12px * var(--skala-teks,1));line-height:1.65;margin:0 0 12px}
 .kerangka[data-halaman="kehadiran"] .konten .hadir-revisi .formulir{gap:12px}
 .akses-shell .akses-form-panel :is(input,select,textarea){font-weight:400;letter-spacing:0}
+
+/* Hifzh control audit: compact book-entry form and readable assessment. */
+.kerangka[data-halaman="hifzh"] .konten .form-setoran :is(.form-seksi,.kartu-penilaian,.kartu-samping,.form-tambahan){border-radius:8px;box-shadow:none;min-width:0}
+.kerangka[data-halaman="hifzh"] .konten .form-seksi{padding:14px 0;border:0;border-bottom:1px solid var(--garis);background:none}
+.kerangka[data-halaman="hifzh"] .konten .form-seksi-kepala :is(h2,h3){font-size:calc(15px * var(--skala-teks,1));font-weight:600;line-height:1.45}
+.kerangka[data-halaman="hifzh"] .konten .nomor-seksi{font-size:12px;font-weight:500;background:none;color:var(--teks-redup);box-shadow:none}
+.kerangka[data-halaman="hifzh"] .konten :is(.form-setoran,.form-ujian) label{font-size:var(--kontrol-label);font-weight:500}
+.kerangka[data-halaman="hifzh"] .konten .pilihan-jenis-item{border-radius:7px;box-shadow:none;padding:9px;min-width:0}
+.kerangka[data-halaman="hifzh"] .konten .jenis-kode{font-size:calc(14px * var(--skala-teks,1));font-weight:600}
+.kerangka[data-halaman="hifzh"] .konten :is(.jenis-judul,.penilaian-label){font-size:calc(13px * var(--skala-teks,1));font-weight:500;line-height:1.5}
+.kerangka[data-halaman="hifzh"] .konten :is(.penilaian-ket,.petunjuk-kolom,.label-ringkasan,.label-opsional){font-size:calc(12px * var(--skala-teks,1));font-weight:400;line-height:1.55}
+.kerangka[data-halaman="hifzh"] .konten .stepper{border-radius:7px;box-shadow:none}
+.kerangka[data-halaman="hifzh"] .konten .stepper input{font-size:14px;font-weight:400;text-align:center;font-variant-numeric:tabular-nums}
+.kerangka[data-halaman="hifzh"] .konten .stepper button{min-width:44px;min-height:44px;border-radius:6px;box-shadow:none}
+.kerangka[data-halaman="hifzh"] .konten .hifzh-entri .hifzh-rincian{font-size:calc(13px * var(--skala-teks,1));line-height:1.65}
+.kerangka[data-halaman="hifzh"] .konten .bilah-simpan .tombol{border-radius:7px;font-weight:500}

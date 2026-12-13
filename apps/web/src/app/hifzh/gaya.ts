@@ -13,16 +13,22 @@ import type { HasilUjian, NilaiSetoran } from "@/lib/hifzh";
 export const gayaLabel: CSSProperties = {
   display: "grid",
   gap: 6,
-  fontSize: 14,
-  fontWeight: 600,
+  fontSize: "calc(12px * var(--skala-teks, 1))",
+  fontWeight: 500,
+  lineHeight: 1.5,
+  minWidth: 0,
 };
 
 export const gayaMasukan: CSSProperties = {
   minHeight: 44,
-  padding: "10px 12px",
-  fontSize: 14,
+  padding: "9px 11px",
+  fontSize: "calc(13px * var(--skala-teks, 1))",
+  fontWeight: 400,
+  lineHeight: 1.5,
+  fontFamily: "inherit",
+  minWidth: 0,
   border: "1px solid var(--masukan)",
-  borderRadius: "var(--jari-masukan)",
+  borderRadius: 7,
   background: "var(--permukaan)",
   color: "var(--teks)",
   width: "100%",
@@ -33,7 +39,7 @@ export const gayaMasukanTerkunci: CSSProperties = {
   border: "1px dashed var(--masukan)",
   background: "var(--hijau-muda)",
   color: "var(--hijau-gelap)",
-  fontWeight: 700,
+  fontWeight: 500,
 };
 
 export const gayaKisiDua: CSSProperties = {
@@ -56,7 +62,7 @@ export const gayaFormulirLebar: CSSProperties = {
 
 export const gayaPetunjuk: CSSProperties = {
   margin: 0,
-  fontSize: 12,
+  fontSize: "calc(12px * var(--skala-teks, 1))",
   color: "var(--teks-redup)",
   fontWeight: 400,
 };
@@ -70,9 +76,9 @@ export function gayaLencanaNilai(nilai: NilaiSetoran): CSSProperties {
     minWidth: 34,
     textAlign: "center",
     padding: "2px 8px",
-    borderRadius: 10,
+    borderRadius: 5,
     fontWeight: 600,
-    fontSize: 12,
+    fontSize: "calc(12px * var(--skala-teks, 1))",
     background: nilai === "L" ? "#daf7e3" : "#ffe7e4",
     color: nilai === "L" ? "var(--status-hadir)" : "var(--status-alpa)",
   };
@@ -96,9 +102,9 @@ export function gayaLencanaHasil(hasil: HasilUjian): CSSProperties {
     minWidth: 40,
     textAlign: "center",
     padding: "2px 8px",
-    borderRadius: 10,
+    borderRadius: 5,
     fontWeight: 600,
-    fontSize: 12,
+    fontSize: "calc(12px * var(--skala-teks, 1))",
     background: warna.latar,
     color: warna.teks,
   };
@@ -110,7 +116,7 @@ export function gayaLencanaHasil(hasil: HasilUjian): CSSProperties {
 export const gayaTabel: CSSProperties = {
   width: "100%",
   borderCollapse: "collapse",
-  fontSize: 13,
+  fontSize: "calc(13px * var(--skala-teks, 1))",
 };
 
 export const gayaSelKepala: CSSProperties = {
@@ -119,7 +125,7 @@ export const gayaSelKepala: CSSProperties = {
   background: "var(--redup)",
   borderBottom: "1px solid var(--garis)",
   color: "var(--teks-redup)",
-  fontSize: 12,
+  fontSize: "calc(12px * var(--skala-teks, 1))",
   fontWeight: 600,
 };
 
