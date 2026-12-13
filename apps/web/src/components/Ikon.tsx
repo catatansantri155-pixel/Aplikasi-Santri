@@ -92,9 +92,9 @@ const JALUR: Record<NamaIkon, ReactNode> = {
   grafik: (
     <>
       <path d="M3.5 3.5v17h17" />
-      <path d="M8 16.5v-4" strokeWidth={2.6} />
-      <path d="M12.5 16.5v-9" strokeWidth={2.6} />
-      <path d="M17 16.5v-6.5" strokeWidth={2.6} />
+      <path d="M8 16.5v-4" strokeWidth={1.5} />
+      <path d="M12.5 16.5v-9" strokeWidth={1.5} />
+      <path d="M17 16.5v-6.5" strokeWidth={1.5} />
     </>
   ),
   akun: (
@@ -272,7 +272,7 @@ export function Ikon({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={tebal ?? 1.8}
+      strokeWidth={tebal ?? 1.5}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

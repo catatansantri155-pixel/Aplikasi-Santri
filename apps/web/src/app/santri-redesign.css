@@ -29,3 +29,9 @@
 .santri-redesign a:focus-visible,.santri-redesign button:focus-visible{outline:2px solid #218a7b;outline-offset:2px}
 @media(min-width:768px){.santri-redesign .daftar-kartu{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:380px){.santri-detail .tab-pil button{flex-direction:column;font-size:10px;gap:3px}.santri-redesign .segmen button{font-size:11px}}
+
+.santri-hero-ikon{display:grid;place-items:center;width:64px;height:64px;flex:none;border-radius:16px;background:#ffffff15;color:#fff}
+.tombol,.tombol-kembali,.informasi-aksi>a{border-radius:10px;box-shadow:none}
+.tombol svg,.tombol-kembali svg,.nav-bawah svg,.tab-pil svg,.informasi-aksi svg,.beranda-kepala-seksi>a svg{stroke-width:1.5}
+.tombol svg [stroke-width],.nav-bawah svg [stroke-width],.tab-pil svg [stroke-width]{stroke-width:1.5}
+.nav-bawah .nav-slot svg{width:22px;height:22px}

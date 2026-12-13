@@ -102,7 +102,7 @@ export default function HalamanSantri() {
           : memuat
             ? "Daftar santri per kelas 1, 2, dan 3."
             : `${totalSemua} santri · Marhalah Wustha`}
-      </p></div><img src="/images/fitur/santri.webp" alt="" width={64} height={64} /></header>
+      </p></div><span className="santri-hero-ikon"><Ikon nama="santri" ukuran={48} tebal={1.5} /></span></header>
 
       <div className="pencarian" style={{ marginBottom: 12 }}>
         <span className="pencarian-ikon">
