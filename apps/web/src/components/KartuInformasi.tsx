@@ -29,16 +29,12 @@ export default function KartuInformasi({
     >
       {bergambar && (
         <div className="informasi-sampul">
-          {}
           <img
             src={b.gambar_url}
             alt={b.judul}
             loading="lazy"
             onError={() => setGambarGagal(true)}
           />
-          <div className="informasi-sampul-judul" hidden={ringkas}>
-            <h3 title={b.judul}>{b.judul}</h3>
-          </div>
         </div>
       )}
       <div className="informasi-konten">
@@ -66,7 +62,7 @@ export default function KartuInformasi({
             })}
           </p>
         )}
-        {(!bergambar || ringkas) && <h3>{b.judul}</h3>}
+        <h3>{b.judul}</h3>
         {b.gambar_path && !bergambar && (
           <p className="catatan-kaki">
             Gambar belum tersedia. Muat ulang halaman untuk mencoba lagi.

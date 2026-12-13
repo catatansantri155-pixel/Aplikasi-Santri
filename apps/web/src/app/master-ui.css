@@ -474,3 +474,25 @@
 .kerangka[data-halaman="laporan"] .konten .laporan-tabel :is(th,td){font-size:calc(12px * var(--skala-teks,1));line-height:1.55;padding:9px 8px}
 .kerangka[data-halaman="laporan"] .konten .laporan-tabel th{font-weight:500}
 .kerangka[data-halaman="laporan"] .konten .segmen button{font-size:var(--kontrol-teks);font-weight:500;min-height:44px}
+
+/* Information: keep poster artwork unobstructed and metadata restrained. */
+.kerangka[data-halaman] .konten .informasi-kartu{border-radius:8px;box-shadow:none;overflow:hidden}
+.kerangka[data-halaman] .konten .informasi-kartu .informasi-sampul{aspect-ratio:auto;height:auto;max-height:none;min-height:0;background:var(--redup)}
+.kerangka[data-halaman] .konten .informasi-kartu .informasi-sampul img{display:block;position:static;width:100%;height:auto;max-height:none;object-fit:contain}
+.kerangka[data-halaman] .konten .informasi-konten{padding:14px;min-width:0}
+.kerangka[data-halaman] .konten .informasi-konten h3{font-size:calc(16px * var(--skala-teks,1));font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.kerangka[data-halaman] .konten :is(.informasi-meta,.informasi-batas){font-size:calc(12px * var(--skala-teks,1));font-weight:400;line-height:1.55}
+.kerangka[data-halaman] .konten .informasi-meta{display:flex;flex-wrap:wrap;gap:6px 10px}
+.kerangka[data-halaman] .konten .informasi-isi{font-size:calc(14px * var(--skala-teks,1));font-weight:400;line-height:1.75;overflow-wrap:anywhere}
+.kerangka[data-halaman] .konten .informasi-aksi{display:flex;flex-wrap:wrap;gap:8px}
+.kerangka[data-halaman] .konten .informasi-aksi :is(.aksi-ringkas,.tombol){font-size:calc(12px * var(--skala-teks,1));font-weight:500;border-radius:7px;box-shadow:none}
+.kerangka[data-halaman] .konten .informasi-konfirmasi{padding:14px;border-radius:8px;box-shadow:none}
+.kerangka[data-halaman] .konten .informasi-konfirmasi h2{font-size:calc(15px * var(--skala-teks,1));font-weight:600}
+.kerangka[data-halaman] .konten .informasi-konfirmasi p{font-size:calc(13px * var(--skala-teks,1));font-weight:400;line-height:1.65}
+.kerangka[data-halaman] .konten .notifikasi-baris{padding:12px 10px;gap:10px;box-shadow:none}
+.kerangka[data-halaman] .konten .notifikasi-isi{min-width:0}
+.kerangka[data-halaman] .konten .notifikasi-isi strong{font-size:calc(14px * var(--skala-teks,1));font-weight:500;line-height:1.5;overflow-wrap:anywhere}
+.kerangka[data-halaman] .konten .notifikasi-baru .notifikasi-isi strong{font-weight:600}
+.kerangka[data-halaman] .konten .notifikasi-isi :is(time,small,.notifikasi-meta){font-size:calc(12px * var(--skala-teks,1));font-weight:400;line-height:1.55}
+.kerangka[data-halaman] .konten .notifikasi-gambar{width:36px;height:36px;flex:0 0 36px;border-radius:8px;box-shadow:none}
+.kerangka[data-halaman] .konten .notifikasi-filter button{font-size:var(--kontrol-teks);font-weight:500;min-height:44px}
