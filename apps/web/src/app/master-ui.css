@@ -2,10 +2,10 @@
 .kerangka[data-halaman]:not([data-halaman="beranda"]) .konten{
  --master-teal:#155c5b;--master-radius:15px;
 }
-.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten .judul-halaman{font-weight:800;letter-spacing:-.035em;line-height:1.25}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten .judul-halaman{font-weight:650;letter-spacing:-.025em;line-height:1.3}
 .kerangka[data-halaman]:not([data-halaman="beranda"]) .konten .subjudul{line-height:1.55}
-.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.kartu,.kartu-stat,.kartu-akun,.kartu-samping,.kartu-penilaian,.daftar-kartu){border-radius:15px;box-shadow:0 3px 12px #123c3b08}
-.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.kartu h2,.judul-seksi){font-weight:750;letter-spacing:-.02em;line-height:1.4}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.kartu,.kartu-stat,.kartu-akun,.kartu-samping,.kartu-penilaian,.daftar-kartu){border-radius:10px;box-shadow:none}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.kartu h2,.judul-seksi){font-weight:600;letter-spacing:-.01em;line-height:1.4}
 .kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.tombol,.tombol-kembali,.tombol-ikon){border-radius:10px;box-shadow:none}
 .kerangka[data-halaman]:not([data-halaman="beranda"]) .konten .tombol:not(.tombol-kecil){min-height:44px}
 .kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.tombol,.tombol-kembali,.tombol-ikon,.tab-pil,.segmen,.pencarian) svg{stroke-width:1.5}
@@ -148,3 +148,20 @@
  .kerangka[data-halaman] .konten{scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){.kerangka[data-halaman] .konten .fitur-bulat>span,.akses-shell .akses-primer{transition:none;transform:none}}
+
+/* Editorial operational UI: reserve promotional artwork for Beranda. */
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.master-modul-hero,.santri-kepala,.santri-detail-kepala,.izin-halaman .layanan-kop){background:none;color:var(--teks);border:0;border-bottom:1px solid var(--garis);border-radius:0;box-shadow:none;padding:0 0 16px;margin:0 0 20px}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.master-modul-hero,.santri-kepala,.santri-detail-kepala,.izin-halaman .layanan-kop) .judul-halaman{color:var(--teks);font-size:calc(24px * var(--skala-teks,1));font-weight:650;line-height:1.3;margin:0 0 6px}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.master-modul-hero,.santri-kepala,.santri-detail-kepala,.izin-halaman .layanan-kop) :is(.subjudul,.izin-eyebrow){color:var(--teks-redup);font-size:calc(13px * var(--skala-teks,1));line-height:1.55;margin:0}
+.kerangka[data-halaman] .konten :is(.master-modul-ikon,.santri-hero-ikon){display:none}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.kartu,.izin-panel,.pondok-kartu,.izin-item,.kartu-profil){border-radius:10px;box-shadow:none}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.tab-pil,.segmen){background:transparent;border:0;border-bottom:1px solid var(--garis);border-radius:0;padding:0;gap:8px}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.tab-pil button,.tab-pil a,.segmen button){border-radius:0;box-shadow:none;border-bottom:2px solid transparent;font-weight:500}
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.tab-pil button[aria-selected="true"],.tab-pil a[aria-selected="true"],.segmen button[aria-pressed="true"],.segmen button[data-aktif="true"]){background:transparent;color:var(--hijau-kop);border-bottom:2px solid currentColor;box-shadow:none;font-weight:650}
+.kerangka[data-halaman="santri"] .konten .daftar-kartu{gap:0;border:1px solid var(--garis);border-radius:10px;background:var(--permukaan);overflow:hidden;box-shadow:none}
+.kerangka[data-halaman="santri"] .konten .baris-daftar{border:0;border-bottom:1px solid var(--garis);border-radius:0;box-shadow:none;min-height:68px}
+.kerangka[data-halaman="santri"] .konten .baris-daftar:last-child{border-bottom:0}
+.kerangka[data-halaman="santri"] .konten .baris-judul{font-weight:600}
+.kerangka[data-halaman] .konten .layanan-aksi-utama button{background:#155c5b;color:white;border-color:#155c5b}
+.kerangka[data-halaman] .konten .spp-kpi>div:first-child{background:#155c5b}
+@media(min-width:768px){.kerangka[data-halaman="santri"] .konten .santri-redesign .daftar-kartu{grid-template-columns:minmax(0,1fr)}}
