@@ -51,3 +51,28 @@
 .kerangka[data-halaman] .konten :is(.notifikasi-filter,.info-tab) button{border-radius:10px;min-height:40px}
 .kerangka[data-halaman="laporan"] .konten [role="tabpanel"]{min-width:0;max-width:100%;overflow-x:auto}
 @media(max-width:767px){.kerangka[data-halaman] .konten .informasi-pondok:not(.informasi-ringkas) .informasi-kartu-bergambar{display:flex;flex-direction:column;align-items:stretch}.kerangka[data-halaman] .konten .informasi-pondok:not(.informasi-ringkas) .informasi-sampul{width:100%;max-width:none}.kerangka[data-halaman] .konten .informasi-pondok:not(.informasi-ringkas) .informasi-sampul img{display:block;width:100%;aspect-ratio:auto;max-height:none}}
+
+/* Stage 4: shared pondok services, preserving status semantics and original artwork. */
+.kerangka[data-halaman] .konten .izin-halaman .layanan-kop{background:linear-gradient(115deg,#104e50,#237e79);border:0;border-radius:15px;padding:16px;gap:12px;margin-bottom:14px;color:white}
+.kerangka[data-halaman] .konten .izin-halaman .layanan-kop :is(.judul-halaman,.izin-eyebrow){color:white}
+.kerangka[data-halaman] .konten .izin-halaman .layanan-kop .subjudul{color:#e1efed}
+.kerangka[data-halaman] .konten .layanan-ilustrasi{width:64px;height:64px;object-fit:contain}
+.kerangka[data-halaman] .konten .layanan-aksi-utama button{background:#fff;color:#155c5b;border:1px solid #fff;box-shadow:none;border-radius:10px}
+.kerangka[data-halaman] .konten .izin-halaman :is(.izin-panel,.pondok-kartu,.izin-item){border-radius:15px;box-shadow:0 3px 12px #123c3b08}
+.kerangka[data-halaman] .konten .izin-halaman .izin-panel{margin-top:14px;padding:16px}
+.kerangka[data-halaman] .konten .izin-halaman :is(.izin-form,.izin-filter,.izin-daftar,.izin-detail-kisi){gap:12px}
+.kerangka[data-halaman] .konten .izin-halaman .izin-statistik>div{border-radius:12px;padding:12px}
+.kerangka[data-halaman] .konten .izin-halaman button{border-radius:10px;box-shadow:none}
+.kerangka[data-halaman] .konten .izin-halaman button.tombol-utama{background:#155c5b;color:white}
+.kerangka[data-halaman] .konten .izin-halaman button svg{stroke-width:1.5}
+.kerangka[data-halaman] .konten .izin-halaman .kal-kisi>button[aria-pressed="true"]{background:#155c5b;color:white;border-color:#155c5b}
+@media(max-width:640px){
+ .kerangka[data-halaman] .konten .izin-halaman .layanan-kop{flex-wrap:wrap;padding:14px}
+ .kerangka[data-halaman] .konten .layanan-ilustrasi{width:52px;height:52px}
+ .kerangka[data-halaman] .konten .layanan-aksi-utama{flex:1 1 100%;margin:0}
+ .kerangka[data-halaman] .konten .layanan-aksi-utama button{width:100%}
+ .kerangka[data-halaman] .konten .izin-halaman :is(.izin-panel,.izin-item,.pondok-kartu){padding:12px}
+ .kerangka[data-halaman] .konten .izin-halaman .izin-statistik{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .kerangka[data-halaman] .konten .izin-halaman .kal-kisi>button{min-height:44px;padding:4px 1px;font-size:12px}
+ .kerangka[data-halaman] .konten .izin-halaman .izin-detail-kisi{grid-template-columns:minmax(0,1fr)}
+}

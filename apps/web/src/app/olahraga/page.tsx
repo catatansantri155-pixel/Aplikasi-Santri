@@ -1,4 +1,5 @@
 "use client";
+import { Ikon as IkonMaster } from "@/components/Ikon";
 import { Putaran } from "@/components/Muat";
 
 /**
@@ -363,11 +364,11 @@ function IsiHalamanOlahraga() {
       {sumberContoh && (
         <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />
       )}
-      <h1 className="judul-halaman">Olahraga</h1>
+      <header className="master-modul-hero"><div><h1 className="judul-halaman">Olahraga</h1>
       <p className="subjudul">
         Sesi olahraga Ahad dan Kamis pagi: buat sesi dan isi kehadiran per
         santri.
-      </p>
+      </p></div><span className="master-modul-ikon"><IkonMaster nama="olahraga" ukuran={42} tebal={1.5} /></span></header>
 
       {galatMuat && (
         <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />

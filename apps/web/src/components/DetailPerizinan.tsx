@@ -1,4 +1,5 @@
 "use client";
+import { Ikon as IkonMaster } from "@/components/Ikon";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -112,7 +113,7 @@ export default function DetailPerizinan({ id }: { id: string }) {
       <Link className="izin-kembali" href="/perizinan">
         ← Semua pengajuan
       </Link>
-      <h1 className="judul-halaman">Detail Perizinan</h1>
+      <header className="master-modul-hero"><div><h1 className="judul-halaman">Detail Perizinan</h1></div><span className="master-modul-ikon"><IkonMaster nama="catatan" ukuran={42} tebal={1.5} /></span></header>
       {muat && <PenandaMuat teks="Memuat pengajuan…" />}
       {galat && (
         <p className="pesan-galat" role="alert">
