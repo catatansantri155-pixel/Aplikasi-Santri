@@ -96,3 +96,15 @@
 .kerangka[data-halaman] .konten .spp-hasil{flex-wrap:wrap;gap:10px;margin:14px 0}
 .kerangka[data-halaman] .konten .spp-tagihan{padding-block:14px}
 @media(max-width:640px){.kerangka[data-halaman] .konten .spp-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.kerangka[data-halaman] .konten .spp-kpi>div{padding:12px}.kerangka[data-halaman] .konten .fitur-bulat-kisi{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Stage 6: administration and banner management */
+.kerangka[data-halaman="admin"] .konten .tab-pil{display:flex;gap:6px;align-items:stretch;margin-bottom:14px}
+.kerangka[data-halaman="admin"] .konten .tab-pil a{display:flex;align-items:center;justify-content:center;gap:6px;flex:1 0 auto;padding:9px 12px}
+.kerangka[data-halaman="admin"] .konten [role="tabpanel"]{min-width:0}
+.kerangka[data-halaman="admin"] .konten .formulir{gap:12px}
+.kerangka[data-halaman="admin"] .konten .formulir :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){border-radius:10px;max-width:100%;min-width:0}
+.kerangka[data-halaman="admin"] .konten .kartu h3{font-size:14px;line-height:1.5}
+.kerangka[data-halaman="admin"] .konten .baris-daftar{gap:10px;flex-wrap:wrap}
+.kerangka[data-halaman="banner"] .konten .banner-pratinjau{height:auto;aspect-ratio:3/1;object-fit:contain;border-radius:12px}
+.kerangka[data-halaman="banner"] .konten .pondok-kartu{min-width:0}
+@media(max-width:640px){.kerangka[data-halaman="admin"] .konten .tab-pil a{flex:1 1 0;min-width:0;flex-direction:column;gap:4px;font-size:11px;padding:7px 3px;white-space:normal;text-align:center}.kerangka[data-halaman="admin"] .konten .formulir{max-width:100%}.kerangka[data-halaman="admin"] .konten .baris-daftar>*{min-width:0}}

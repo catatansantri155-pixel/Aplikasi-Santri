@@ -1,4 +1,5 @@
 "use client";
+import { Ikon as IkonMaster } from "@/components/Ikon";
 import { Putaran } from "@/components/Muat";
 
 /**
@@ -646,11 +647,11 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       {sumberContoh && (
         <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />
       )}
-      <h1 className="judul-halaman">Panel Admin</h1>
+      <header className="master-modul-hero"><div><h1 className="judul-halaman">Panel Admin</h1>
       <p className="subjudul">
         Kelola santri, semester, tautan akun wali ke anaknya, dan
         pembuatan akun pengguna.
-      </p>
+      </p></div><span className="master-modul-ikon"><IkonMaster nama="pengaturan" ukuran={42} tebal={1.5} /></span></header>
 
       {galatMuat && (
         <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />
@@ -669,6 +670,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
               aria-controls={`panel-admin-${t.kunci}`}
               href={t.href}
             >
+              <IkonMaster nama={t.kunci === "santri" ? "santri" : t.kunci === "semester" ? "kalender" : "akun"} ukuran={18} tebal={1.5} />
               {t.label}
             </Link>
           );
