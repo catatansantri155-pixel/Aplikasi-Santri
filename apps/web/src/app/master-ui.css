@@ -496,3 +496,19 @@
 .kerangka[data-halaman] .konten .notifikasi-isi :is(time,small,.notifikasi-meta){font-size:calc(12px * var(--skala-teks,1));font-weight:400;line-height:1.55}
 .kerangka[data-halaman] .konten .notifikasi-gambar{width:36px;height:36px;flex:0 0 36px;border-radius:8px;box-shadow:none}
 .kerangka[data-halaman] .konten .notifikasi-filter button{font-size:var(--kontrol-teks);font-weight:500;min-height:44px}
+
+/* Pondok services: shared compact operational controls and records. */
+.kerangka[data-halaman] .konten :is(.kalender-editorial,.izin-editorial,.kesehatan-editorial) .izin-panel{padding:14px;border-radius:8px;box-shadow:none;min-width:0}
+.kerangka[data-halaman] .konten :is(.kalender-editorial,.izin-editorial,.kesehatan-editorial) :is(h2,h3){font-size:calc(15px * var(--skala-teks,1));font-weight:600;line-height:1.5}
+.kerangka[data-halaman] .konten .izin-halaman :is(.izin-form,.izin-filter) label{font-size:var(--kontrol-label);font-weight:500;min-width:0}
+.kerangka[data-halaman] .konten .izin-halaman :is(.izin-form,.izin-filter){gap:12px}
+.kerangka[data-halaman] .konten .izin-halaman :is(.izin-tindakan,.pondok-aksi,.izin-paginasi) button{font-size:var(--kontrol-teks);font-weight:500;border-radius:7px;min-height:44px;box-shadow:none}
+.kerangka[data-halaman] .konten .izin-halaman :is(.izin-status,.pondok-chip){font-size:calc(11px * var(--skala-teks,1));font-weight:500;border-radius:5px;white-space:normal}
+.kerangka[data-halaman] .konten .izin-halaman :is(.izin-teks,.izin-item p,.pondok-kartu p){font-size:calc(13px * var(--skala-teks,1));font-weight:400;line-height:1.65;overflow-wrap:anywhere}
+.kerangka[data-halaman] .konten .izin-halaman :is(.izin-petunjuk,.izin-buka,.izin-lini){font-size:calc(12px * var(--skala-teks,1));font-weight:400;line-height:1.55}
+.kerangka[data-halaman] .konten .izin-statistik strong{font-size:calc(18px * var(--skala-teks,1));font-weight:600;font-variant-numeric:tabular-nums}
+.kerangka[data-halaman] .konten .kal-hari{font-size:12px;font-weight:500}
+.kerangka[data-halaman] .konten .kal-kisi button{font-size:calc(13px * var(--skala-teks,1));font-weight:500;border-radius:6px;box-shadow:none;font-variant-numeric:tabular-nums}
+.kerangka[data-halaman="olahraga"] .konten .olahraga-bagian .blok-tanggal{min-width:44px;padding:6px;border-radius:6px}
+.kerangka[data-halaman="olahraga"] .konten .pil-status{font-size:13px;font-weight:500;border-radius:7px;min-height:44px}
+.kerangka[data-halaman] .konten .tombol:disabled:not(.tombol-sekunder):not(.tombol-hantu):not(.tombol-kecil):not(.tombol-keluar):not(.tombol-bahaya):not(.spp-bahaya){background:var(--redup);color:var(--teks-redup);border-color:var(--garis)}

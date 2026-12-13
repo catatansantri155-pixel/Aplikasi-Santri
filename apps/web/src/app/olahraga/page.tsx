@@ -648,7 +648,7 @@ function IsiHalamanOlahraga() {
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                   <AvatarInisial nama={s.nama} ukuran="kecil" />
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: 14 }}>
+                    <div style={{ fontWeight: 600, fontSize: "calc(14px * var(--skala-teks, 1))" }}>
                       {s.nama}
                     </div>
                     <div style={{ color: "var(--teks-redup)", fontSize: 12 }}>
@@ -668,14 +668,14 @@ function IsiHalamanOlahraga() {
                           {LABEL_STATUS[pilihan[s.id]]}
                         </span>
                         <span
-                          style={{ color: "var(--teks-redup)", fontSize: 13 }}
+                          style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}
                         >
                           Tersimpan
                         </span>
                       </>
                     ) : (
                       <span
-                        style={{ color: "var(--teks-redup)", fontSize: 13 }}
+                        style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}
                       >
                         Belum diisi
                       </span>
