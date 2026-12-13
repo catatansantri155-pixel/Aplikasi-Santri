@@ -1,5 +1,4 @@
 "use client";
-import { Ikon as IkonMaster } from "@/components/Ikon";
 import { Putaran } from "@/components/Muat";
 
 /**
@@ -651,7 +650,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
       <p className="subjudul">
         Nilai harian dan nilai ujian semester gasal dan genap beserta
         rata-ratanya.
-      </p></div><span className="master-modul-ikon"><IkonMaster nama="diniyyah" ukuran={42} tebal={1.5} /></span></header>
+      </p></div></header>
       <p className="catatan-kaki" style={{ marginTop: -10, marginBottom: 16 }}>
         Slot kegiatan: {SLOT_DINIYYAH.join(" · ")}.
       </p>
@@ -709,7 +708,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
         aria-labelledby={`tab-diniyyah-${tab}`}
       >
         {/* ------------ Pilih santri & mapel ------------ */}
-        <section className="kartu">
+        <section className="kartu diniyyah-bagian">
           <h2>Santri & mata pelajaran</h2>
           <div className="formulir" style={{ maxWidth: "100%" }}>
             <label>
@@ -943,7 +942,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
 
         {/* ------------ Form nilai harian ------------ */}
         {tab === "harian" && (
-          <section className="kartu">
+          <section className="kartu diniyyah-bagian">
             <h2>Form nilai harian</h2>
             <p>
               Satu nilai per santri per tanggal per mapel; mengisi ulang
@@ -1029,7 +1028,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
 
         {/* ------------ Form nilai ujian ------------ */}
         {tab === "ujian" && (
-          <section className="kartu">
+          <section className="kartu diniyyah-bagian">
             <h2>Form nilai ujian semester</h2>
             <p>
               Nilai ujian per mapel untuk semester gasal atau genap
@@ -1137,7 +1136,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
 
         {/* ------------ Tabel ringkasan per mapel ------------ */}
         {tab === "ringkasan" && (
-          <section className="kartu">
+          <section className="kartu diniyyah-bagian">
             <h2>
               Nilai {santriTerpilih ? santriTerpilih.nama : "—"} per mapel
             </h2>
@@ -1150,7 +1149,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
                 {pesanAksi}
               </p>
             )}
-            <div className="tabel-bungkus tabel-adaptif">
+            <div className="tabel-bungkus tabel-adaptif diniyyah-tabel">
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
                   <tr>
@@ -1211,7 +1210,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
               </table>
             </div>
 
-            <h3 style={{ margin: "16px 0 6px", fontSize: 15 }}>
+            <h3 className="diniyyah-subbagian">
               Rincian nilai harian terakhir
             </h3>
             {harian.length === 0 ? (
@@ -1311,7 +1310,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
               </div>
             )}
 
-            <h3 style={{ margin: "16px 0 6px", fontSize: 15 }}>
+            <h3 className="diniyyah-subbagian">
               Rincian nilai ujian
             </h3>
             {ujian.length === 0 ? (

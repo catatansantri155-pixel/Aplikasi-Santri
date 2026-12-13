@@ -218,3 +218,19 @@
 .hifzh-rincian{margin:8px 0 4px;font-size:calc(14px * var(--skala-teks,1));line-height:1.6}
 .kerangka[data-halaman="hifzh"] .konten .hifzh-entri .tombol-kecil{min-height:36px}
 @media(max-width:400px){.hifzh-entri{grid-template-columns:minmax(0,1fr);gap:6px}.hifzh-entri .ubin-jenis{justify-self:start}}
+
+/* Diniyyah: academic register, with flat sections and stable type. */
+.kerangka[data-halaman="diniyyah"] .konten .diniyyah-bagian{padding:16px 0;margin:0 0 12px;border:0;border-bottom:1px solid var(--garis);border-radius:0;background:none;box-shadow:none;min-width:0}
+.kerangka[data-halaman="diniyyah"] .konten .diniyyah-bagian h2{font-size:calc(16px * var(--skala-teks,1));font-weight:600;line-height:1.45;margin:0 0 12px}
+.diniyyah-subbagian{font-size:calc(15px * var(--skala-teks,1));font-weight:600;line-height:1.45;margin:24px 0 10px}
+.kerangka[data-halaman="diniyyah"] .konten .diniyyah-bagian .formulir{gap:14px}
+.kerangka[data-halaman="diniyyah"] .konten .diniyyah-bagian label{font-size:calc(13px * var(--skala-teks,1));line-height:1.5;min-width:0}
+.kerangka[data-halaman="diniyyah"] .konten .diniyyah-bagian :is(input,select,textarea){box-sizing:border-box;max-width:100%;min-width:0;border-radius:8px}
+.kerangka[data-halaman="diniyyah"] .konten .grup-chip{display:flex;flex-wrap:wrap;gap:6px}
+.kerangka[data-halaman="diniyyah"] .konten .grup-chip .chip{border-radius:6px;box-shadow:none;min-height:40px}
+.kerangka[data-halaman="diniyyah"] .konten .rincian{border-radius:8px;box-shadow:none;overflow-wrap:anywhere}
+.kerangka[data-halaman="diniyyah"] .konten .diniyyah-tabel{border:1px solid var(--garis);border-radius:8px;box-shadow:none;max-width:100%;overflow-x:auto}
+.diniyyah-tabel table{font-variant-numeric:tabular-nums}
+.diniyyah-tabel :is(th,td){line-height:1.5;overflow-wrap:anywhere}
+.diniyyah-tabel th{font-weight:600}
+.kerangka[data-halaman="diniyyah"] .konten .diniyyah-bagian .tombol-kecil{min-height:36px}
