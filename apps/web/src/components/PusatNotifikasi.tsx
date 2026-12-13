@@ -1,5 +1,4 @@
 "use client";
-import { Ikon as IkonMaster } from "@/components/Ikon";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 import { useEffect, useState } from "react";
 import {
@@ -84,11 +83,11 @@ export default function PusatNotifikasi() {
           <header className="master-modul-hero"><div><h1 className="judul-halaman">Notifikasi</h1>
           <p className="subjudul">
             Informasi pondok, perizinan, dan tagihan yang ditujukan untuk akun Anda.
-          </p></div><span className="master-modul-ikon"><IkonMaster nama="lonceng" ukuran={42} tebal={1.5} /></span></header>
+          </p></div></header>
         </div>
         <button
           type="button"
-          className="tombol tombol-sekunder"
+          className="tombol tombol-sekunder notifikasi-baca-semua"
           onClick={() => void semua()}
           disabled={menyimpan || memuat || !belumJumlah || !supabaseTerhubung()}
         >
