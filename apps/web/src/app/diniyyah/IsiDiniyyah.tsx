@@ -1,4 +1,5 @@
 "use client";
+import { Ikon as IkonMaster } from "@/components/Ikon";
 import { Putaran } from "@/components/Muat";
 
 /**
@@ -646,11 +647,11 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
       {sumberContoh && (
         <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />
       )}
-      <h1 className="judul-halaman">Diniyyah</h1>
+      <header className="master-modul-hero"><div><h1 className="judul-halaman">Diniyyah</h1>
       <p className="subjudul">
         Nilai harian dan nilai ujian semester gasal dan genap beserta
         rata-ratanya.
-      </p>
+      </p></div><span className="master-modul-ikon"><IkonMaster nama="diniyyah" ukuran={42} tebal={1.5} /></span></header>
       <p className="catatan-kaki" style={{ marginTop: -10, marginBottom: 16 }}>
         Slot kegiatan: {SLOT_DINIYYAH.join(" · ")}.
       </p>

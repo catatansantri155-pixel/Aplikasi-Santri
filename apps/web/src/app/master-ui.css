@@ -27,3 +27,16 @@
  .kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(.tab-pil,.segmen){max-width:100%;overflow-x:auto}
  .kerangka[data-halaman]:not([data-halaman="beranda"]) .konten .tabel-bungkus{max-width:100%;overflow-x:auto}
 }
+
+/* Stage 2: core learning modules */
+.master-modul-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;margin:0 0 14px;border-radius:15px;background:linear-gradient(115deg,#104e50,#237e79);color:white;min-width:0}
+.master-modul-hero>div{flex:1;min-width:0}
+.kerangka[data-halaman] .konten .master-modul-hero .judul-halaman{color:white;margin:0 0 5px}
+.kerangka[data-halaman] .konten .master-modul-hero .subjudul{color:#e1efed;margin:0;line-height:1.5}
+.master-modul-ikon{display:grid;place-items:center;flex:none;width:60px;height:60px;background:#ffffff15;border-radius:14px;color:white}
+.master-modul-hero+.catatan-kaki{margin-top:0!important}
+.kerangka[data-halaman] .konten .formulir .masukan{border-radius:10px;min-height:44px}
+.kerangka[data-halaman] .konten .filter-baris{gap:8px;flex-wrap:wrap}
+.kerangka[data-halaman] .konten .pil-status{border-radius:9px;min-height:44px}
+.kerangka[data-halaman] .konten .bilah-aksi{gap:8px;flex-wrap:wrap}
+@media(max-width:480px){.master-modul-hero{padding:14px}.master-modul-ikon{width:50px;height:50px}.master-modul-ikon svg{width:34px;height:34px}.kerangka[data-halaman] .konten .bilah-aksi>.tombol{flex:1 1 100%}}

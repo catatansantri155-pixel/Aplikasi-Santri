@@ -1,4 +1,5 @@
 "use client";
+import { Ikon as IkonMaster } from "@/components/Ikon";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 
 /**
@@ -338,10 +339,10 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
       {sumber === "contoh" && (
         <PenandaTahap teks="DATA CONTOH — env Supabase belum terisi" />
       )}
-      <h1 className="judul-halaman">Hifzh</h1>
+      <header className="master-modul-hero"><div><h1 className="judul-halaman">Hifzh</h1>
       <p className="subjudul">
         Setoran hafalan dan tes semester per juz, dengan nilai otomatis.
-      </p>
+      </p></div><span className="master-modul-ikon"><IkonMaster nama="hifzh" ukuran={42} tebal={1.5} /></span></header>
 
       <div role="tablist" aria-label="Bagian hifzh" className="tab-pil">
         {DAFTAR_TAB_HIFZH.map((t) => {

@@ -1,4 +1,5 @@
 "use client";
+import { Ikon as IkonMaster } from "@/components/Ikon";
 import { Putaran, RangkaKartu } from "@/components/Muat";
 
 /**
@@ -381,12 +382,12 @@ function IsiHalamanKehadiran() {
       {sumberContoh && (
         <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />
       )}
-      <h1 className="judul-halaman">Kehadiran</h1>
+      <header className="master-modul-hero"><div><h1 className="judul-halaman">Kehadiran</h1>
       <p className="subjudul">
         {sesiBoleh.length > 1
           ? "Isi kehadiran santri untuk sesi hifzh dan diniyyah."
           : `Isi kehadiran santri untuk sesi ${LABEL_SESI[sesiEfektif].toLowerCase()} — sesuai peran Anda.`}
-      </p>
+      </p></div><span className="master-modul-ikon"><IkonMaster nama="kehadiran" ukuran={42} tebal={1.5} /></span></header>
 
       {galatMuat && (
         <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />

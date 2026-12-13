@@ -1,4 +1,5 @@
 "use client";
+import { Ikon as IkonMaster } from "@/components/Ikon";
 import { Putaran } from "@/components/Muat";
 
 /**
@@ -326,10 +327,10 @@ function IsiHalamanCatatan() {
       {sumberContoh && (
         <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />
       )}
-      <h1 className="judul-halaman">Catatan Musyrif</h1>
+      <header className="master-modul-hero"><div><h1 className="judul-halaman">Catatan Musyrif</h1>
       <p className="subjudul">
         Catatan keseharian santri: akhlaq, adab, ibadah shalat, dan lainnya.
-      </p>
+      </p></div><span className="master-modul-ikon"><IkonMaster nama="catatan" ukuran={42} tebal={1.5} /></span></header>
 
       {galatMuat && (
         <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />
