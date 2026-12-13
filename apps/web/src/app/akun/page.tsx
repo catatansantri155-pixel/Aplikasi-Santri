@@ -1,5 +1,4 @@
 "use client";
-import { Ikon as IkonMaster } from "@/components/Ikon";
 import { RangkaKartu, Putaran } from "@/components/Muat";
 
 /**
@@ -75,7 +74,7 @@ function BagianPengaturan() {
       {/* Judul bagian polos prototipe di LUAR kartu; baris berisi
           label + segmen kecil, tanpa keterangan dan tanpa ikon. */}
       <h2 className="judul-bagian">Tampilan</h2>
-      <section className="kartu" style={{ paddingTop: 4, paddingBottom: 4 }}>
+      <section className="kartu akun-grup">
         <div className="baris-atur">
           <span className="atur-label">Mode</span>
           <span
@@ -134,7 +133,7 @@ function BagianLainnya() {
   return (
     <>
       <h2 className="judul-bagian">Lainnya</h2>
-      <section className="kartu">
+      <section className="kartu akun-grup">
         <Link href="/?panduan=ulang" className="tautan-baris">
           Panduan penggunaan
           <span className="baris-kanan">
@@ -232,10 +231,10 @@ function IsiAkun() {
 
   if (modeContoh) {
     return (
-      <div style={{ maxWidth: 576 }}>
+      <div className="akun-editorial">
         <PenandaTahap />
         <header className="master-modul-hero"><div><h1 className="judul-halaman">Akun</h1>
-        <p className="subjudul">Profil pengguna yang masuk.</p></div><span className="master-modul-ikon"><IkonMaster nama="akun" ukuran={42} tebal={1.5} /></span></header>
+        <p className="subjudul">Profil pengguna yang masuk.</p></div></header>
         <section className="kartu kartu-akun">
           <AvatarInisial nama="Pengguna Contoh" ukuran="besar" />
           <h2>Mode contoh</h2>
@@ -255,8 +254,8 @@ function IsiAkun() {
   }
 
   return (
-    <div style={{ maxWidth: 576 }}>
-      <header className="master-modul-hero"><div><h1 className="judul-halaman">Akun</h1><p className="subjudul">Kelola profil dan pengaturan aplikasi.</p></div><span className="master-modul-ikon"><IkonMaster nama="akun" ukuran={42} tebal={1.5} /></span></header>
+    <div className="akun-editorial">
+      <header className="master-modul-hero"><div><h1 className="judul-halaman">Akun</h1><p className="subjudul">Kelola profil dan pengaturan aplikasi.</p></div></header>
 
       {memuat && <RangkaKartu />}
 
@@ -310,7 +309,7 @@ function IsiAkun() {
 
           <FotoProfil id={profil.id} nama={profil.nama} />
 
-          <section className="kartu">
+          <section className="kartu akun-bagian">
             <h2>Hak akses Anda</h2>
             <p>{RINGKASAN_PERAN[profil.peran]}</p>
             <p className="catatan-kaki">
@@ -322,7 +321,7 @@ function IsiAkun() {
 
           <BagianPengaturan />
 
-          <section className="kartu">
+          <section className="kartu akun-bagian">
             <h2>Ubah kata sandi</h2>
             <p>
               Ganti kata sandi akun Anda. Kata sandi baru berlaku untuk masuk

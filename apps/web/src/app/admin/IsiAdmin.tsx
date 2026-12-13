@@ -651,7 +651,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       <p className="subjudul">
         Kelola santri, semester, tautan akun wali ke anaknya, dan
         pembuatan akun pengguna.
-      </p></div><span className="master-modul-ikon"><IkonMaster nama="pengaturan" ukuran={42} tebal={1.5} /></span></header>
+      </p></div></header>
 
       {galatMuat && (
         <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />
@@ -684,7 +684,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       >
       {/* ------------ 1) Kelola santri ------------ */}
       {tab === "santri" && (
-      <section className="kartu">
+      <section className="kartu admin-bagian">
         <h2>Kelola santri</h2>
         <p>
           {semuaSantri.length} santri terdaftar, {jumlahAktif} di antaranya
@@ -879,7 +879,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
 
       {/* ------------ 2) Kelola semester ------------ */}
       {tab === "semester" && (
-      <section className="kartu">
+      <section className="kartu admin-bagian">
         <h2>Kelola semester</h2>
         <p>
           Semester dipakai formulir nilai ujian (hifzh &amp; diniyyah) dan
@@ -1112,7 +1112,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
 
       {/* ------------ 3) Tautan wali ------------ */}
       {tab === "wali" && (
-      <section className="kartu">
+      <section className="kartu admin-bagian">
         <h2>Tautan akun wali</h2>
         <p>
           Wali hanya dapat melihat data santri yang tertaut ke akunnya.
@@ -1268,7 +1268,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       {/* ------------ 4) Buat akun pengguna ------------ */}
       {tab === "akun" && (
       <>
-      <section className="kartu">
+      <section className="kartu admin-bagian">
         <h2>Buat akun pengguna</h2>
         <p>
           Akun pengajar hifzh, pengajar diniyyah, dan musyrif dibuatkan
@@ -1392,7 +1392,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       </section>
 
       {/* ------------ 5) Arsip kredensial (khusus admin) ------------ */}
-      <section className="kartu">
+      <section className="kartu admin-bagian">
         <h2>Arsip kredensial</h2>
         <p>
           Email dan kata sandi awal setiap akun yang dibuat admin

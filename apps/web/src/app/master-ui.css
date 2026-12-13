@@ -335,3 +335,22 @@
 .keuangan-editorial :is(input,select){max-width:100%;min-width:0;border-radius:8px;box-sizing:border-box}
 @media(min-width:900px){.keuangan-register .spp-tagihan>div:nth-child(3),.keuangan-register .spp-tagihan>div:nth-child(4),.keuangan-register .spp-tabel-kop>span:nth-child(3),.keuangan-register .spp-tabel-kop>span:nth-child(4){text-align:right}}
 @media(max-width:640px){.kerangka[data-halaman] .konten .keuangan-editorial .spp-kpi>div{padding:12px}.keuangan-editorial .izin-filter{flex-wrap:wrap}}
+
+/* Account settings and administration: quiet grouped lists. */
+.akun-editorial{max-width:640px;margin-inline:auto}
+.kerangka[data-halaman="akun"] .konten .akun-editorial .kartu-profil{display:flex;align-items:center;gap:14px;padding:16px 0;border:0;border-bottom:1px solid var(--garis);border-radius:0;background:none;box-shadow:none}
+.kerangka[data-halaman="akun"] .konten .akun-editorial :is(.akun-grup,.akun-bagian){padding:12px 0;border:0;border-bottom:1px solid var(--garis);border-radius:0;background:none;box-shadow:none}
+.akun-editorial :is(.judul-bagian,.akun-bagian h2){font-size:calc(16px * var(--skala-teks,1));font-weight:600;line-height:1.45;margin:16px 0 8px}
+.akun-editorial .baris-atur{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;min-height:52px}
+.akun-editorial .tautan-baris{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.akun-editorial .atur-label{font-size:calc(14px * var(--skala-teks,1));font-weight:500}
+.akun-editorial .akun-bagian p{font-size:calc(14px * var(--skala-teks,1));line-height:1.65}
+.kerangka[data-halaman="admin"] .konten .admin-bagian{padding:16px 0;background:none;border:0;border-bottom:1px solid var(--garis);border-radius:0;box-shadow:none;min-width:0}
+.kerangka[data-halaman="admin"] .konten .admin-bagian h2{font-size:calc(16px * var(--skala-teks,1));font-weight:600;line-height:1.45}
+.kerangka[data-halaman="admin"] .konten .admin-bagian h3{font-size:calc(15px * var(--skala-teks,1));font-weight:600}
+.kerangka[data-halaman="admin"] .konten .admin-bagian .formulir{gap:12px}
+.kerangka[data-halaman="admin"] .konten .admin-bagian :is(input,select,textarea){box-sizing:border-box;max-width:100%;min-width:0;border-radius:8px}
+.kerangka[data-halaman="admin"] .konten .semester-baris{border-radius:0;box-shadow:none;border:0;border-bottom:1px solid var(--garis)}
+.kerangka[data-halaman="admin"] .konten .tab-pil a{font-size:13px;gap:6px}
+.kerangka[data-halaman="lainnya"] .konten .fitur-kelompok h2{font-size:calc(16px * var(--skala-teks,1));font-weight:600}
+@media(max-width:400px){.kerangka[data-halaman="admin"] .konten .tab-pil a svg{display:none}.akun-editorial .baris-atur .segmen{max-width:100%}}

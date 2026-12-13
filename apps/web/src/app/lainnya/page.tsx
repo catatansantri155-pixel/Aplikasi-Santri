@@ -1,5 +1,4 @@
 "use client";
-import { Ikon as IkonMaster } from "@/components/Ikon";
 import { PenandaMuat } from "@/components/Muat";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -56,7 +55,7 @@ export default function Lainnya() {
   return (
     <PenjagaModul modul="menu">
       <header className="master-modul-hero"><div><h1 className="judul-halaman">Lainnya</h1>
-      <p className="subjudul">Semua kebutuhan pondok, dalam satu tempat.</p></div><span className="master-modul-ikon"><IkonMaster nama="menu" ukuran={42} tebal={1.5} /></span></header>
+      <p className="subjudul">Semua kebutuhan pondok, dalam satu tempat.</p></div></header>
       {!peran &&
         (galat ? (
           <p role="status">{galat}</p>
