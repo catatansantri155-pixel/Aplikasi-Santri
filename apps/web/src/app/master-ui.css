@@ -185,3 +185,20 @@
 .kerangka[data-halaman="santri"] .konten .santri-detail .kartu{padding:14px 0;border:0;border-bottom:1px solid var(--garis);background:none;border-radius:0}
 .kerangka[data-halaman="santri"] .konten .santri-detail .tab-pil button{font-size:calc(12px * var(--skala-teks,1));flex-direction:row}
 @media(max-width:400px){.kerangka[data-halaman="santri"] .konten .santri-detail .tab-pil button svg{display:none}}
+
+/* Kehadiran: compact operational roster */
+.kerangka[data-halaman="kehadiran"] .konten .hadir-filter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px;align-items:center}
+.kerangka[data-halaman="kehadiran"] .konten .hadir-filter>.masukan{width:100%;min-width:0}
+.kerangka[data-halaman="kehadiran"] .konten .hadir-filter>.segmen{margin:0}
+.kerangka[data-halaman="kehadiran"] .konten .hadir-ringkasan{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;align-items:center}
+.kerangka[data-halaman="kehadiran"] .konten .hadir-ringkasan .tombol{font-size:12px;padding:8px;min-height:44px}
+.kerangka[data-halaman="kehadiran"] .konten .hadir-daftar{padding:0;border:0;background:none;box-shadow:none}
+.kerangka[data-halaman="kehadiran"] .konten .hadir-daftar>p{font-size:13px;color:var(--teks-redup);line-height:1.55}
+.hadir-baris-list{display:grid;gap:0;border-block:1px solid var(--garis)}
+.kerangka[data-halaman="kehadiran"] .konten .baris-kehadiran{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:12px 0;border:0;border-bottom:1px solid var(--garis);border-radius:0;background:none;box-shadow:none;align-items:center}
+.kerangka[data-halaman="kehadiran"] .konten .baris-kehadiran:last-child{border-bottom:0}
+.hadir-identitas{display:flex;align-items:center;gap:10px;min-width:0;overflow-wrap:anywhere}
+.kerangka[data-halaman="kehadiran"] .konten .pil-status-grup{display:grid;grid-template-columns:repeat(4,minmax(44px,1fr));gap:4px}
+.kerangka[data-halaman="kehadiran"] .konten .pil-status{min-width:44px;min-height:44px;border-radius:6px;box-shadow:none}
+.kerangka[data-halaman="kehadiran"] .konten .hadir-simpan{padding-block:12px;align-items:center}
+@media(max-width:600px){.kerangka[data-halaman="kehadiran"] .konten .baris-kehadiran{grid-template-columns:minmax(0,1fr)}.kerangka[data-halaman="kehadiran"] .konten .pil-status-grup{width:100%}.kerangka[data-halaman="kehadiran"] .konten .hadir-ringkasan .spaser{display:none}}

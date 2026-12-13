@@ -1,5 +1,4 @@
 "use client";
-import { Ikon as IkonMaster } from "@/components/Ikon";
 import { Putaran, RangkaKartu } from "@/components/Muat";
 
 /**
@@ -387,7 +386,7 @@ function IsiHalamanKehadiran() {
         {sesiBoleh.length > 1
           ? "Isi kehadiran santri untuk sesi hifzh dan diniyyah."
           : `Isi kehadiran santri untuk sesi ${LABEL_SESI[sesiEfektif].toLowerCase()} — sesuai peran Anda.`}
-      </p></div><span className="master-modul-ikon"><IkonMaster nama="kehadiran" ukuran={42} tebal={1.5} /></span></header>
+      </p></div></header>
 
       {galatMuat && (
         <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />
@@ -405,7 +404,7 @@ function IsiHalamanKehadiran() {
           sesi miliknya — tidak ada jalan berpindah ke sesi peran
           lain. Tanggal tampil juga dalam bentuk terbaca di samping
           pemilih tanggal agar konteks cepat terbaca. */}
-      <div className="filter-baris">
+      <div className="filter-baris hadir-filter">
         <input
           type="date"
           className="masukan"
@@ -416,9 +415,7 @@ function IsiHalamanKehadiran() {
             mintaGantiKonteks(() => setTanggal(nilai));
           }}
         />
-        <span className="catatan-kaki" aria-hidden="true">
-          {formatTanggalRingkas(tanggal)}
-        </span>
+        
         {sesiBoleh.length > 1 ? (
           <div className="segmen" role="group" aria-label="Jenis sesi">
             {sesiBoleh.map((jenis) => (
@@ -481,7 +478,7 @@ function IsiHalamanKehadiran() {
           TETAP terlihat dengan konfirmasi yang menyebut jumlah
           tertimpa (pengecualian user). */}
       {!pantauanAdmin && (
-        <div className="baris-ringkasan">
+        <div className="baris-ringkasan hadir-ringkasan">
           {STATUS_KEHADIRAN.map((st) => (
             <span key={st} className={`lencana lencana--${st}`}>
               {SINGKATAN_STATUS[st]}{" "}
@@ -522,7 +519,7 @@ function IsiHalamanKehadiran() {
       )}
 
       {/* ------------ Formulir cepat satu kelas ------------ */}
-      <section className="kartu">
+      <section className="kartu hadir-daftar">
         <h2>
           Kelas {tingkat} — Sesi {LABEL_SESI[sesiEfektif]}
         </h2>
@@ -545,7 +542,7 @@ function IsiHalamanKehadiran() {
             Perubahan status tersimpan hanya lewat revisi admin.
           </p>
         )}
-        <div style={{ display: "grid", gap: 12 }}>
+        <div className="hadir-baris-list">
           {santriKelas.map((s) => {
             // Non-admin: status yang sudah tersimpan di basis data
             // tampil baca-saja (bukan tombol aktif) — audit Fase 1.
@@ -556,14 +553,14 @@ function IsiHalamanKehadiran() {
               pantauanAdmin || (!adalahAdmin && statusTersimpan !== undefined);
             return (
               <div key={s.id} className="baris-kehadiran">
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div className="hadir-identitas">
                   <AvatarInisial nama={s.nama} ukuran="kecil" />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 600, fontSize: 14 }}>
                       {s.nama}
                     </div>
                     <div style={{ color: "var(--teks-redup)", fontSize: 12 }}>
-                      Ayah/Wali: {s.namaAyahWali}
+                      {s.nis ? `NIS ${s.nis} · ` : ""}Ayah/Wali: {s.namaAyahWali}
                     </div>
                   </div>
                 </div>
@@ -628,7 +625,7 @@ function IsiHalamanKehadiran() {
         </div>
 
         {!pantauanAdmin && (
-          <div className="bilah-aksi">
+          <div className="bilah-aksi hadir-simpan">
             {/* Bilah simpan tetap prototipe: status isian di kiri,
               tombol simpan di kanan. Tindakan massal pindah ke
               baris ringkasan di atas daftar. */}
