@@ -132,3 +132,19 @@
 [data-tema="gelap"] .akses-shell .akses-catatan{background:#233d3c;color:#c2d8d6}
 @media(max-width:719px){.akses-shell{padding-inline:16px}.akses-shell .akses-grid{gap:12px;margin-top:14px}.akses-shell .akses-form-panel{padding:20px 16px}.akses-shell .akses-panggung{padding:12px}.akses-shell .perkenalan-kartu{padding:18px}.akses-shell .akses-footer{margin-top:16px}}
 @media(min-width:1024px){.akses-shell[data-varian="masuk"]{height:auto;min-height:100svh}.akses-shell[data-varian="masuk"] .akses-form-panel{border-radius:15px}.akses-shell .akses-panggung{padding:24px}}
+
+/* QA: consistent branding, narrow viewport and readable controls. */
+.master-modul-hero .judul-halaman,.master-modul-hero .subjudul,.layanan-identitas{overflow-wrap:anywhere}
+.master-modul-hero,.layanan-kop{box-sizing:border-box}
+.kerangka[data-halaman] .konten .formulir{min-width:0}
+.kerangka[data-halaman] .konten .formulir label{min-width:0;overflow-wrap:anywhere}
+.kerangka[data-halaman] .konten .formulir :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){box-sizing:border-box;min-width:0;max-width:100%}
+.kerangka[data-halaman] .konten .fitur-bulat strong{overflow-wrap:anywhere}
+[data-tema="gelap"] .akses-shell .akses-panggung-teks h2{color:#fff}
+@media(max-width:1023px){
+ .kerangka[data-halaman] .konten .fitur-bulat>span{width:56px;max-width:100%}
+ .kerangka[data-halaman] .bilah-aplikasi .merek-mobile>span{min-width:0;overflow-wrap:anywhere}
+ .kerangka[data-halaman] .nav-bawah .nav-slot{height:auto}
+ .kerangka[data-halaman] .konten{scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){.kerangka[data-halaman] .konten .fitur-bulat>span,.akses-shell .akses-primer{transition:none;transform:none}}
