@@ -87,8 +87,8 @@ export default function Kerangka({ children }: { children: ReactNode }) {
           >
             <Logo ukuran={28} />
             <span>
-              Minhajus Sunnah
-              <span className="merek-mobile-sub">Monitoring santri</span>
+              {halaman === "beranda" ? "Aplikasi Santri" : "Minhajus Sunnah"}
+              <span className="merek-mobile-sub">{halaman === "beranda" ? "Minhajus Sunnah Magelang" : "Monitoring santri"}</span>
             </span>
           </Link>
           <div className="jejak-halaman">
