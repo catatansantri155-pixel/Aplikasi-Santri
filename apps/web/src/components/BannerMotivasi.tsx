@@ -130,6 +130,7 @@ export default function BannerMotivasi({ admin = false }: { admin?: boolean }) {
           loading="lazy"
         />
       </div>
+      <div className="banner-motivasi-teks"><span aria-hidden="true">“</span><p>Semoga setiap usaha dalam menuntut ilmu menjadi amal jariyah yang terus mengalir.</p></div>
       {slides.length > 1 && (
         <div className="banner-kontrol">
           <div

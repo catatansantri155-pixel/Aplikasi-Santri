@@ -8,8 +8,8 @@ const URUTAN = [
   "kehadiran",
   "hifzh",
   "diniyyah",
-  "olahraga",
   "catatan",
+  "olahraga",
   "laporan",
   "admin",
 ];
