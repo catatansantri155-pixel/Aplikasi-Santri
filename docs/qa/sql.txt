@@ -1,0 +1,4 @@
+supabase/tests/keuangan-local.mjs 0
+supabase/tests/perbaikan-audit-local.mjs 0
+supabase/tests/perizinan-local.mjs 0
+supabase/tests/pondok-local.mjs 0

@@ -1,0 +1,9 @@
+PASS install guide
+PASS manifest
+PASS search and detail
+PASS preferences reload
+PASS temporary student
+PASS admin archive retired
+PASS temporary attendance
+PASS SW public cache
+PASS offline
