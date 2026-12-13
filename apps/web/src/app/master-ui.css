@@ -443,3 +443,18 @@
 .catatan-aksi{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .kerangka[data-halaman="catatan"] .konten .catatan-entri .lencana{font-weight:500;white-space:normal}
 .kerangka[data-halaman="catatan"] .konten .catatan-entri .tombol{border-radius:7px;font-weight:500}
+
+/* Santri: consistent directory and record typography. */
+.kerangka[data-halaman="santri"] .konten .santri-cari input{font-size:var(--kontrol-teks);font-weight:400;min-height:44px}
+.kerangka[data-halaman="santri"] .konten .segmen button{font-size:var(--kontrol-teks);font-weight:500;min-height:44px}
+.kerangka[data-halaman="santri"] .konten .santri-kelompok .baris-daftar{padding:10px 12px;gap:10px;min-height:64px}
+.kerangka[data-halaman="santri"] .konten .baris-teks{min-width:0;overflow-wrap:anywhere}
+.kerangka[data-halaman="santri"] .konten .baris-judul{font-size:calc(14px * var(--skala-teks,1));font-weight:600;line-height:1.45}
+.kerangka[data-halaman="santri"] .konten :is(.baris-ket,.santri-nis,.santri-hasil){font-size:calc(12px * var(--skala-teks,1));font-weight:400;line-height:1.55}
+.kerangka[data-halaman="santri"] .konten .santri-chevron{flex-shrink:0;color:var(--teks-redup)}
+.kerangka[data-halaman="santri"] .konten .santri-detail-kepala .judul-halaman{font-size:calc(18px * var(--skala-teks,1));font-weight:600;overflow-wrap:anywhere}
+.kerangka[data-halaman="santri"] .konten .santri-metrik-nilai{font-size:calc(18px * var(--skala-teks,1));font-weight:600}
+.kerangka[data-halaman="santri"] .konten .santri-detail .kartu h2{font-size:calc(15px * var(--skala-teks,1));font-weight:600;line-height:1.45}
+.kerangka[data-halaman="santri"] .konten .santri-detail .lencana{font-size:calc(12px * var(--skala-teks,1));font-weight:500;border-radius:5px}
+.kerangka[data-halaman="santri"] .konten .santri-detail .tab-pil button{font-size:calc(12px * var(--skala-teks,1));font-weight:500;min-height:44px}
+.kerangka[data-halaman="santri"] .konten .santri-detail table{font-variant-numeric:tabular-nums}

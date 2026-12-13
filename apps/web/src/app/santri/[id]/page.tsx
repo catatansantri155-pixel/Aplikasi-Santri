@@ -167,7 +167,7 @@ const IKON_KATEGORI_CATATAN: Record<
 const GAYA_SEL: CSSProperties = {
   padding: "7px 6px",
   borderBottom: "1px solid var(--garis)",
-  fontSize: 13,
+  fontSize: "calc(12px * var(--skala-teks, 1))",
   textAlign: "left",
   verticalAlign: "top",
 };
@@ -552,14 +552,14 @@ export default function HalamanDetailSantri({
                     <div style={{ fontWeight: 600 }}>
                       {formatTanggal(b.tanggal)}
                     </div>
-                    <div style={{ color: "var(--teks-redup)", fontSize: 13 }}>
+                    <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
                       {LABEL_SESI[b.sesiJenis]} · {b.jamLabel}
                       {b.pengisiNama ? ` · diisi ${b.pengisiNama}` : ""}
                     </div>
                     {(logPerBaris.get(b.id) ?? []).map((l) => (
                       <div
                         key={l.id}
-                        style={{ color: "var(--teks-redup)", fontSize: 13 }}
+                        style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}
                       >
                         Direvisi admin dari {LABEL_STATUS[l.statusLama]}:{" "}
                         {l.alasan}
@@ -596,16 +596,16 @@ export default function HalamanDetailSantri({
                     <div style={{ fontWeight: 600 }}>
                       {s.jenis} · {s.surat} ayat {s.ayatDari}–{s.ayatSampai}
                     </div>
-                    <div style={{ color: "var(--teks-redup)", fontSize: 13 }}>
+                    <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
                       {formatTanggal(s.tanggalMasehi)} ({s.tanggalHijriah}) ·
                       Halaman {s.halaman} · RG {s.rg} · KK {s.kk} · KB {s.kb}
                     </div>
                     {s.catatanRincian && (
-                      <div style={{ color: "var(--teks-redup)", fontSize: 13 }}>
+                      <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
                         Rincian kesalahan: {s.catatanRincian}
                       </div>
                     )}
-                    <div style={{ color: "var(--teks-redup)", fontSize: 13 }}>
+                    <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
                       Penyimak: {s.penyimakNama}
                       {s.tugasBerikutnya
                         ? ` · Tugas berikutnya: ${s.tugasBerikutnya}`
@@ -653,7 +653,7 @@ export default function HalamanDetailSantri({
                 >
                   <div>
                     <div style={{ fontWeight: 600 }}>Juz {u.juz}</div>
-                    <div style={{ color: "var(--teks-redup)", fontSize: 13 }}>
+                    <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
                       Halaman {u.halaman} · RG {u.rg} · KK {u.kk} · KB {u.kb}
                     </div>
                   </div>
@@ -716,7 +716,7 @@ export default function HalamanDetailSantri({
                       <span
                         style={{
                           display: "block",
-                          fontSize: 11,
+                          fontSize: "calc(12px * var(--skala-teks, 1))",
                           fontWeight: 600,
                           color: "var(--teks-redup)",
                         }}
@@ -738,7 +738,7 @@ export default function HalamanDetailSantri({
                           <span
                             style={{
                               display: "block",
-                              fontSize: 11,
+                              fontSize: "calc(12px * var(--skala-teks, 1))",
                               color: "var(--teks-redup)",
                             }}
                           >
@@ -754,7 +754,7 @@ export default function HalamanDetailSantri({
                       </td>
                       <td
                         data-label="Gabungan"
-                        style={{ ...GAYA_SEL_ANGKA, fontWeight: 700 }}
+                        style={{ ...GAYA_SEL_ANGKA, fontWeight: 600 }}
                       >
                         {formatNilai(r.rataGabungan)}
                       </td>
@@ -780,7 +780,7 @@ export default function HalamanDetailSantri({
                       gap: 10,
                       paddingBottom: 6,
                       borderBottom: "1px solid var(--garis)",
-                      fontSize: 14,
+                      fontSize: "calc(13px * var(--skala-teks, 1))",
                     }}
                   >
                     <span>
@@ -809,7 +809,7 @@ export default function HalamanDetailSantri({
                   }}
                 >
                   <span style={{ fontWeight: 600 }}>{j.jamLabel}</span>
-                  <span style={{ color: "var(--teks-redup)", fontSize: 13 }}>
+                  <span style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
                     {j.mapel ?? "Mapel menunggu PDF jadwal resmi"}
                   </span>
                 </div>
@@ -848,13 +848,13 @@ export default function HalamanDetailSantri({
                         {LABEL_KATEGORI_CATATAN[c.kategori]}
                       </div>
                       <span
-                        style={{ color: "var(--teks-redup)", fontSize: 13 }}
+                        style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}
                       >
                         {formatTanggal(c.tanggal)}
                       </span>
                     </div>
                     <p style={{ margin: "4px 0" }}>{c.isi}</p>
-                    <div style={{ color: "var(--teks-redup)", fontSize: 13 }}>
+                    <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
                       Pelapor: {c.pelaporNama}
                     </div>
                   </div>
