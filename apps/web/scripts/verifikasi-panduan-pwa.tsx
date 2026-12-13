@@ -22,7 +22,7 @@ async function main() {
     const l = langkahPanduan(r);
     for (const m of menuUtamaBeranda(r))
       assert.ok(l.some((x) => x.target === `menu:${m.href}`));
-    assert.equal(l.filter((x) => x.target === "aktivitas").length, 1);
+    assert.equal(l.filter((x) => x.target === "informasi").length, 1);
   }
   const m = manifest();
   assert.equal(m.display, "standalone");
