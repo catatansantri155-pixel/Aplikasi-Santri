@@ -85,7 +85,7 @@ function KartuAnalitik({
         <div className="analitik-keadaan" role="status">
           <strong>Data belum berhasil dimuat</strong>
           <p>{galat}</p>
-          <button type="button" onClick={onUlang}>
+          <button type="button" className="tombol tombol-kecil tombol-sekunder" onClick={onUlang}>
             Coba lagi
           </button>
         </div>

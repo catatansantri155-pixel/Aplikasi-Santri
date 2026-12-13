@@ -458,3 +458,19 @@
 .kerangka[data-halaman="santri"] .konten .santri-detail .lencana{font-size:calc(12px * var(--skala-teks,1));font-weight:500;border-radius:5px}
 .kerangka[data-halaman="santri"] .konten .santri-detail .tab-pil button{font-size:calc(12px * var(--skala-teks,1));font-weight:500;min-height:44px}
 .kerangka[data-halaman="santri"] .konten .santri-detail table{font-variant-numeric:tabular-nums}
+
+/* Reports: compact numbers, chart labels and period controls. */
+.kerangka[data-halaman="laporan"] .konten .analitik-kpi-item strong{font-size:calc(20px * var(--skala-teks,1));font-weight:600;line-height:1.35}
+.kerangka[data-halaman="laporan"] .konten .analitik-kpi-item{padding:12px;gap:4px}
+.kerangka[data-halaman="laporan"] .konten .analitik-kartu-kepala h2{font-size:calc(15px * var(--skala-teks,1));font-weight:600}
+.kerangka[data-halaman="laporan"] .konten :is(.analitik-sumbu,.analitik-garis-sumbu,.analitik-legenda,.analitik-catatan,.analitik-donat-label,.analitik-data){font-size:calc(12px * var(--skala-teks,1));font-weight:400;line-height:1.55}
+.kerangka[data-halaman="laporan"] .konten :is(.analitik-batang-nilai,.analitik-nilai-kepala strong,.analitik-legenda strong){font-size:calc(12px * var(--skala-teks,1));font-weight:500;font-variant-numeric:tabular-nums}
+.kerangka[data-halaman="laporan"] .konten .analitik-svg-nilai{font-size:11px;font-weight:500}
+.kerangka[data-halaman="laporan"] .konten .analitik-donat-total{font-size:22px;font-weight:600}
+.kerangka[data-halaman="laporan"] .konten .analitik-satu-periode strong{font-size:calc(20px * var(--skala-teks,1));font-weight:600}
+.kerangka[data-halaman="laporan"] .konten .analitik-satu-periode strong span{font-size:calc(12px * var(--skala-teks,1));font-weight:400}
+.kerangka[data-halaman="laporan"] .konten .analitik-filter{font-size:var(--kontrol-label);font-weight:500;min-width:0}
+.kerangka[data-halaman="laporan"] .konten .analitik-filter select{font-size:var(--kontrol-teks);font-weight:400;min-height:44px;border-radius:7px}
+.kerangka[data-halaman="laporan"] .konten .laporan-tabel :is(th,td){font-size:calc(12px * var(--skala-teks,1));line-height:1.55;padding:9px 8px}
+.kerangka[data-halaman="laporan"] .konten .laporan-tabel th{font-weight:500}
+.kerangka[data-halaman="laporan"] .konten .segmen button{font-size:var(--kontrol-teks);font-weight:500;min-height:44px}

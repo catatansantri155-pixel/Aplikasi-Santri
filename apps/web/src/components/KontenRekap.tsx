@@ -61,7 +61,7 @@ type SaringSesi = "semua" | SesiKehadiran;
 const gayaTabel: CSSProperties = {
   width: "100%",
   borderCollapse: "collapse",
-  fontSize: 13,
+  fontSize: "calc(12px * var(--skala-teks, 1))",
 };
 const gayaSelKepala: CSSProperties = {
   textAlign: "left",
@@ -160,7 +160,7 @@ function GrafikPeriode({
                   ? `Pekan mulai ${formatTanggal(periodeMulai)}`
                   : labelBulan(periodeMulai)}
               </strong>
-              <span style={{ color: "var(--teks-redup)", fontSize: 13 }}>
+              <span style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
                 {totalSetoran} setoran · {totalHalaman} halaman
               </span>
             </div>
@@ -222,7 +222,7 @@ function GrafikPeriode({
                   }}
                 />
               </div>
-              <span style={{ fontSize: 13, color: "var(--teks-redup)" }}>
+              <span style={{ fontSize: "calc(12px * var(--skala-teks, 1))", color: "var(--teks-redup)" }}>
                 L {totalL} · U {totalU} (
                 {formatPersen(Math.round(persenL * 10) / 10)} Lancar)
               </span>
@@ -279,7 +279,7 @@ function TabelSantri({ baris }: { baris: RekapSantriInti[] }) {
               </td>
               <td
                 data-label="Kehadiran"
-                style={{ ...gayaSelAngka, fontWeight: 700 }}
+                style={{ ...gayaSelAngka, fontWeight: 600 }}
               >
                 {formatPersen(b.persenHadir)}
                 <div
@@ -348,7 +348,7 @@ function TabelKelas({ baris }: { baris: RekapSantriInti[] }) {
               </td>
               <td
                 data-label="Kehadiran"
-                style={{ ...gayaSelAngka, fontWeight: 700 }}
+                style={{ ...gayaSelAngka, fontWeight: 600 }}
               >
                 {formatPersen(r.persenHadir)}
               </td>
@@ -649,7 +649,7 @@ export default function KontenRekap() {
             gap: 12,
             flexWrap: "wrap",
             marginBottom: 14,
-            fontSize: 13,
+            fontSize: "calc(12px * var(--skala-teks, 1))",
           }}
         >
           {SEMUA_JENIS_SETORAN.map((jenis) => (
