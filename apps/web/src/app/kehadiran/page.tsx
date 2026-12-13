@@ -656,15 +656,16 @@ function IsiHalamanKehadiran() {
 
       {/* ------------ Revisi — KHUSUS ADMIN ------------ */}
       {adalahAdmin ? (
-        <section className="kartu">
-          <h2>Revisi kehadiran (khusus Admin Utama)</h2>
+        <section className="kartu hadir-revisi">
+          <h2>Revisi kehadiran</h2>
+          <p className="catatan-kaki">Khusus Admin Utama</p>
           <p>
             Status yang sudah tersimpan hanya bisa diubah lewat revisi ini.
             Setiap revisi wajib beralasan dan tercatat di log revisi.
           </p>
           <div className="formulir" style={{ maxWidth: "100%" }}>
             <label>
-              Baris kehadiran pada sesi terpilih
+              Kehadiran tersimpan
               <select
                 className="masukan"
                 value={revisiId}
@@ -672,7 +673,7 @@ function IsiHalamanKehadiran() {
               >
                 {barisTersimpan.length === 0 && (
                   <option value="">
-                    Belum ada baris tersimpan pada sesi ini
+                    Belum ada data tersimpan
                   </option>
                 )}
                 {barisTersimpan.map((b) => (
@@ -706,7 +707,7 @@ function IsiHalamanKehadiran() {
                 onChange={(e) => setRevisiAlasan(e.target.value)}
                 required
                 rows={3}
-                placeholder="Mis. santri ternyata hadir, terlambat masuk kelas…"
+                placeholder="Tuliskan alasan perubahan status…"
               />
             </label>
             <button
