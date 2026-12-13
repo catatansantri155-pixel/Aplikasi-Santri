@@ -1,0 +1,31 @@
+.santri-redesign{display:grid;gap:14px;min-width:0}
+.santri-redesign .santri-kepala{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;border-radius:16px;background:linear-gradient(115deg,#104e50,#237e79);color:white}
+.santri-kepala .judul-halaman{color:white;margin:0 0 5px;font-size:25px}
+.santri-kepala .subjudul{color:#e1efed;margin:0;font-size:13px}
+.santri-kepala img{object-fit:contain;flex:none}
+.santri-redesign .pencarian{margin-bottom:0!important;border-radius:14px;min-height:46px}
+.santri-redesign .segmen{margin-bottom:0!important;display:flex;gap:5px;padding:4px;border-radius:13px}
+.santri-redesign .segmen button{flex:1;min-width:0;min-height:40px;font-size:12px;white-space:normal}
+.santri-redesign .segmen button[aria-pressed=true]{background:#155c5b;color:white;border-radius:10px}
+.santri-redesign .kepala-seksi{margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+.santri-redesign .judul-seksi{font-size:16px;margin:0}
+.santri-redesign .daftar-kartu{display:grid;gap:8px;background:none;border:0;box-shadow:none}
+.santri-redesign .baris-daftar{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--garis);border-radius:14px;background:var(--permukaan);text-decoration:none;min-height:76px;box-shadow:0 2px 8px #155c5b08}
+.santri-redesign .baris-teks{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center}
+.santri-redesign .baris-judul,.santri-redesign .baris-ket{width:100%;white-space:normal;overflow-wrap:anywhere}
+.santri-redesign .baris-judul{font-size:14px;font-weight:750}
+.santri-redesign .baris-ket,.santri-nis,.santri-hasil{font-size:12px;color:var(--teks-redup)}
+.santri-kelas{font-size:10px;color:#155c5b;background:#e6f1ef;padding:3px 7px;border-radius:6px}
+.santri-chevron{color:var(--teks-redup);flex:none}
+.santri-detail .santri-detail-kepala{background:linear-gradient(115deg,#104e50,#237e79);padding:16px;border-radius:16px;color:white;align-items:center}
+.santri-detail-kepala .judul-halaman,.santri-detail-kepala .subjudul{color:white;overflow-wrap:anywhere}
+.santri-detail-kepala .subjudul{font-size:12px;line-height:1.6}
+.santri-detail .santri-ringkasan{gap:7px!important;margin:0!important}
+.santri-detail .santri-ringkasan>div{padding:10px!important;box-shadow:none!important;border-radius:12px!important}
+.santri-detail .tab-pil{display:flex;gap:4px;overflow-x:auto;margin:0}
+.santri-detail .tab-pil button{display:flex;flex:1;align-items:center;justify-content:center;gap:5px;min-height:44px;font-size:12px}
+.santri-detail .tab-pil button[aria-selected=true]{background:#155c5b;color:white}
+.santri-detail .kartu{margin:0;border-radius:15px;box-shadow:none;min-width:0;overflow-wrap:anywhere}
+.santri-redesign a:focus-visible,.santri-redesign button:focus-visible{outline:2px solid #218a7b;outline-offset:2px}
+@media(min-width:768px){.santri-redesign .daftar-kartu{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.santri-detail .tab-pil button{flex-direction:column;font-size:10px;gap:3px}.santri-redesign .segmen button{font-size:11px}}

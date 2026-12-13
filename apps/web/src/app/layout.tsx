@@ -20,6 +20,7 @@ import "./panduan-pwa.css";
 import "./kaca.css";
 import "./perbaikan-produksi.css";
 import "./beranda-ringkas.css";
+import "./santri-redesign.css";
 
 export const metadata: Metadata = {
   title: "Monitoring Santri | Minhajus Sunnah",

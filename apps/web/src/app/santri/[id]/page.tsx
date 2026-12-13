@@ -437,13 +437,13 @@ export default function HalamanDetailSantri({
   ];
 
   return (
-    <>
+    <div className="santri-redesign santri-detail">
       {sumberContoh && (
         <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />
       )}
       {/* Kepala halaman prototipe (PageHeader): tombol kembali
           kotak + nama sebagai judul + kelas/NIS/wali sebagai sub. */}
-      <div className="kepala-halaman">
+      <div className="kepala-halaman santri-detail-kepala">
         <Link
           href="/santri"
           className="tombol-kembali"
@@ -466,6 +466,7 @@ export default function HalamanDetailSantri({
           per hak peran: jumlah setoran, persen hadir, rata-rata
           diniyyah. */}
       <div
+        className="santri-ringkasan"
         style={{
           display: "grid",
           gridTemplateColumns: `repeat(${kartuRingkas.length}, minmax(0, 1fr))`,
@@ -519,6 +520,7 @@ export default function HalamanDetailSantri({
               aria-selected={aktifTab}
               onClick={() => setTabAktif(t.kunci)}
             >
+              <Ikon nama={t.kunci} ukuran={18} />
               {t.label}
             </button>
           );
@@ -887,6 +889,6 @@ export default function HalamanDetailSantri({
           </p>
         </section>
       )}
-    </>
+    </div>
   );
 }
