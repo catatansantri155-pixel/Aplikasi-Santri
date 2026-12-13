@@ -251,3 +251,19 @@
 .kerangka[data-halaman="catatan"] .konten .catatan-entri .lencana{border-radius:5px;font-size:11px}
 .kerangka[data-halaman="catatan"] .konten .catatan-entri .tombol-kecil{min-height:36px}
 @media(max-width:480px){.catatan-entri{gap:8px}.kerangka[data-halaman="catatan"] .konten .formulir-filter{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}}
+
+/* Laporan: restrained analytical layout, scoped away from Beranda. */
+.kerangka[data-halaman="laporan"] .konten .analitik-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:0;border:1px solid var(--garis);border-radius:8px;overflow:hidden;margin:16px 0 24px}
+.kerangka[data-halaman="laporan"] .konten .analitik-kpi-item{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:14px;background:transparent;color:var(--teks);border:0;border-radius:0;box-shadow:none}
+.kerangka[data-halaman="laporan"] .konten .analitik-kpi-item strong{font-size:calc(26px * var(--skala-teks,1));line-height:1.2;font-weight:600;color:var(--teks);font-variant-numeric:tabular-nums}
+.kerangka[data-halaman="laporan"] .konten .analitik-kpi-item :is(small,.analitik-kpi-label){color:var(--teks-redup);font-size:12px;line-height:1.5}
+.kerangka[data-halaman="laporan"] .konten .analitik-kartu{min-width:0;border:1px solid var(--garis);border-radius:8px;box-shadow:none;background:transparent;padding:16px}
+.kerangka[data-halaman="laporan"] .konten .analitik-kartu-kepala{flex-wrap:wrap;gap:8px}
+.kerangka[data-halaman="laporan"] .konten .analitik-kartu-kepala h2{font-size:calc(16px * var(--skala-teks,1));font-weight:600;line-height:1.4}
+.kerangka[data-halaman="laporan"] .konten .analitik-kartu-kepala p{font-size:12px;line-height:1.5;color:var(--teks-redup)}
+.kerangka[data-halaman="laporan"] .konten .analitik-filter select{max-width:100%;border-radius:8px;min-height:40px}
+.kerangka[data-halaman="laporan"] .konten .laporan-bagian{padding:16px 0;border:0;border-bottom:1px solid var(--garis);border-radius:0;background:none;box-shadow:none}
+.kerangka[data-halaman="laporan"] .konten .laporan-tabel{border:1px solid var(--garis);border-radius:8px;overflow-x:auto}
+.laporan-tabel table{font-variant-numeric:tabular-nums}
+.laporan-tabel :is(th,td){line-height:1.5}
+@media(max-width:600px){.kerangka[data-halaman="laporan"] .konten .analitik-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.kerangka[data-halaman="laporan"] .konten .analitik-kpi-item{padding:12px}.kerangka[data-halaman="laporan"] .konten .analitik-kisi{grid-template-columns:minmax(0,1fr)}.kerangka[data-halaman="laporan"] .konten .analitik-kartu{grid-column:1/-1;padding:12px}}

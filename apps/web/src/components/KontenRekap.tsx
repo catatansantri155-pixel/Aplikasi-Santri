@@ -239,7 +239,7 @@ function TabelSantri({ baris }: { baris: RekapSantriInti[] }) {
     return <p>Belum ada baris rekap pada periode ini.</p>;
   }
   return (
-    <div className="tabel-bungkus tabel-adaptif">
+    <div className="tabel-bungkus tabel-adaptif laporan-tabel">
       <table style={gayaTabel}>
         <thead>
           <tr>
@@ -308,7 +308,7 @@ function TabelKelas({ baris }: { baris: RekapSantriInti[] }) {
   const ringkasan = useMemo(() => ringkasPerKelas(baris), [baris]);
   if (ringkasan.length === 0) return null;
   return (
-    <div className="tabel-bungkus tabel-adaptif">
+    <div className="tabel-bungkus tabel-adaptif laporan-tabel">
       <table style={gayaTabel}>
         <thead>
           <tr>
@@ -509,7 +509,7 @@ export default function KontenRekap() {
       {sumberContoh && (
         <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />
       )}
-      <section className="kartu">
+      <section className="kartu laporan-bagian">
         <h2>Rekap kehadiran</h2>
         {/* Pemisah jenis sesi: pengajar terkunci ke sesinya (lencana
             keterangan); peran bersesi ganda mendapat pemindah
@@ -623,7 +623,7 @@ export default function KontenRekap() {
       </section>
 
       {tampilGrafikHifzh && (
-      <section className="kartu">
+      <section className="kartu laporan-bagian">
         <h2>Grafik perkembangan hifzh</h2>
         <div style={{ marginBottom: 12 }}>
           <div className="segmen" role="group" aria-label="Mode grafik">

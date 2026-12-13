@@ -146,7 +146,6 @@ export default function PanelAnalitik({
 }: PropsPanelAnalitik) {
   const tampilSetoran = tampil?.setoran !== false;
   const tampilNilai = tampil?.nilai !== false;
-  const jumlahPanel = 3 + (tampilSetoran ? 2 : 0) + (tampilNilai ? 1 : 0);
   const kpi: {
     label: string;
     nilai: number | null;
@@ -195,26 +194,12 @@ export default function PanelAnalitik({
   const pilihan = semester.find((s) => s.id === semesterId);
   return (
     <div className="analitik-dashboard">
-      <div className="analitik-pengantar">
-        <div>
-          <span className="analitik-eyebrow">PERKEMBANGAN SANTRI</span>
-          <h2>Semua aktivitas, satu pandangan.</h2>
-          <p>Angka mengikuti data yang dapat diakses akun Anda.</p>
-        </div>
-        <span className="analitik-tag">
-          <Ikon nama="rekap" ukuran={15} />
-          {jumlahPanel} analitik
-        </span>
-      </div>
-      <div className="analitik-kpi">
+      <div className="analitik-kpi" aria-label="Ringkasan statistik">
         {kpi.map((k) => (
           <div
             className={`analitik-kpi-item${k.utama ? " analitik-kpi-item--utama" : ""}`}
             key={k.label}
           >
-            <span className="analitik-kpi-ikon">
-              <Ikon nama={k.ikon} ukuran={18} />
-            </span>
             <span className="analitik-kpi-label">{k.label}</span>
             <strong>{angka(k.nilai)}</strong>
             <small>{k.cakupan}</small>
