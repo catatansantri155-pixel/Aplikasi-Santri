@@ -234,3 +234,20 @@
 .diniyyah-tabel :is(th,td){line-height:1.5;overflow-wrap:anywhere}
 .diniyyah-tabel th{font-weight:600}
 .kerangka[data-halaman="diniyyah"] .konten .diniyyah-bagian .tombol-kecil{min-height:36px}
+
+/* Catatan Musyrif: editorial journal, distinct from dashboard cards. */
+.kerangka[data-halaman="catatan"] .konten :is(.catatan-tulis,.catatan-riwayat){padding:16px 0;margin:0 0 16px;background:none;border:0;border-bottom:1px solid var(--garis);border-radius:0;box-shadow:none}
+.kerangka[data-halaman="catatan"] .konten :is(.catatan-tulis,.catatan-riwayat) h2{font-size:calc(16px * var(--skala-teks,1));font-weight:600;line-height:1.45;margin:0 0 14px}
+.kerangka[data-halaman="catatan"] .konten .formulir{gap:14px}
+.kerangka[data-halaman="catatan"] .konten .formulir label{font-size:calc(13px * var(--skala-teks,1));line-height:1.5}
+.kerangka[data-halaman="catatan"] .konten :is(input,select,textarea){box-sizing:border-box;max-width:100%;min-width:0;border-radius:8px}
+.kerangka[data-halaman="catatan"] .konten .grup-chip{display:flex;flex-wrap:wrap;gap:6px}
+.kerangka[data-halaman="catatan"] .konten .chip{border-radius:6px;min-height:40px;box-shadow:none}
+.catatan-jurnal{display:grid;gap:0;border-top:1px solid var(--garis)}
+.catatan-entri{display:flex;gap:12px;align-items:flex-start;padding:16px 0;border-bottom:1px solid var(--garis);overflow-wrap:anywhere}
+.catatan-entri:last-child{border-bottom:0}
+.catatan-nama{font-size:calc(14px * var(--skala-teks,1));font-weight:600;line-height:1.5}
+.catatan-isi{font-size:calc(14px * var(--skala-teks,1));line-height:1.7;margin:10px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.kerangka[data-halaman="catatan"] .konten .catatan-entri .lencana{border-radius:5px;font-size:11px}
+.kerangka[data-halaman="catatan"] .konten .catatan-entri .tombol-kecil{min-height:36px}
+@media(max-width:480px){.catatan-entri{gap:8px}.kerangka[data-halaman="catatan"] .konten .formulir-filter{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}}

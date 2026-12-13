@@ -1,5 +1,4 @@
 "use client";
-import { Ikon as IkonMaster } from "@/components/Ikon";
 import { Putaran } from "@/components/Muat";
 
 /**
@@ -330,14 +329,14 @@ function IsiHalamanCatatan() {
       <header className="master-modul-hero"><div><h1 className="judul-halaman">Catatan Musyrif</h1>
       <p className="subjudul">
         Catatan keseharian santri: akhlaq, adab, ibadah shalat, dan lainnya.
-      </p></div><span className="master-modul-ikon"><IkonMaster nama="catatan" ukuran={42} tebal={1.5} /></span></header>
+      </p></div></header>
 
       {galatMuat && (
         <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />
       )}
 
       {/* ------------ Tulis catatan ------------ */}
-      <section className="kartu">
+      <section className="kartu catatan-tulis">
         <h2>Tulis catatan</h2>
         {pantauanAdmin ? (
           <p className="catatan-pantauan" role="note">
@@ -468,7 +467,7 @@ function IsiHalamanCatatan() {
       </section>
 
       {/* ------------ Riwayat catatan ------------ */}
-      <section className="kartu">
+      <section className="kartu catatan-riwayat">
         <h2>Riwayat catatan</h2>
         {pesanAksi && (
           <p className="catatan-kaki" role="status">
@@ -540,20 +539,11 @@ function IsiHalamanCatatan() {
         ) : catatanTampil.length === 0 ? (
           <p>Tidak ada catatan yang cocok dengan filter di atas.</p>
         ) : (
-          <div style={{ display: "grid", gap: 14 }}>
+          <div className="catatan-jurnal">
             {catatanTampil.map((c) => {
               const ikonKat = IKON_KATEGORI[c.kategori];
               return (
-                <article
-                  key={c.id}
-                  style={{
-                    display: "flex",
-                    gap: 12,
-                    alignItems: "flex-start",
-                    paddingBottom: 14,
-                    borderBottom: "1px solid var(--garis)",
-                  }}
-                >
+                <article key={c.id} className="catatan-entri">
                   <LingkaranIkon nama={ikonKat.ikon} warna={ikonKat.warna} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div
@@ -566,7 +556,7 @@ function IsiHalamanCatatan() {
                       }}
                     >
                       <div>
-                        <strong>{c.santriNama}</strong>
+                        <strong className="catatan-nama">{c.santriNama}</strong>
                         <div
                           style={{ color: "var(--teks-redup)", fontSize: 13 }}
                         >
@@ -577,7 +567,7 @@ function IsiHalamanCatatan() {
                         {LABEL_KATEGORI[c.kategori]}
                       </span>
                     </div>
-                    <p style={{ margin: "6px 0 0", fontSize: 14 }}>{c.isi}</p>
+                    <p className="catatan-isi">{c.isi}</p>
                     <p
                       style={{
                         margin: "4px 0 0",
