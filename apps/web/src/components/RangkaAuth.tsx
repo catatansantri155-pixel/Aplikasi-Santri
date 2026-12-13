@@ -17,7 +17,7 @@ export default function RangkaAuth({
   varian?: "masuk" | "daftar" | "pemulihan";
 }) {
   return (
-    <div className="akses-shell" data-varian={varian}>
+    <div className="akses-shell akses-editorial" data-varian={varian}>
       <header className="akses-header">
         <MerekAkses />
         <span className="akses-identitas">MARHALAH WUSTHA</span>
@@ -50,13 +50,6 @@ export default function RangkaAuth({
           </div>
         </aside>
         <main className="akses-form-panel">
-          <span className="akses-kartu-kicker">
-            {varian === "daftar"
-              ? "AKUN ORANG TUA / WALI"
-              : varian === "pemulihan"
-                ? "PEMULIHAN AKUN"
-                : "AHLAN WA SAHLAN"}
-          </span>
           {children}
         </main>
       </div>

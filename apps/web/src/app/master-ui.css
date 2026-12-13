@@ -354,3 +354,22 @@
 .kerangka[data-halaman="admin"] .konten .tab-pil a{font-size:13px;gap:6px}
 .kerangka[data-halaman="lainnya"] .konten .fitur-kelompok h2{font-size:calc(16px * var(--skala-teks,1));font-weight:600}
 @media(max-width:400px){.kerangka[data-halaman="admin"] .konten .tab-pil a svg{display:none}.akun-editorial .baris-atur .segmen{max-width:100%}}
+
+/* Authentication: clear hierarchy, quiet surfaces, accessible controls. */
+.akses-shell.akses-editorial,.akses-shell.akses-sambutan{background:var(--akses-kertas,#fff)}
+.akses-shell.akses-editorial .akses-panggung{background:#155c5b;border-radius:12px;box-shadow:none}
+.akses-shell.akses-editorial .akses-form-panel,.akses-shell.akses-sambutan .perkenalan-kartu{border-radius:8px;box-shadow:none;background:var(--akses-kertas,#fff)}
+.akses-shell .auth-kolom{width:100%;min-width:0;max-width:420px;margin-inline:auto}
+.akses-shell .auth-judul,.akses-shell .perkenalan-isi h1{font-size:calc(28px * var(--skala-teks,1));font-weight:600;line-height:1.25;letter-spacing:-.025em;color:var(--akses-ink);overflow-wrap:anywhere}
+.akses-shell .auth-sub,.akses-shell .perkenalan-isi p{font-size:calc(14px * var(--skala-teks,1));line-height:1.65;color:var(--akses-muted)}
+.akses-shell .auth-kolom .formulir{gap:14px}
+.akses-shell .auth-kolom label{font-size:calc(13px * var(--skala-teks,1));font-weight:500;line-height:1.5}
+.akses-shell .akses-form-panel input{min-height:48px;max-width:100%;min-width:0;box-sizing:border-box;border-radius:8px;font-size:16px}
+.akses-shell :is(.akses-form-panel .tombol,.akses-primer){min-height:48px;border-radius:8px;color:#fff}
+.akses-shell .akses-panggung-teks h2{font-weight:600;line-height:1.3}
+.akses-shell .akses-logo{box-shadow:none}
+.akses-shell .perkenalan-badge{box-shadow:none}
+.pwa-gerbang .email-konfirmasi{border-radius:8px;box-shadow:none}
+.pwa-gerbang .email-konfirmasi h1{font-weight:600;line-height:1.3}
+@media(max-width:719px){.akses-shell.akses-editorial .akses-panggung{display:none}.akses-shell.akses-editorial .akses-form-panel{border:0;padding:24px 0}.akses-shell.akses-editorial .akses-grid{display:block}.akses-shell .auth-judul{font-size:calc(26px * var(--skala-teks,1))}}
+[data-tema="gelap"] .akses-shell.akses-editorial,[data-tema="gelap"] .akses-shell.akses-sambutan{background:#102323}
