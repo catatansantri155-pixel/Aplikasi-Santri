@@ -36,6 +36,7 @@ import {
   type CSSProperties,
 } from "react";
 import Link from "next/link";
+import AvatarInisial from "@/components/AvatarInisial";
 import PenandaTahap from "@/components/PenandaTahap";
 import {
   Ikon,
@@ -451,7 +452,8 @@ export default function HalamanDetailSantri({
         >
           <Ikon nama="panah-kiri" ukuran={20} />
         </Link>
-        <div style={{ minWidth: 0 }}>
+        <AvatarInisial nama={santri.nama} ukuran="kecil" />
+        <div className="santri-identitas">
           <h1 className="judul-halaman" style={{ margin: 0 }}>
             {santri.nama}
           </h1>
@@ -475,33 +477,11 @@ export default function HalamanDetailSantri({
         }}
       >
         {kartuRingkas.map((k) => (
-          <div
-            key={k.label}
-            style={{
-              padding: 12,
-              background: "var(--permukaan)",
-              border: "1px solid var(--garis)",
-              borderRadius: "var(--jari)",
-              boxShadow: "var(--bayang)",
-            }}
-          >
-            <span
-              style={{
-                display: "block",
-                fontSize: 12,
-                color: "var(--teks-redup)",
-              }}
-            >
+          <div key={k.label} className="santri-metrik">
+            <span className="santri-metrik-label">
               {k.label}
             </span>
-            <span
-              style={{
-                display: "block",
-                fontSize: 20,
-                fontWeight: 700,
-                lineHeight: 1.2,
-              }}
-            >
+            <span className="santri-metrik-nilai">
               {k.nilai}
             </span>
           </div>

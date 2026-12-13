@@ -102,9 +102,9 @@ export default function HalamanSantri() {
           : memuat
             ? "Daftar santri per kelas 1, 2, dan 3."
             : `${totalSemua} santri · Marhalah Wustha`}
-      </p></div><span className="santri-hero-ikon"><Ikon nama="santri" ukuran={48} tebal={1.5} /></span></header>
+      </p></div></header>
 
-      <div className="pencarian" style={{ marginBottom: 12 }}>
+      <div className="pencarian santri-cari">
         <span className="pencarian-ikon">
           <Ikon nama="cari" ukuran={16} />
         </span>
@@ -112,7 +112,7 @@ export default function HalamanSantri() {
           type="search"
           value={pencarian}
           onChange={(e) => setPencarian(e.target.value)}
-          placeholder="Cari nama santri atau nama ayah/wali…"
+          placeholder="Cari santri atau wali"
           aria-label="Cari nama santri atau nama ayah wali"
         />
       </div>
@@ -121,7 +121,6 @@ export default function HalamanSantri() {
         className="segmen segmen--kecil"
         role="group"
         aria-label="Filter kelas"
-        style={{ marginBottom: 12 }}
       >
         <button
           type="button"
@@ -188,7 +187,7 @@ export default function HalamanSantri() {
 
       {!memuat && !galat && adaPenyaring && <p className="santri-hasil" role="status">{totalTampil} santri ditemukan</p>}
       {kelompokTampil.map((k) => (
-        <section key={k.kelas.id}>
+        <section className="santri-kelompok" key={k.kelas.id}>
           <div className="kepala-seksi">
             <h2 className="judul-seksi">{k.kelas.nama}</h2>
             <span className="catatan-kaki">{k.santri.length} santri</span>
@@ -207,8 +206,7 @@ export default function HalamanSantri() {
                     Ayah/Wali: {s.namaAyahWali}
                   </span>
                   {s.nis && <span className="santri-nis">NIS {s.nis}</span>}
-                  <span className="santri-kelas">{k.kelas.nama}
-                  </span>
+                  
                 </span>
                 {!s.statusAktif && (
                   <span className="lencana lencana--netral">Nonaktif</span>

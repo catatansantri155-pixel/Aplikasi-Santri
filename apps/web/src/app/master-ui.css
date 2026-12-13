@@ -165,3 +165,23 @@
 .kerangka[data-halaman] .konten .layanan-aksi-utama button{background:#155c5b;color:white;border-color:#155c5b}
 .kerangka[data-halaman] .konten .spp-kpi>div:first-child{background:#155c5b}
 @media(min-width:768px){.kerangka[data-halaman="santri"] .konten .santri-redesign .daftar-kartu{grid-template-columns:minmax(0,1fr)}}
+
+/* Santri: directory and individual record, not dashboard tiles. */
+.kerangka[data-halaman="santri"] .konten .santri-redesign{gap:16px}
+.kerangka[data-halaman="santri"] .konten .santri-kepala{margin:0;padding-bottom:0;border:0}
+.kerangka[data-halaman="santri"] .konten .santri-kelompok .kepala-seksi{margin:4px 0 8px}
+.kerangka[data-halaman="santri"] .konten .santri-kelompok .judul-seksi{font-size:calc(15px * var(--skala-teks,1));font-weight:600}
+.kerangka[data-halaman="santri"] .konten .santri-kelompok .baris-daftar{padding:12px;gap:12px}
+.kerangka[data-halaman="santri"] .konten .baris-judul{font-size:calc(14px * var(--skala-teks,1));line-height:1.45}
+.kerangka[data-halaman="santri"] .konten :is(.baris-ket,.santri-nis){font-size:calc(12px * var(--skala-teks,1));line-height:1.5}
+.kerangka[data-halaman="santri"] .konten .santri-detail-kepala{gap:10px;margin:0;align-items:center}
+.santri-identitas{flex:1;min-width:0}
+.kerangka[data-halaman="santri"] .konten .santri-detail-kepala .judul-halaman{font-size:calc(20px * var(--skala-teks,1))}
+.kerangka[data-halaman="santri"] .konten .santri-ringkasan{gap:0!important;border-block:1px solid var(--garis);padding-block:12px}
+.kerangka[data-halaman="santri"] .konten .santri-ringkasan>.santri-metrik{border-radius:0!important;background:none;padding:4px 10px!important;min-width:0}
+.santri-metrik+.santri-metrik{border-left:1px solid var(--garis)}
+.santri-metrik-label{display:block;font-size:calc(12px * var(--skala-teks,1));color:var(--teks-redup);line-height:1.45;min-height:2.9em}
+.santri-metrik-nilai{display:block;font-size:calc(22px * var(--skala-teks,1));font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
+.kerangka[data-halaman="santri"] .konten .santri-detail .kartu{padding:14px 0;border:0;border-bottom:1px solid var(--garis);background:none;border-radius:0}
+.kerangka[data-halaman="santri"] .konten .santri-detail .tab-pil button{font-size:calc(12px * var(--skala-teks,1));flex-direction:row}
+@media(max-width:400px){.kerangka[data-halaman="santri"] .konten .santri-detail .tab-pil button svg{display:none}}
