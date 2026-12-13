@@ -60,19 +60,29 @@ import {
 } from "@/lib/data/catatan";
 
 const GAYA_PILIH: CSSProperties = {
-  minHeight: 48,
-  padding: "11px 14px",
-  fontSize: 15,
-  border: "1.5px solid var(--garis)",
-  borderRadius: 12,
+  minHeight: 44,
+  padding: "9px 11px",
+  fontSize: "calc(13px * var(--skala-teks, 1))",
+  fontWeight: 400,
+  lineHeight: 1.6,
+  minWidth: 0,
+  maxWidth: "100%",
+  boxSizing: "border-box",
+  border: "1px solid var(--masukan)",
+  borderRadius: 7,
   background: "var(--permukaan)",
 };
 
 const GAYA_AREA_TEKS: CSSProperties = {
-  padding: "11px 14px",
-  fontSize: 15,
-  border: "1.5px solid var(--garis)",
-  borderRadius: 12,
+  padding: "9px 11px",
+  fontSize: "calc(13px * var(--skala-teks, 1))",
+  fontWeight: 400,
+  lineHeight: 1.6,
+  minWidth: 0,
+  maxWidth: "100%",
+  boxSizing: "border-box",
+  border: "1px solid var(--masukan)",
+  borderRadius: 7,
   fontFamily: "inherit",
   resize: "vertical",
 };
@@ -375,8 +385,8 @@ function IsiHalamanCatatan() {
               <span
                 style={{
                   display: "block",
-                  fontSize: 13,
-                  fontWeight: 600,
+                  fontSize: "calc(12px * var(--skala-teks, 1))",
+                  fontWeight: 500,
                   marginBottom: 6,
                 }}
               >
@@ -558,7 +568,7 @@ function IsiHalamanCatatan() {
                       <div>
                         <strong className="catatan-nama">{c.santriNama}</strong>
                         <div
-                          style={{ color: "var(--teks-redup)", fontSize: 13 }}
+                          className="catatan-tanggal"
                         >
                           {c.tanggal}
                         </div>
@@ -569,16 +579,12 @@ function IsiHalamanCatatan() {
                     </div>
                     <p className="catatan-isi">{c.isi}</p>
                     <p
-                      style={{
-                        margin: "4px 0 0",
-                        fontSize: 13,
-                        color: "var(--teks-redup)",
-                      }}
+                      className="catatan-pelapor"
                     >
                       Pelapor: <strong>{c.pelaporNama}</strong>
                     </p>
                     {bolehKelolaCatatan(c) && editId !== c.id && (
-                      <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+                      <div className="catatan-aksi">
                         <button
                           type="button"
                           className="tombol tombol-kecil tombol-sekunder"
@@ -626,7 +632,7 @@ function IsiHalamanCatatan() {
                           }}
                           aria-label="Isi catatan"
                         />
-                        <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+                        <div className="catatan-aksi">
                           <button
                             type="button"
                             className="tombol tombol-kecil"

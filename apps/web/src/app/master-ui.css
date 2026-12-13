@@ -430,3 +430,16 @@
 .kerangka[data-halaman="diniyyah"] .konten .diniyyah-tabel td{font-variant-numeric:tabular-nums}
 .kerangka[data-halaman="diniyyah"] .konten .diniyyah-subbagian{font-size:calc(15px * var(--skala-teks,1));font-weight:600}
 .kerangka[data-halaman="diniyyah"] .konten .diniyyah-bagian .tombol{font-weight:500;border-radius:7px}
+
+/* Catatan: field and journal typography aligned with the shared controls. */
+.kerangka[data-halaman="catatan"] .konten .formulir{gap:12px}
+.kerangka[data-halaman="catatan"] .konten .formulir label{font-size:var(--kontrol-label);font-weight:500}
+.kerangka[data-halaman="catatan"] .konten .chip{font-size:var(--kontrol-teks);font-weight:500;border-radius:7px;min-height:44px;padding:8px 12px}
+.kerangka[data-halaman="catatan"] .konten .catatan-isi{font-size:calc(13px * var(--skala-teks,1));line-height:1.7;margin:8px 0}
+.catatan-tanggal,.catatan-pelapor{font-size:calc(12px * var(--skala-teks,1));font-weight:400;color:var(--teks-redup);line-height:1.55}
+.catatan-tanggal{font-variant-numeric:tabular-nums}
+.catatan-pelapor{margin:4px 0 0}
+.catatan-pelapor strong{font-weight:500}
+.catatan-aksi{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.kerangka[data-halaman="catatan"] .konten .catatan-entri .lencana{font-weight:500;white-space:normal}
+.kerangka[data-halaman="catatan"] .konten .catatan-entri .tombol{border-radius:7px;font-weight:500}
