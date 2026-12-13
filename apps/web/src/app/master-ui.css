@@ -512,3 +512,20 @@
 .kerangka[data-halaman="olahraga"] .konten .olahraga-bagian .blok-tanggal{min-width:44px;padding:6px;border-radius:6px}
 .kerangka[data-halaman="olahraga"] .konten .pil-status{font-size:13px;font-weight:500;border-radius:7px;min-height:44px}
 .kerangka[data-halaman] .konten .tombol:disabled:not(.tombol-sekunder):not(.tombol-hantu):not(.tombol-kecil):not(.tombol-keluar):not(.tombol-bahaya):not(.spp-bahaya){background:var(--redup);color:var(--teks-redup);border-color:var(--garis)}
+
+/* Finance: restrained ledger, payment details and transaction controls. */
+.kerangka[data-halaman] .konten .keuangan-editorial .spp-kpi strong{font-size:calc(18px * var(--skala-teks,1));font-weight:600;line-height:1.4}
+.kerangka[data-halaman] .konten .keuangan-editorial .spp-kpi span{font-size:calc(12px * var(--skala-teks,1));font-weight:400}
+.kerangka[data-halaman] .konten .keuangan-editorial .spp-tagihan strong{font-size:calc(14px * var(--skala-teks,1));font-weight:600;line-height:1.5}
+.kerangka[data-halaman] .konten .keuangan-editorial .spp-tagihan .keuangan-nominal{font-size:calc(13px * var(--skala-teks,1));font-weight:500;font-variant-numeric:tabular-nums}
+.kerangka[data-halaman] .konten .keuangan-editorial .spp-tagihan :is(p,small,span){font-size:calc(12px * var(--skala-teks,1));line-height:1.55}
+.kerangka[data-halaman] .konten .keuangan-editorial .spp-status{font-size:calc(11px * var(--skala-teks,1));font-weight:500;border-radius:5px;white-space:normal}
+.kerangka[data-halaman] .konten .keuangan-editorial .spp-angka-besar{font-size:calc(22px * var(--skala-teks,1));font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kerangka[data-halaman] .konten .keuangan-editorial :is(.spp-total,.izin-rincian){font-size:calc(13px * var(--skala-teks,1));line-height:1.65}
+.kerangka[data-halaman] .konten .keuangan-editorial :is(.spp-total,.izin-rincian) dd{font-weight:500;overflow-wrap:anywhere}
+.kerangka[data-halaman] .konten .keuangan-editorial :is(.spp-pembayaran,.spp-instruksi,.spp-pesan){border-radius:7px;box-shadow:none;font-size:calc(13px * var(--skala-teks,1));line-height:1.65}
+.kerangka[data-halaman] .konten .keuangan-editorial .spp-pembayaran{padding:12px;border:0;border-bottom:1px solid var(--garis)}
+.kerangka[data-halaman] .konten .keuangan-editorial .izin-form{gap:12px}
+.kerangka[data-halaman] .konten .keuangan-editorial .izin-form label{font-size:var(--kontrol-label);font-weight:500}
+.kerangka[data-halaman] .konten .keuangan-editorial .spp-tabel-kop{font-size:12px;font-weight:500}
+@media(max-width:640px){.kerangka[data-halaman] .konten .keuangan-editorial .spp-kpi strong{font-size:calc(15px * var(--skala-teks,1))}}

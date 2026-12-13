@@ -1,5 +1,4 @@
 "use client";
-import { Ikon as IkonMaster } from "@/components/Ikon";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -134,11 +133,11 @@ export default function DetailKeuangan({ id }: { id: string }) {
     }
   }
   return (
-    <div className="izin-halaman spp-halaman">
+    <div className="izin-halaman spp-halaman keuangan-editorial">
       <Link href="/keuangan" className="izin-kembali">
         ← Semua tagihan
       </Link>
-      <header className="master-modul-hero"><div><h1 className="judul-halaman">Detail Tagihan</h1></div><span className="master-modul-ikon"><IkonMaster nama="rekap" ukuran={42} tebal={1.5} /></span></header>
+      <header className="master-modul-hero"><div><h1 className="judul-halaman">Detail Tagihan</h1></div></header>
       {muat && <PenandaMuat teks="Memuat tagihan…" />}
       {galat && (
         <p className="pesan-galat" role="alert">
