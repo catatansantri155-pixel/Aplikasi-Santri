@@ -1,5 +1,4 @@
 "use client";
-import { Ikon as IkonMaster } from "@/components/Ikon";
 import { Putaran } from "@/components/Muat";
 
 /**
@@ -657,7 +656,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
         <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />
       )}
 
-      <div role="tablist" aria-label="Bagian panel admin" className="tab-pil">
+      <div role="tablist" aria-label="Bagian panel admin" className="admin-tab-v2">
         {DAFTAR_TAB_ADMIN.map((t) => {
           const aktif = tab === t.kunci;
           return (
@@ -670,7 +669,6 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
               aria-controls={`panel-admin-${t.kunci}`}
               href={t.href}
             >
-              <IkonMaster nama={t.kunci === "santri" ? "santri" : t.kunci === "semester" ? "kalender" : "akun"} ukuran={18} tebal={1.5} />
               {t.label}
             </Link>
           );
@@ -684,7 +682,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       >
       {/* ------------ 1) Kelola santri ------------ */}
       {tab === "santri" && (
-      <section className="kartu admin-bagian">
+      <section className="admin-bagian admin-panel-v2">
         <h2>Kelola santri</h2>
         <p>
           {semuaSantri.length} santri terdaftar, {jumlahAktif} di antaranya
@@ -769,8 +767,8 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                       }}
                     >
                       <AvatarInisial nama={s.nama} ukuran="kecil" />
-                      <div style={{ flex: "1 1 180px" }}>
-                        <div style={{ fontWeight: 600 }}>
+                      <div style={{ flex: "1 1 140px", minWidth: 0 }}>
+                        <div className="admin-nama-v2">
                           {s.nama}
                           {!s.statusAktif && (
                             <>
@@ -879,7 +877,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
 
       {/* ------------ 2) Kelola semester ------------ */}
       {tab === "semester" && (
-      <section className="kartu admin-bagian">
+      <section className="admin-bagian admin-panel-v2">
         <h2>Kelola semester</h2>
         <p>
           Semester dipakai formulir nilai ujian (hifzh &amp; diniyyah) dan
@@ -1112,7 +1110,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
 
       {/* ------------ 3) Tautan wali ------------ */}
       {tab === "wali" && (
-      <section className="kartu admin-bagian">
+      <section className="admin-bagian admin-panel-v2">
         <h2>Tautan akun wali</h2>
         <p>
           Wali hanya dapat melihat data santri yang tertaut ke akunnya.
@@ -1145,7 +1143,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                     style={{ display: "flex", alignItems: "center", gap: 10 }}
                   >
                     <AvatarInisial nama={wali.nama} ukuran="kecil" />
-                    <div style={{ fontWeight: 600 }}>{wali.nama}</div>
+                    <div className="admin-nama-v2">{wali.nama}</div>
                   </div>
                   {tautanWali.length === 0 ? (
                     <p className="catatan-kaki" style={{ marginTop: 6 }}>
@@ -1268,7 +1266,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       {/* ------------ 4) Buat akun pengguna ------------ */}
       {tab === "akun" && (
       <>
-      <section className="kartu admin-bagian">
+      <section className="admin-bagian admin-panel-v2">
         <h2>Buat akun pengguna</h2>
         <p>
           Akun pengajar hifzh, pengajar diniyyah, dan musyrif dibuatkan
@@ -1392,7 +1390,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       </section>
 
       {/* ------------ 5) Arsip kredensial (khusus admin) ------------ */}
-      <section className="kartu admin-bagian">
+      <section className="admin-bagian admin-panel-v2">
         <h2>Arsip kredensial</h2>
         <p>
           Email dan kata sandi awal setiap akun yang dibuat admin
@@ -1435,7 +1433,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                 >
                   <AvatarInisial nama={a.nama} ukuran="kecil" />
                   <div style={{ flex: "1 1 180px" }}>
-                    <div style={{ fontWeight: 600 }}>{a.nama}</div>
+                    <div className="admin-nama-v2">{a.nama}</div>
                     <div
                       style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}
                     >

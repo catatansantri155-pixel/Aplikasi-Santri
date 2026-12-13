@@ -74,7 +74,7 @@ function BagianPengaturan() {
       {/* Judul bagian polos prototipe di LUAR kartu; baris berisi
           label + segmen kecil, tanpa keterangan dan tanpa ikon. */}
       <h2 className="judul-bagian">Tampilan</h2>
-      <section className="kartu akun-grup">
+      <section className="akun-pengaturan-v2">
         <div className="baris-atur">
           <span className="atur-label">Mode</span>
           <span
@@ -133,7 +133,7 @@ function BagianLainnya() {
   return (
     <>
       <h2 className="judul-bagian">Lainnya</h2>
-      <section className="kartu akun-grup">
+      <section className="akun-pengaturan-v2">
         <Link href="/?panduan=ulang" className="tautan-baris">
           Panduan penggunaan
           <span className="baris-kanan">
@@ -270,7 +270,7 @@ function IsiAkun() {
         <>
           {/* Kartu profil prototipe: baris avatar 48px + nama tebal
               + peran redup (+ surel kecil). */}
-          <section className="kartu kartu-profil">
+          <section className="akun-profil-v2">
             <AvatarProfil id={profil.id} nama={profil.nama} ukuran="sedang" />
             <div style={{ minWidth: 0 }}>
               <p
@@ -307,9 +307,9 @@ function IsiAkun() {
             </div>
           </section>
 
-          <FotoProfil id={profil.id} nama={profil.nama} />
+          <div className="akun-foto-v2"><FotoProfil id={profil.id} nama={profil.nama} /></div>
 
-          <section className="kartu akun-bagian">
+          <section className="akun-bagian akun-panel-v2">
             <h2>Hak akses Anda</h2>
             <p>{RINGKASAN_PERAN[profil.peran]}</p>
             <p className="catatan-kaki">
@@ -321,7 +321,7 @@ function IsiAkun() {
 
           <BagianPengaturan />
 
-          <section className="kartu akun-bagian">
+          <section className="akun-bagian akun-panel-v2">
             <h2>Ubah kata sandi</h2>
             <p>
               Ganti kata sandi akun Anda. Kata sandi baru berlaku untuk masuk

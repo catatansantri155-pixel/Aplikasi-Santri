@@ -505,3 +505,20 @@
 .kerangka[data-halaman="admin"] .konten .tab-pil button{font-size:calc(12px * var(--skala-teks,1));font-weight:500;min-height:44px}
 .kerangka[data-halaman="lainnya"] .konten .fitur-kelompok h2{font-size:calc(15px * var(--skala-teks,1));font-weight:600}
 .kerangka[data-halaman="lainnya"] .konten .fitur-bulat{font-size:calc(12px * var(--skala-teks,1));font-weight:500;line-height:1.5}
+
+/* Explicit account/admin layout, isolated from legacy card styles. */
+.akun-editorial .akun-profil-v2{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--garis);margin-bottom:12px}
+.akun-editorial .akun-foto-v2{margin:0 0 16px}
+.akun-editorial .akun-pengaturan-v2{background:var(--permukaan);border:1px solid var(--garis);border-radius:8px;padding:0 12px;margin-bottom:20px}
+.akun-editorial .akun-pengaturan-v2 .baris-atur{display:flex;justify-content:space-between;align-items:center;padding:12px 0;gap:8px;flex-wrap:wrap}
+.akun-editorial .akun-pengaturan-v2 .baris-atur+.baris-atur{border-top:1px solid var(--garis)}
+.akun-editorial .akun-pengaturan-v2 .tautan-baris{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--garis)}
+.akun-editorial .akun-panel-v2,.admin-panel-v2{padding:16px 0;margin:0 0 16px;border:0;border-bottom:1px solid var(--garis);background:none;box-shadow:none;min-width:0}
+.akun-editorial .akun-panel-v2 p,.admin-panel-v2 p{font-size:calc(13px * var(--skala-teks,1));font-weight:400;line-height:1.65}
+.akun-editorial .akun-panel-v2 h2,.admin-panel-v2 h2{margin:0 0 8px}
+.admin-tab-v2{display:flex;gap:0;overflow-x:auto;border-bottom:1px solid var(--garis);margin:0 0 12px}
+.admin-tab-v2 a{flex:1 0 auto;text-align:center;padding:12px 10px;font-size:calc(13px * var(--skala-teks,1));font-weight:500;color:var(--teks-redup);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}
+.admin-tab-v2 a[aria-selected="true"]{color:var(--teks);border-bottom-color:#218a7b;font-weight:600}
+.admin-panel-v2 .admin-nama-v2{font-size:calc(14px * var(--skala-teks,1));font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.admin-panel-v2 .formulir{padding:12px;background:var(--permukaan);border:1px solid var(--garis);border-radius:8px}
+.admin-panel-v2 .tombol-kecil{min-height:36px;padding:7px 10px}
