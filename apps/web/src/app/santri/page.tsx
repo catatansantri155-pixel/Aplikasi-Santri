@@ -91,18 +91,18 @@ export default function HalamanSantri() {
   const adaPenyaring = pencarian.trim() !== "" || filterKelas !== "semua";
 
   return (
-    <>
+    <div className="santri-redesign">
       {sumberContoh && (
         <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />
       )}
-      <h1 className="judul-halaman">{apakahWali ? "Anak Saya" : "Santri"}</h1>
+      <header className="santri-kepala"><div><h1 className="judul-halaman">{apakahWali ? "Anak Saya" : "Santri"}</h1>
       <p className="subjudul">
         {apakahWali
           ? "Daftar anak Anda yang tertaut ke akun ini; ketuk nama anak untuk membuka detailnya."
           : memuat
             ? "Daftar santri per kelas 1, 2, dan 3."
             : `${totalSemua} santri · Marhalah Wustha`}
-      </p>
+      </p></div><img src="/images/fitur/santri.webp" alt="" width={64} height={64} /></header>
 
       <div className="pencarian" style={{ marginBottom: 12 }}>
         <span className="pencarian-ikon">
@@ -128,7 +128,7 @@ export default function HalamanSantri() {
           aria-pressed={filterKelas === "semua"}
           onClick={() => setFilterKelas("semua")}
         >
-          Semua
+          Semua ({totalSemua})
         </button>
         {[1, 2, 3].map((tingkat) => (
           <button
@@ -186,6 +186,7 @@ export default function HalamanSantri() {
           </section>
         )}
 
+      {!memuat && !galat && adaPenyaring && <p className="santri-hasil" role="status">{totalTampil} santri ditemukan</p>}
       {kelompokTampil.map((k) => (
         <section key={k.kelas.id}>
           <div className="kepala-seksi">
@@ -204,17 +205,20 @@ export default function HalamanSantri() {
                   <span className="baris-judul">{s.nama}</span>
                   <span className="baris-ket">
                     Ayah/Wali: {s.namaAyahWali}
-                    {s.nis ? ` · NIS ${s.nis}` : ""}
+                  </span>
+                  {s.nis && <span className="santri-nis">NIS {s.nis}</span>}
+                  <span className="santri-kelas">{k.kelas.nama}
                   </span>
                 </span>
                 {!s.statusAktif && (
                   <span className="lencana lencana--netral">Nonaktif</span>
                 )}
+                <span className="santri-chevron"><Ikon nama="chevron-kanan" ukuran={18} /></span>
               </Link>
             ))}
           </div>
         </section>
       ))}
-    </>
+    </div>
   );
 }
