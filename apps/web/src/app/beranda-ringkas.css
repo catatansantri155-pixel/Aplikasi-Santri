@@ -85,13 +85,13 @@
   .beranda-monitoring .informasi-ringkas .informasi-isi {font-size:12px;line-height:1.5;color:var(--teks-redup);}
   .beranda-monitoring .informasi-ringkas .informasi-aksi {gap:6px;padding-top:8px;}
   .beranda-monitoring .informasi-ringkas .informasi-aksi > a {font-size:11px;padding:7px 9px;min-height:44px;flex:1 1 auto;}
-  .kerangka[data-halaman="beranda"] .nav-bawah {left:0;right:0;bottom:0;transform:none;width:100%;border-radius:0;border:0;border-top:1px solid var(--garis);background:var(--permukaan);padding:7px 10px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #123c3b09;}
-  .kerangka[data-halaman="beranda"] .nav-bawah-dalam {min-height:58px;max-width:600px;gap:3px;}
-  .kerangka[data-halaman="beranda"] .nav-bawah .nav-slot {flex:1;flex-direction:column;gap:3px;border-radius:12px;min-height:54px;padding:5px 1px;white-space:normal;color:var(--teks-redup);}
-  .kerangka[data-halaman="beranda"] .nav-bawah .nav-slot .nav-slot-label {display:block;font-size:10px;text-align:center;line-height:1.2;overflow-wrap:anywhere;}
-  .kerangka[data-halaman="beranda"] .nav-bawah .nav-slot--aktif {background:#dcefeb;color:#104e50;}
+  .kerangka[data-halaman] .nav-bawah {left:0;right:0;bottom:0;transform:none;width:100%;border-radius:0;border:0;border-top:1px solid var(--garis);background:var(--permukaan);padding:7px 10px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #123c3b09;}
+  .kerangka[data-halaman] .nav-bawah-dalam {min-height:58px;max-width:600px;gap:3px;}
+  .kerangka[data-halaman] .nav-bawah .nav-slot {flex:1;flex-direction:column;gap:3px;border-radius:12px;min-height:54px;padding:5px 1px;white-space:normal;color:var(--teks-redup);}
+  .kerangka[data-halaman] .nav-bawah .nav-slot .nav-slot-label {display:block;font-size:10px;text-align:center;line-height:1.2;overflow-wrap:anywhere;}
+  .kerangka[data-halaman] .nav-bawah .nav-slot--aktif {background:#dcefeb;color:#104e50;}
   [data-tema="gelap"] .beranda-monitoring .beranda-menu[data-jumlah] .beranda-menu-item:nth-child(n) {background:var(--latar);border-color:var(--garis);}
-  [data-tema="gelap"] .kerangka[data-halaman="beranda"] .nav-bawah .nav-slot--aktif {background:#234a46;color:#d9f5ef;}
+  [data-tema="gelap"] .kerangka[data-halaman] .nav-bawah .nav-slot--aktif {background:#234a46;color:#d9f5ef;}
 }
 
 /* Final mobile refinement: override legacy notification header geometry. */
@@ -135,9 +135,9 @@
  .beranda-monitoring .informasi-ringkas .informasi-aksi {border:0;padding-top:5px;gap:4px;}
  .beranda-monitoring .informasi-ringkas .informasi-aksi > a {min-height:34px;padding:5px 6px;font-size:10px;gap:3px;flex:1 1 auto;}
  .beranda-monitoring .informasi-ringkas .informasi-aksi > a svg {width:12px;height:12px;flex:none;}
- .kerangka[data-halaman="beranda"] .nav-bawah {padding:5px 8px calc(5px + env(safe-area-inset-bottom));}
- .kerangka[data-halaman="beranda"] .nav-bawah-dalam {min-height:49px;}
- .kerangka[data-halaman="beranda"] .nav-bawah .nav-slot {min-height:48px;}
+ .kerangka[data-halaman] .nav-bawah {padding:5px 8px calc(5px + env(safe-area-inset-bottom));}
+ .kerangka[data-halaman] .nav-bawah-dalam {min-height:49px;}
+ .kerangka[data-halaman] .nav-bawah .nav-slot {min-height:48px;}
  [data-tema="gelap"] .kerangka[data-halaman="beranda"] .bilah-aplikasi > .merek-mobile,[data-tema="gelap"] .beranda-monitoring .beranda-identitas strong,[data-tema="gelap"] .beranda-monitoring .beranda-menu-lingkaran,[data-tema="gelap"] .beranda-monitoring .beranda-modul-panel .beranda-kepala-seksi > a,[data-tema="gelap"] .beranda-monitoring .informasi-ringkas .beranda-kepala-seksi > a {color:#a6ded4;}
 }
 @media(min-width:1024px){.banner-motivasi-teks{display:none;}}
@@ -160,3 +160,5 @@
  .beranda-monitoring .banner-gambar .banner-indikator button span{width:4px;height:4px;border-radius:8px;}
  .beranda-monitoring .banner-gambar .banner-indikator button[aria-current="true"] span{width:9px;}
 }
+
+@media(max-width:1023px){.kerangka[data-halaman] .nav-bawah{position:fixed;left:0;right:0;bottom:0;width:100%;max-width:none;transform:none;border-radius:0;box-sizing:border-box;backdrop-filter:none}.kerangka[data-halaman] .nav-bawah-dalam{width:100%;margin-inline:auto;justify-content:space-evenly}.kerangka[data-halaman] .nav-bawah .nav-slot{flex:1 1 0;min-width:0;max-width:none;justify-content:center;align-items:center}.kerangka[data-halaman] .nav-bawah .nav-slot .nav-slot-label{display:block;opacity:1;visibility:visible}.kerangka[data-halaman] .nav-bawah .nav-slot--aktif{border-radius:10px}}
