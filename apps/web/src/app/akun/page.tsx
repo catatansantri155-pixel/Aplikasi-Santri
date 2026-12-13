@@ -307,22 +307,22 @@ function IsiAkun() {
             </div>
           </section>
 
-          <div className="akun-foto-v2"><FotoProfil id={profil.id} nama={profil.nama} /></div>
+          <BagianPengaturan />
+          <details className="akun-detail-v3"><summary>Ubah foto profil <Ikon nama="chevron-kanan" ukuran={16} /></summary><FotoProfil id={profil.id} nama={profil.nama} /></details>
 
-          <section className="akun-bagian akun-panel-v2">
-            <h2>Hak akses Anda</h2>
+          <details className="akun-detail-v3">
+            <summary>Hak akses Anda <Ikon nama="chevron-kanan" ukuran={16} /></summary>
             <p>{RINGKASAN_PERAN[profil.peran]}</p>
             <p className="catatan-kaki">
               Menu dan tombol yang tampil di aplikasi mengikuti hak akses ini;
               data yang bukan hak Anda tidak ditampilkan dan ditolak langsung
               oleh database.
             </p>
-          </section>
+          </details>
 
-          <BagianPengaturan />
-
-          <section className="akun-bagian akun-panel-v2">
-            <h2>Ubah kata sandi</h2>
+          <h2 className="judul-bagian">Pengaturan akun</h2>
+          <details className="akun-detail-v3">
+            <summary>Ubah kata sandi <Ikon nama="chevron-kanan" ukuran={16} /></summary>
             <p>
               Ganti kata sandi akun Anda. Kata sandi baru berlaku untuk masuk
               berikutnya di semua perangkat.
@@ -355,7 +355,7 @@ function IsiAkun() {
                 {prosesSandi ? "Menyimpan…" : "Simpan kata sandi baru"}
               </button>
             </form>
-          </section>
+          </details>
 
           <BagianLainnya />
 

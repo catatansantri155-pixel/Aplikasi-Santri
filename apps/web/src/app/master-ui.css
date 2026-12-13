@@ -522,3 +522,19 @@
 .admin-panel-v2 .admin-nama-v2{font-size:calc(14px * var(--skala-teks,1));font-weight:600;line-height:1.5;overflow-wrap:anywhere}
 .admin-panel-v2 .formulir{padding:12px;background:var(--permukaan);border:1px solid var(--garis);border-radius:8px}
 .admin-panel-v2 .tombol-kecil{min-height:36px;padding:7px 10px}
+
+/* Account compact settings screen */
+.kerangka[data-halaman="akun"] .konten .akun-editorial{font-size:calc(13px * var(--skala-teks,1));line-height:1.5}
+.kerangka[data-halaman="akun"] .konten .akun-editorial .master-modul-hero{padding:0 0 12px;margin:0;border:0;min-height:0}
+.kerangka[data-halaman="akun"] .konten .akun-editorial .judul-halaman{font-size:calc(20px * var(--skala-teks,1));font-weight:600}
+.kerangka[data-halaman="akun"] .konten .akun-editorial .subjudul{font-size:calc(12px * var(--skala-teks,1));margin:4px 0 0}
+.kerangka[data-halaman="akun"] .konten .akun-profil-v2{border:1px solid var(--garis);background:var(--permukaan);border-radius:8px;padding:12px;gap:12px;margin:0 0 16px}
+.kerangka[data-halaman="akun"] .konten .akun-profil-v2 p:first-child{font-size:calc(14px * var(--skala-teks,1))!important}
+.kerangka[data-halaman="akun"] .konten .akun-editorial .judul-bagian{font-size:calc(14px * var(--skala-teks,1));margin:14px 0 8px;font-weight:600}
+.akun-editorial .akun-detail-v3{background:var(--permukaan);border:1px solid var(--garis);border-radius:7px;padding:0 12px;margin:0 0 6px;min-width:0}
+.akun-editorial .akun-detail-v3 summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font-size:calc(13px * var(--skala-teks,1));font-weight:500;cursor:pointer;list-style:none}
+.akun-editorial .akun-detail-v3 summary::-webkit-details-marker{display:none}
+.akun-editorial .akun-detail-v3[open] summary svg{transform:rotate(90deg)}
+.akun-editorial .akun-detail-v3[open]{padding-bottom:12px}
+.akun-editorial .akun-detail-v3 p{font-size:calc(12px * var(--skala-teks,1));line-height:1.6}
+.akun-editorial .akun-detail-v3 .kartu{padding:10px 0;border:0;box-shadow:none;background:none}
