@@ -61,7 +61,7 @@ export default function PusatPerizinan() {
     };
   }, [status, periode, halaman, ulang]);
   return (
-    <div className="izin-halaman">
+    <div className="izin-halaman izin-editorial">
       <KopLayanan
         judul="Perizinan Santri"
         kategori="Layanan pondok"

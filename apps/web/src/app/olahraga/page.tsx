@@ -1,5 +1,4 @@
 "use client";
-import { Ikon as IkonMaster } from "@/components/Ikon";
 import { Putaran } from "@/components/Muat";
 
 /**
@@ -368,14 +367,14 @@ function IsiHalamanOlahraga() {
       <p className="subjudul">
         Sesi olahraga Ahad dan Kamis pagi: buat sesi dan isi kehadiran per
         santri.
-      </p></div><span className="master-modul-ikon"><IkonMaster nama="olahraga" ukuran={42} tebal={1.5} /></span></header>
+      </p></div></header>
 
       {galatMuat && (
         <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />
       )}
 
       {/* ------------ Buat sesi baru ------------ */}
-      <section className="kartu">
+      <section className="kartu olahraga-bagian">
         <h2>Buat sesi baru</h2>
         {pantauanAdmin ? (
           <p className="catatan-pantauan" role="note">
@@ -439,7 +438,7 @@ function IsiHalamanOlahraga() {
       </section>
 
       {/* ------------ Daftar sesi ------------ */}
-      <section className="kartu">
+      <section className="kartu olahraga-bagian">
         <h2>Sesi olahraga</h2>
         <FilterPeriode
           nilai={filterPeriode}
@@ -535,7 +534,7 @@ function IsiHalamanOlahraga() {
 
       {/* ------------ Kehadiran sesi terpilih ------------ */}
       {sesiTerpilih && (
-        <section className="kartu">
+        <section className="kartu olahraga-bagian">
           <h2>Kehadiran — {sesiTerpilih.kegiatan}</h2>
           <p>
             {formatTanggalPanjang(sesiTerpilih.tanggal)}. Terisi {jumlahTerisi}{" "}

@@ -144,7 +144,7 @@ export default function KalenderPondok() {
     }
   }
   return (
-    <div className="izin-halaman pondok-layanan">
+    <div className="izin-halaman pondok-layanan kalender-editorial">
       <KopLayanan
         judul="Kalender Pondok"
         kategori="Agenda & kegiatan"

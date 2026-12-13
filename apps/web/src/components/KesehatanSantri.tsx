@@ -188,7 +188,7 @@ export default function KesehatanSantri() {
     }
   }
   return (
-    <div className="izin-halaman pondok-layanan">
+    <div className="izin-halaman pondok-layanan kesehatan-editorial">
       <KopLayanan
         judul="Kesehatan Santri"
         kategori="Pemantauan & penanganan"

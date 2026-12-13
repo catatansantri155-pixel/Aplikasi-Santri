@@ -292,3 +292,25 @@
 .pusat-notifikasi .notifikasi-isi{min-width:0;overflow-wrap:anywhere;line-height:1.5}
 .pusat-notifikasi .notifikasi-isi strong{font-size:calc(14px * var(--skala-teks,1));font-weight:600}
 .pusat-notifikasi .notifikasi-meta{font-size:12px;color:var(--teks-redup)}
+
+/* Individual service layouts: calendar, permission inbox, health journal, sport. */
+.kerangka[data-halaman] .konten :is(.kalender-editorial,.izin-editorial,.kesehatan-editorial) .layanan-ilustrasi{display:none}
+.kerangka[data-halaman] .konten :is(.kalender-editorial,.izin-editorial,.kesehatan-editorial) .layanan-kop{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.kerangka[data-halaman] .konten :is(.kalender-editorial,.izin-editorial,.kesehatan-editorial) .layanan-identitas{flex:1 1 200px;min-width:0}
+.kerangka[data-halaman] .konten :is(.kalender-editorial,.izin-editorial,.kesehatan-editorial) .izin-panel{background:none;border:0;border-bottom:1px solid var(--garis);border-radius:0;box-shadow:none;padding:16px 0;min-width:0}
+.kerangka[data-halaman] .konten :is(.kalender-editorial,.izin-editorial,.kesehatan-editorial) :is(.izin-panel h2,.layanan-bilah h2){font-size:calc(16px * var(--skala-teks,1));font-weight:600;line-height:1.45}
+.kerangka[data-halaman] .konten :is(.kalender-editorial,.izin-editorial,.kesehatan-editorial) :is(input,select,textarea){box-sizing:border-box;max-width:100%;min-width:0;border-radius:8px}
+.kalender-editorial .kal-kisi{gap:4px}
+.kalender-editorial .kal-kisi button{border-radius:6px;box-shadow:none;min-height:40px;font-variant-numeric:tabular-nums}
+.kerangka[data-halaman] .konten :is(.kalender-editorial,.kesehatan-editorial) .pondok-daftar,.kerangka[data-halaman] .konten .izin-editorial .izin-daftar{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border-top:1px solid var(--garis)}
+.kerangka[data-halaman] .konten :is(.kalender-editorial,.kesehatan-editorial) .pondok-kartu,.kerangka[data-halaman] .konten .izin-editorial .izin-item{padding:16px 0;border:0;border-bottom:1px solid var(--garis);border-radius:0;background:none;box-shadow:none;overflow-wrap:anywhere}
+.kesehatan-editorial .izin-teks,.kalender-editorial .izin-teks{font-size:calc(14px * var(--skala-teks,1));line-height:1.7;white-space:pre-wrap}
+.kesehatan-editorial .pondok-kartu h3,.kalender-editorial .pondok-kartu h3{font-size:calc(14px * var(--skala-teks,1));font-weight:600;line-height:1.5}
+.izin-editorial .izin-statistik{gap:8px;font-variant-numeric:tabular-nums}
+.kerangka[data-halaman="olahraga"] .konten .olahraga-bagian{padding:16px 0;border:0;border-bottom:1px solid var(--garis);border-radius:0;background:none;box-shadow:none}
+.kerangka[data-halaman="olahraga"] .konten .olahraga-bagian h2{font-size:calc(16px * var(--skala-teks,1));font-weight:600;line-height:1.45}
+.kerangka[data-halaman="olahraga"] .konten .daftar-tumpuk{gap:0;border-top:1px solid var(--garis)}
+.kerangka[data-halaman="olahraga"] .konten .baris-daftar{border:0;border-bottom:1px solid var(--garis);border-radius:0;box-shadow:none;padding:12px 0}
+.kerangka[data-halaman="olahraga"] .konten .blok-tanggal{border-radius:6px;box-shadow:none}
+.kerangka[data-halaman="olahraga"] .konten .pil-status{min-height:44px;min-width:44px;border-radius:6px}
+@media(max-width:480px){.kerangka[data-halaman] .konten :is(.kalender-editorial,.izin-editorial,.kesehatan-editorial) .izin-filter{display:flex;flex-wrap:wrap;gap:8px}.kerangka[data-halaman] .konten :is(.kalender-editorial,.izin-editorial,.kesehatan-editorial) .izin-filter>*{max-width:100%;min-width:0}}
