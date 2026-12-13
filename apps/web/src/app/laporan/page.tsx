@@ -19,6 +19,7 @@
  * (src/lib/akses.ts). Semua angka berasal dari lapisan data yang
  * menghormati RLS — wali hanya melihat agregat anaknya sendiri.
  */
+import { Ikon as IkonMaster } from "@/components/Ikon";
 import Link from "next/link";
 import PenjagaModul from "@/components/PenjagaModul";
 import KontenGrafik from "@/components/KontenGrafik";
@@ -45,11 +46,11 @@ export default async function HalamanLaporan({
 
   return (
     <PenjagaModul modul="laporan">
-      <h1 className="judul-halaman">Laporan</h1>
+      <header className="master-modul-hero"><div><h1 className="judul-halaman">Laporan</h1>
       <p className="subjudul">
         Ringkasan visual dan rincian tabel kehadiran, hifzh, diniyyah,
         dan olahraga dari data yang bisa Anda akses.
-      </p>
+      </p></div><span className="master-modul-ikon"><IkonMaster nama="rekap" ukuran={42} tebal={1.5} /></span></header>
 
       <div role="tablist" aria-label="Tampilan laporan" className="tab-pil">
         {DAFTAR_TAB.map((t) => {

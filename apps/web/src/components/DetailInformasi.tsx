@@ -1,4 +1,5 @@
 "use client";
+import { Ikon as IkonMaster } from "@/components/Ikon";
 import { RangkaKartu, Putaran } from "@/components/Muat";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -98,7 +99,7 @@ export default function DetailInformasi({ id }: { id: string }) {
       >
         <Ikon nama="panah-kiri" ukuran={18} /> Kembali ke informasi pondok
       </Link>
-      <h1 className="judul-halaman">Informasi pondok</h1>
+      <header className="master-modul-hero"><div><h1 className="judul-halaman">Informasi pondok</h1></div><span className="master-modul-ikon"><IkonMaster nama="catatan" ukuran={42} tebal={1.5} /></span></header>
       {memuat ? (
         <RangkaKartu />
       ) : galat ? (

@@ -40,3 +40,14 @@
 .kerangka[data-halaman] .konten .pil-status{border-radius:9px;min-height:44px}
 .kerangka[data-halaman] .konten .bilah-aksi{gap:8px;flex-wrap:wrap}
 @media(max-width:480px){.master-modul-hero{padding:14px}.master-modul-ikon{width:50px;height:50px}.master-modul-ikon svg{width:34px;height:34px}.kerangka[data-halaman] .konten .bilah-aksi>.tombol{flex:1 1 100%}}
+
+/* Reports, announcements and notifications */
+.kerangka[data-halaman] .konten .informasi-pondok:not(.informasi-ringkas) .informasi-kartu{border-radius:15px;overflow:hidden;box-shadow:0 3px 12px #123c3b08}
+.kerangka[data-halaman] .konten .informasi-pondok:not(.informasi-ringkas) .informasi-sampul img,.detail-informasi img{max-width:100%;height:auto;object-fit:contain}
+.kerangka[data-halaman] .konten .informasi-pondok:not(.informasi-ringkas) .informasi-aksi>a{border-radius:10px;min-height:44px}
+.kerangka[data-halaman] .konten .notifikasi-kepala{flex-wrap:wrap;gap:8px}
+.notifikasi-kepala .master-modul-hero{width:100%;box-sizing:border-box;margin-bottom:0}
+.kerangka[data-halaman] .konten :is(.notifikasi-filter,.info-tab){gap:6px;flex-wrap:wrap}
+.kerangka[data-halaman] .konten :is(.notifikasi-filter,.info-tab) button{border-radius:10px;min-height:40px}
+.kerangka[data-halaman="laporan"] .konten [role="tabpanel"]{min-width:0;max-width:100%;overflow-x:auto}
+@media(max-width:767px){.kerangka[data-halaman] .konten .informasi-pondok:not(.informasi-ringkas) .informasi-kartu-bergambar{display:flex;flex-direction:column;align-items:stretch}.kerangka[data-halaman] .konten .informasi-pondok:not(.informasi-ringkas) .informasi-sampul{width:100%;max-width:none}.kerangka[data-halaman] .konten .informasi-pondok:not(.informasi-ringkas) .informasi-sampul img{display:block;width:100%;aspect-ratio:auto;max-height:none}}
