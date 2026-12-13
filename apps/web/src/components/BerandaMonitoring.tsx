@@ -5,7 +5,6 @@ import PanduanAplikasi from "@/components/PanduanAplikasi";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Logo from "@/components/Logo";
-import RincianAktivitas from "@/components/RincianAktivitas";
 import BannerMotivasi from "@/components/BannerMotivasi";
 import InformasiPondok from "@/components/InformasiPondok";
 import { Ikon } from "@/components/Ikon";
@@ -33,23 +32,14 @@ interface Props {
   children?: ReactNode;
 }
 
-const AKSI = {
-  admin: { href: "/laporan", label: "Lihat Laporan" },
-  pengajar_hifzh: { href: "/hifzh", label: "Catat Setoran" },
-  pengajar_diniyyah: { href: "/diniyyah", label: "Isi Nilai" },
-  musyrif: { href: "/catatan", label: "Tulis Catatan" },
-  wali: { href: "/laporan", label: "Perkembangan Anak" },
-};
 
 export default function BerandaMonitoring({
   profil,
   memuatProfil,
   memuatData,
   modeContoh,
-  statistik,
   santri,
   galat,
-  onMuatUlang,
   children,
 }: Props) {
   const [pencarian, setPencarian] = useState("");
@@ -62,7 +52,6 @@ export default function BerandaMonitoring({
     [pencarian, modul, santri],
   );
   const adaPencarian = pencarian.trim().length > 0;
-  const aksi = profil ? AKSI[profil.peran] : null;
   const wali = profil?.peran === "wali";
 
   return (
@@ -73,12 +62,6 @@ export default function BerandaMonitoring({
           <h1>Dashboard pondok</h1>
           <p>Kelola kegiatan dan pantau perkembangan santri.</p>
         </div>
-        {aksi && (
-          <Link href={aksi.href} className="tombol">
-            {aksi.label}
-            <Ikon nama="chevron-kanan" ukuran={16} />
-          </Link>
-        )}
       </div>
       <section
         className="beranda-hero"
@@ -196,13 +179,7 @@ export default function BerandaMonitoring({
               SANTRI
             </h1>
             <p>Hafalan, kehadiran, dan perkembangan dalam satu aplikasi.</p>
-            {aksi && (
-              <Link href={aksi.href} className="beranda-tombol-utama">
-                {aksi.label}
-              </Link>
-            )}
           </div>
-          {}
           <img
             className="beranda-ilustrasi"
             src="/images/santri-study-hero.webp"
@@ -289,16 +266,6 @@ export default function BerandaMonitoring({
         <BannerMotivasi admin={profil?.peran === "admin"} />
         {profil && <InformasiPondok ringkas peran={profil.peran} />}
         <div className="beranda-pelengkap">{children}</div>
-        {profil && (
-          <RincianAktivitas
-            statistik={statistik}
-            wali={wali}
-            memuat={memuatData}
-            galat={galat}
-            onMuatUlang={onMuatUlang}
-            sembunyikanSetoran={profil.peran === "pengajar_diniyyah"}
-          />
-        )}
       </div>
     </div>
   );
