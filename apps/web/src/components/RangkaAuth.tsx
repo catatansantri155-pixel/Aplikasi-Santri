@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import MerekAkses from "@/components/MerekAkses";
 import VisualAkses from "@/components/VisualAkses";
 
 const LANGKAH_BAWAAN = [
@@ -18,10 +17,6 @@ export default function RangkaAuth({
 }) {
   return (
     <div className="akses-shell" data-varian={varian}>
-      <header className="akses-header">
-        <MerekAkses />
-        <span className="akses-identitas">MARHALAH WUSTHA</span>
-      </header>
       <div className="akses-grid">
         <aside className="akses-panggung">
           <VisualAkses />

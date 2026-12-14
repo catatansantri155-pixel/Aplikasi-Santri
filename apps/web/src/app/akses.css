@@ -715,3 +715,14 @@
     padding: 20px 26px;
   }
 }
+
+/* Pre-login: remove branding row and reclaim its vertical space. */
+.akses-shell[data-varian] .akses-grid{margin-top:0}
+.akses-shell.akses-sambutan .akses-header-lewati{min-height:0;justify-content:flex-end}
+.akses-shell.akses-sambutan .perkenalan-grid{margin-top:8px}
+.pwa-gerbang.email-gerbang-tanpa-merek{align-content:start;align-items:start;padding-top:24px}
+@media(min-width:1024px){
+ .akses-shell[data-varian="masuk"]{grid-template-rows:minmax(0,1fr) auto;height:auto}
+ .akses-shell[data-varian] .akses-grid{align-items:start;min-height:0}
+ .akses-shell.akses-sambutan .perkenalan-grid{align-items:start;min-height:0}
+}

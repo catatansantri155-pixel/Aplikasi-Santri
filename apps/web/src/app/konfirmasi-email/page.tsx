@@ -2,7 +2,6 @@
 import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import Logo from "@/components/Logo";
 import { Ikon } from "@/components/Ikon";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 function Isi() {
@@ -32,10 +31,8 @@ function Isi() {
     }
   }
   return (
-    <main className="pwa-gerbang">
+    <main className="pwa-gerbang email-gerbang-tanpa-merek">
       <section className="pwa-kartu email-konfirmasi">
-        <Logo ukuran={48} />
-        <span className="pwa-label">MONITORING SANTRI</span>
         <h1>
           {type === "recovery"
             ? "Pulihkan akses akun"

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { KUNCI_SAMBUTAN_SELESAI } from "@/lib/sesi";
-import MerekAkses from "@/components/MerekAkses";
 import VisualAkses from "@/components/VisualAkses";
 
 const SLIDE = [
@@ -49,8 +48,7 @@ export default function HalamanSambutan() {
   }
   return (
     <div className="akses-shell akses-sambutan">
-      <header className="akses-header">
-        <MerekAkses />
+      <header className="akses-header akses-header-lewati">
         <button className="akses-lewati" type="button" onClick={selesai}>
           Lewati
         </button>
