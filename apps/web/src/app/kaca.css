@@ -128,6 +128,9 @@ html[data-tema="gelap"] body {
    apung agar terbaca sebagai lapisan terpisah. */
 .bilah-aksi,
 .bilah-simpan {
+  background: var(--permukaan);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   box-shadow:
     inset 0 1px 0 var(--kaca-sorot),
     var(--bayang-apung);

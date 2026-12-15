@@ -1211,7 +1211,7 @@ h1.judul-halaman,
     padding: 30px 28px 48px;
   }
   .konten:has(.bilah-simpan) {
-    padding-bottom: 124px;
+    padding-bottom: 160px;
   }
   h1.judul-halaman,
   .sapaan-judul {
@@ -1231,6 +1231,8 @@ h1.judul-halaman,
   .kolom-samping-form {
     position: sticky;
     top: 82px;
+    max-height: calc(100dvh - 82px);
+    overflow-y: auto;
     padding: 20px;
     border-left: 1px solid var(--garis);
   }
