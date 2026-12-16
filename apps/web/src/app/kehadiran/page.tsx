@@ -1,4 +1,6 @@
 "use client";
+import styles from "../akademik-ui.module.css";
+import { Ikon } from "@/components/Ikon";
 import { Putaran, RangkaKartu } from "@/components/Muat";
 
 /**
@@ -377,9 +379,9 @@ function IsiHalamanKehadiran() {
   }
 
   return (
-    <>
+    <div className={styles.root}>
       {sumberContoh && (
-        <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />
+        <PenandaTahap teks="DATA CONTOH · FIKSI" />
       )}
       <header className="master-modul-hero"><div><h1 className="judul-halaman">Kehadiran</h1>
       <p className="subjudul">
@@ -404,7 +406,10 @@ function IsiHalamanKehadiran() {
           sesi miliknya — tidak ada jalan berpindah ke sesi peran
           lain. Tanggal tampil juga dalam bentuk terbaca di samping
           pemilih tanggal agar konteks cepat terbaca. */}
-      <div className="filter-baris hadir-filter">
+      <section className={styles.card} aria-label="Filter kehadiran">
+        <div className={styles.filterHead}><Ikon nama="kalender" ukuran={18} /><h2>Jadwal kehadiran</h2></div>
+        <div className={styles.attendanceFilters}>
+        <label className={styles.field}>Tanggal
         <input
           type="date"
           className="masukan"
@@ -415,9 +420,10 @@ function IsiHalamanKehadiran() {
             mintaGantiKonteks(() => setTanggal(nilai));
           }}
         />
-        
+        </label>
+        <div className={styles.field}><span>Sesi</span>
         {sesiBoleh.length > 1 ? (
-          <div className="segmen" role="group" aria-label="Jenis sesi">
+          <div className={styles.choiceGrid} role="group" aria-label="Jenis sesi">
             {sesiBoleh.map((jenis) => (
               <button
                 key={jenis}
@@ -434,6 +440,8 @@ function IsiHalamanKehadiran() {
             Sesi {LABEL_SESI[sesiEfektif]}
           </span>
         )}
+        </div>
+        <label className={styles.field}>Slot jadwal
         <select
           className="masukan"
           aria-label="Slot jadwal"
@@ -453,7 +461,9 @@ function IsiHalamanKehadiran() {
             </option>
           ))}
         </select>
-        <div className="segmen segmen--kecil" role="group" aria-label="Kelas">
+        </label>
+        <div className={styles.field}><span>Kelas</span>
+        <div className={styles.choiceGrid} role="group" aria-label="Kelas">
           {[1, 2, 3].map((t) => (
             <button
               key={t}
@@ -461,34 +471,37 @@ function IsiHalamanKehadiran() {
               aria-pressed={tingkat === t}
               onClick={() => setTingkat(t)}
             >
-              {t}
+              Kelas {t}
             </button>
           ))}
         </div>
-      </div>
+        </div>
+        </div>
       {daftarJadwal.length === 0 && (
         <p className="catatan-kaki" style={{ marginTop: -6 }}>
           Belum ada jadwal tersedia untuk sesi ini — pencatatan tetap dapat
           dilanjutkan.
         </p>
       )}
+      </section>
 
       {/* Baris ringkasan prototipe: hitungan per status + tindakan
           massal sebagai tombol hantu. "Timpa semua jadi Hadir"
           TETAP terlihat dengan konfirmasi yang menyebut jumlah
           tertimpa (pengecualian user). */}
-      {!pantauanAdmin && (
-        <div className="baris-ringkasan hadir-ringkasan">
+      <section className={styles.card} aria-label="Ringkasan status">
+        <div className={styles.statusGrid}>
           {STATUS_KEHADIRAN.map((st) => (
-            <span key={st} className={`lencana lencana--${st}`}>
-              {SINGKATAN_STATUS[st]}{" "}
-              {santriKelas.filter((s) => pilihan[s.id] === st).length}
-            </span>
+            <div key={st} className={`${styles.statusTile} lencana--${st}`}>
+              <strong>{santriKelas.filter((s) => pilihan[s.id] === st).length}</strong>
+              <span>{LABEL_STATUS[st]}</span>
+            </div>
           ))}
-          <span className="spaser" />
+        </div>
+        {!pantauanAdmin && <div className={styles.actions}>
           <button
             type="button"
-            className="tombol tombol-hantu"
+            className="tombol tombol-sekunder"
             onClick={() => {
               setPilihan((lama) => isiKosongSebagaiHadir(lama, idBisaDiubah));
               setKotor(true);
@@ -498,7 +511,7 @@ function IsiHalamanKehadiran() {
           </button>
           <button
             type="button"
-            className="tombol tombol-hantu"
+            className={`tombol tombol-sekunder ${styles.danger}`}
             onClick={() => {
               const tertimpa = hitungTertimpa(pilihan, idBisaDiubah);
               if (
@@ -515,11 +528,11 @@ function IsiHalamanKehadiran() {
           >
             Timpa semua jadi Hadir
           </button>
-        </div>
-      )}
+        </div>}
+      </section>
 
       {/* ------------ Formulir cepat satu kelas ------------ */}
-      <section className="kartu hadir-daftar">
+      <section className={`kartu hadir-daftar ${styles.card}`}>
         <h2>
           Kelas {tingkat} — Sesi {LABEL_SESI[sesiEfektif]}
         </h2>
@@ -528,9 +541,10 @@ function IsiHalamanKehadiran() {
           {jadwalTerpilih
             ? ` · Slot ${jadwalTerpilih.jamLabel}${jadwalTerpilih.mapel ? ` · ${jadwalTerpilih.mapel}` : ""}`
             : ""}{" "}
-          · Terisi {jumlahTerisi} dari {santriKelas.length} santri. Status
-          yang sudah tersimpan untuk sesi ini terisi otomatis.
+
         </p>
+        <div className={styles.progressHead}><strong>{jumlahTerisi} dari {santriKelas.length} santri terisi</strong><span>{jumlahBelumDiisi} belum diisi</span></div>
+        <progress className={styles.progress} aria-label="Progres pencatatan kelas" value={jumlahTerisi} max={santriKelas.length || 1} />
         {pantauanAdmin && (
           <p className="catatan-pantauan" role="note">
             {pesanModePantauan("pengajar hifzh dan pengajar diniyyah")}
@@ -556,10 +570,10 @@ function IsiHalamanKehadiran() {
                 <div className="hadir-identitas">
                   <AvatarInisial nama={s.nama} ukuran="kecil" />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, fontSize: 14 }}>
+                    <div className={styles.name}>
                       {s.nama}
                     </div>
-                    <div style={{ color: "var(--teks-redup)", fontSize: 12 }}>
+                    <div className={styles.meta}>
                       {s.nis ? `NIS ${s.nis} · ` : ""}Ayah/Wali: {s.namaAyahWali}
                     </div>
                   </div>
@@ -603,6 +617,7 @@ function IsiHalamanKehadiran() {
                           type="button"
                           className={`pil-status pil-status--${st}`}
                           aria-pressed={terpilih}
+                          aria-label={LABEL_STATUS[st]}
                           title={LABEL_STATUS[st]}
                           onClick={() => {
                             setPilihan((lama) => ({ ...lama, [s.id]: st }));
@@ -656,9 +671,9 @@ function IsiHalamanKehadiran() {
 
       {/* ------------ Revisi — KHUSUS ADMIN ------------ */}
       {adalahAdmin ? (
-        <section className="kartu hadir-revisi">
+        <section className={`kartu hadir-revisi ${styles.card}`}>
           <h2>Revisi kehadiran</h2>
-          <p className="catatan-kaki">Khusus Admin Utama</p>
+          <span className={styles.revisionBadge}><Ikon nama="perisai" ukuran={15} /> Khusus Admin Utama</span>
           <p>
             Status yang sudah tersimpan hanya bisa diubah lewat revisi ini.
             Setiap revisi wajib beralasan dan tercatat di log revisi.
@@ -710,6 +725,7 @@ function IsiHalamanKehadiran() {
                 placeholder="Tuliskan alasan perubahan status…"
               />
             </label>
+            {barisTersimpan.length === 0 && <p className={styles.meta}>Simpan kehadiran terlebih dahulu untuk mengajukan revisi.</p>}
             <button
               type="button"
               className="tombol"
@@ -729,6 +745,6 @@ function IsiHalamanKehadiran() {
       ) : null}
         </>
       )}
-    </>
+    </div>
   );
 }

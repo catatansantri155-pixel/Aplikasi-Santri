@@ -13,7 +13,7 @@ import type { HasilUjian, NilaiSetoran } from "@/lib/hifzh";
 export const gayaLabel: CSSProperties = {
   display: "grid",
   gap: 6,
-  fontSize: "calc(12px * var(--skala-teks, 1))",
+  fontSize: "var(--ui-size-control)",
   fontWeight: 500,
   lineHeight: 1.5,
   minWidth: 0,
@@ -22,13 +22,13 @@ export const gayaLabel: CSSProperties = {
 export const gayaMasukan: CSSProperties = {
   minHeight: 44,
   padding: "9px 11px",
-  fontSize: "calc(13px * var(--skala-teks, 1))",
+  fontSize: "var(--ui-size-input)",
   fontWeight: 400,
   lineHeight: 1.5,
   fontFamily: "inherit",
   minWidth: 0,
   border: "1px solid var(--masukan)",
-  borderRadius: 7,
+  borderRadius: "var(--ui-radius-control)",
   background: "var(--permukaan)",
   color: "var(--teks)",
   width: "100%",
@@ -79,7 +79,7 @@ export function gayaLencanaNilai(nilai: NilaiSetoran): CSSProperties {
     borderRadius: 5,
     fontWeight: 600,
     fontSize: "calc(12px * var(--skala-teks, 1))",
-    background: nilai === "L" ? "#daf7e3" : "#ffe7e4",
+    background: nilai === "L" ? "color-mix(in srgb, var(--status-hadir) 14%, var(--permukaan))" : "color-mix(in srgb, var(--status-alpa) 14%, var(--permukaan))",
     color: nilai === "L" ? "var(--status-hadir)" : "var(--status-alpa)",
   };
 }
@@ -90,11 +90,11 @@ export function gayaLencanaNilai(nilai: NilaiSetoran): CSSProperties {
 export function gayaLencanaHasil(hasil: HasilUjian): CSSProperties {
   const peta: Record<HasilUjian, { latar: string; teks: string }> = {
     M: { latar: "var(--emas-muda)", teks: "var(--emas-gelap)" },
-    BS: { latar: "#daf7e3", teks: "var(--status-hadir)" },
-    B: { latar: "#edf5df", teks: "#4a6b12" },
-    C: { latar: "#ffecc9", teks: "var(--status-sakit)" },
-    K: { latar: "#fdebd8", teks: "#8a4a0b" },
-    G: { latar: "#ffe7e4", teks: "var(--status-alpa)" },
+    BS: { latar: "color-mix(in srgb, var(--status-hadir) 14%, var(--permukaan))", teks: "var(--status-hadir)" },
+    B: { latar: "color-mix(in srgb, var(--ui-accent) 14%, var(--permukaan))", teks: "var(--ui-accent)" },
+    C: { latar: "color-mix(in srgb, var(--status-sakit) 14%, var(--permukaan))", teks: "var(--status-sakit)" },
+    K: { latar: "color-mix(in srgb, var(--status-sakit) 14%, var(--permukaan))", teks: "var(--status-sakit)" },
+    G: { latar: "color-mix(in srgb, var(--status-alpa) 14%, var(--permukaan))", teks: "var(--status-alpa)" },
   };
   const warna = peta[hasil];
   return {
