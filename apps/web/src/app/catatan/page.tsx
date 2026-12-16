@@ -1,4 +1,5 @@
 "use client";
+import ui from "../kesantrian-ui.module.css";
 import { Putaran } from "@/components/Muat";
 
 /**
@@ -332,23 +333,27 @@ function IsiHalamanCatatan() {
     filterPeriode.mode !== "semua";
 
   return (
-    <>
+    <div className={ui.root}>
       {sumberContoh && (
         <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />
       )}
       <header className="master-modul-hero"><div><h1 className="judul-halaman">Catatan Musyrif</h1>
       <p className="subjudul">
-        Catatan keseharian santri: akhlaq, adab, ibadah shalat, dan lainnya.
+        Catat dan pantau akhlaq, adab, ibadah shalat, serta keseharian santri.
       </p></div></header>
 
       {galatMuat && (
         <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />
       )}
 
+      <nav className={ui.quick} aria-label="Bagian catatan">
+        {!pantauanAdmin && profil && <a href="#tulis-catatan">Tulis catatan</a>}
+        <a href="#riwayat-catatan">Riwayat catatan</a>
+      </nav>
       {/* ------------ Tulis catatan ------------ */}
-      <section className="kartu catatan-tulis">
+      <section className="kartu catatan-tulis" id="tulis-catatan">
         <h2>Tulis catatan</h2>
-        {pantauanAdmin ? (
+        {profil === null ? <p role="status">Memuat profil pelapor…</p> : pantauanAdmin ? (
           <p className="catatan-pantauan" role="note">
             {pesanModePantauan(
               "pengajar hifzh, pengajar diniyyah, dan musyrif",
@@ -382,14 +387,7 @@ function IsiHalamanCatatan() {
               </select>
             </label>
             <div>
-              <span
-                style={{
-                  display: "block",
-                  fontSize: "calc(12px * var(--skala-teks, 1))",
-                  fontWeight: 500,
-                  marginBottom: 6,
-                }}
-              >
+              <span className={ui.fieldLabel}>
                 Kategori
               </span>
               <div
@@ -429,7 +427,8 @@ function IsiHalamanCatatan() {
                 style={GAYA_AREA_TEKS}
               />
             </label>
-            <p className="catatan-kaki" style={{ margin: 0 }}>
+            <div className={ui.context}>
+            <p className="catatan-kaki">
               {santriTerpilih ? (
                 <>
                   Santri terpilih:{" "}
@@ -454,6 +453,7 @@ function IsiHalamanCatatan() {
               tercatat otomatis dari akun yang masuk dan tidak dapat diganti di
               formulir ini.
             </p>
+            </div>
             <button
               type="button"
               className="tombol"
@@ -477,7 +477,7 @@ function IsiHalamanCatatan() {
       </section>
 
       {/* ------------ Riwayat catatan ------------ */}
-      <section className="kartu catatan-riwayat">
+      <section className="kartu catatan-riwayat" id="riwayat-catatan">
         <h2>Riwayat catatan</h2>
         {pesanAksi && (
           <p className="catatan-kaki" role="status">
@@ -522,60 +522,30 @@ function IsiHalamanCatatan() {
           </label>
           <FilterPeriode nilai={filterPeriode} onUbah={setFilterPeriode} />
         </div>
-        {daftarCatatan.length > 0 && (
-          <p className="catatan-kaki" style={{ marginTop: 0 }}>
-            Menampilkan {catatanTampil.length} dari {daftarCatatan.length}{" "}
-            catatan terbaru pada periode terpilih (maksimal 100).
-            {filterAktif && (
-              <>
-                {" "}
-                <button
-                  type="button"
-                  className="tombol tombol-kecil tombol-sekunder"
-                  onClick={() => {
-                    setFilterSantriId("");
-                    setFilterKategori("");
-                    setFilterPeriode(SEMUA_PERIODE);
-                  }}
-                >
-                  Kosongkan filter
-                </button>
-              </>
-            )}
-          </p>
-        )}
+        <div className={ui.filterSummary}>
+          <span className={ui.meta} aria-live="polite">{catatanTampil.length} dari {daftarCatatan.length} catatan · Maks. 100 terbaru</span>
+          {filterAktif && <button type="button" className="tombol tombol-sekunder" onClick={() => {
+            setFilterSantriId(""); setFilterKategori(""); setFilterPeriode(SEMUA_PERIODE);
+          }}>Reset filter</button>}
+        </div>
         {daftarCatatan.length === 0 ? (
-          <p>Belum ada catatan tercatat.</p>
+          <div className={ui.empty}><h3>Belum ada catatan</h3><p>Catatan yang disimpan akan tampil di sini.</p></div>
         ) : catatanTampil.length === 0 ? (
-          <p>Tidak ada catatan yang cocok dengan filter di atas.</p>
+          <div className={ui.empty}><h3>Catatan tidak ditemukan</h3><p>Ubah pilihan santri, kategori, atau periode.</p></div>
         ) : (
           <div className="catatan-jurnal">
             {catatanTampil.map((c) => {
               const ikonKat = IKON_KATEGORI[c.kategori];
               return (
                 <article key={c.id} className="catatan-entri">
-                  <LingkaranIkon nama={ikonKat.ikon} warna={ikonKat.warna} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "flex-start",
-                        gap: 10,
-                        flexWrap: "wrap",
-                      }}
-                    >
+                  <div>
+                    <div className={ui.entryHead}>
+                      <LingkaranIkon nama={ikonKat.ikon} warna={ikonKat.warna} />
                       <div>
                         <strong className="catatan-nama">{c.santriNama}</strong>
-                        <div
-                          className="catatan-tanggal"
-                        >
-                          {c.tanggal}
-                        </div>
+                        <span className="catatan-tanggal">{c.tanggal}</span>
+                        <span className="lencana lencana--netral">{LABEL_KATEGORI[c.kategori]}</span>
                       </div>
-                      <span className="lencana lencana--netral">
-                        {LABEL_KATEGORI[c.kategori]}
-                      </span>
                     </div>
                     <p className="catatan-isi">{c.isi}</p>
                     <p
@@ -594,7 +564,7 @@ function IsiHalamanCatatan() {
                         </button>
                         <button
                           type="button"
-                          className="tombol tombol-kecil tombol-sekunder"
+                          className={`tombol tombol-sekunder ${ui.danger}`}
                           onClick={() => void tanganiHapusCatatan(c)}
                           disabled={sibukAksi}
                         >
@@ -603,7 +573,8 @@ function IsiHalamanCatatan() {
                       </div>
                     )}
                     {bolehKelolaCatatan(c) && editId === c.id && (
-                      <div style={{ marginTop: 10 }}>
+                      <div className={ui.editBox}>
+                        <h3>Ubah catatan</h3>
                         <div
                           className="grup-chip"
                           role="group"
@@ -658,6 +629,6 @@ function IsiHalamanCatatan() {
           </div>
         )}
       </section>
-    </>
+    </div>
   );
 }

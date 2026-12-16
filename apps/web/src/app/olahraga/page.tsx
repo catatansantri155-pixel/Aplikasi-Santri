@@ -1,4 +1,5 @@
 "use client";
+import ui from "../kesantrian-ui.module.css";
 import { Putaran } from "@/components/Muat";
 
 /**
@@ -30,7 +31,7 @@ import { Putaran } from "@/components/Muat";
  * kehadiran adalah tugas pengajar & musyrif (bolehInput di
  * src/lib/akses.ts).
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import FilterPeriode from "@/components/FilterPeriode";
 import {
   cocokPeriode,
@@ -98,6 +99,9 @@ function IsiHalamanOlahraga() {
   // Sesi terpilih & isi kehadirannya
   const [sesiId, setSesiId] = useState<string | null>(null);
   const [pilihan, setPilihan] = useState<Record<string, StatusKehadiran>>({});
+  const [memuatKehadiran, setMemuatKehadiran] = useState(false);
+  const [galatKehadiran, setGalatKehadiran] = useState("");
+  const generasiKehadiran = useRef(0);
   const [filterKelas, setFilterKelas] = useState<string>("semua");
   // Daftar sesi tampil bertahap: 10 pertama, +10 per ketuk (audit Fase 3).
   const [batasSesi, setBatasSesi] = useState(10);
@@ -165,18 +169,34 @@ function IsiHalamanOlahraga() {
 
   /* Kehadiran tersimpan untuk sesi terpilih → isi awal formulir. */
   const muatKehadiran = useCallback(async (id: string) => {
-    const hasil = await ambilKehadiranSesi(id);
-    const awal: Record<string, StatusKehadiran> = {};
-    for (const b of hasil.data) awal[b.santriId] = b.status;
-    setPilihan(awal);
+    const generasi = ++generasiKehadiran.current;
+    setMemuatKehadiran(true);
+    setGalatKehadiran("");
+    try {
+      const hasil = await ambilKehadiranSesi(id);
+      if (generasi !== generasiKehadiran.current) return;
+      const awal: Record<string, StatusKehadiran> = {};
+      for (const b of hasil.data) awal[b.santriId] = b.status;
+      setPilihan(awal);
+    } catch (e) {
+      if (generasi === generasiKehadiran.current) {
+        setPilihan({});
+        setGalatKehadiran(e instanceof Error ? e.message : "Kehadiran belum dapat dimuat.");
+      }
+    } finally {
+      if (generasi === generasiKehadiran.current) setMemuatKehadiran(false);
+    }
   }, []);
 
   useEffect(() => {
+    setPilihan({});
     if (!sesiId) {
-      setPilihan({});
+      setMemuatKehadiran(false);
+      setGalatKehadiran("");
       return;
     }
-    muatKehadiran(sesiId).catch(() => setPilihan({}));
+    void muatKehadiran(sesiId);
+    return () => { generasiKehadiran.current++; };
   }, [sesiId, muatKehadiran]);
 
   const sesiTerpilih = useMemo(
@@ -324,6 +344,7 @@ function IsiHalamanOlahraga() {
 
   async function tanganiSimpan() {
     setPesanSimpan(null);
+    if (memuatKehadiran || galatKehadiran) return;
     if (!sesiTerpilih) {
       setPesanSimpan("Pilih dulu sesi olahraganya.");
       return;
@@ -359,7 +380,7 @@ function IsiHalamanOlahraga() {
   }
 
   return (
-    <>
+    <div className={ui.root}>
       {sumberContoh && (
         <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />
       )}
@@ -373,10 +394,15 @@ function IsiHalamanOlahraga() {
         <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />
       )}
 
+      <nav className={ui.quick} aria-label="Bagian olahraga">
+        {!pantauanAdmin && profil && <a href="#buat-sesi">Buat sesi</a>}
+        <a href="#daftar-sesi">Daftar sesi</a>
+        {sesiTerpilih && <a href="#kehadiran-sesi">Kehadiran sesi</a>}
+      </nav>
       {/* ------------ Buat sesi baru ------------ */}
-      <section className="kartu olahraga-bagian">
+      <section className="kartu olahraga-bagian" id="buat-sesi">
         <h2>Buat sesi baru</h2>
-        {pantauanAdmin ? (
+        {profil === null ? <p role="status">Memuat profil…</p> : pantauanAdmin ? (
           <p className="catatan-pantauan" role="note">
             {pesanModePantauan(
               "pengajar hifzh, pengajar diniyyah, dan musyrif",
@@ -438,7 +464,7 @@ function IsiHalamanOlahraga() {
       </section>
 
       {/* ------------ Daftar sesi ------------ */}
-      <section className="kartu olahraga-bagian">
+      <section className="kartu olahraga-bagian" id="daftar-sesi">
         <h2>Sesi olahraga</h2>
         <FilterPeriode
           nilai={filterPeriode}
@@ -448,7 +474,7 @@ function IsiHalamanOlahraga() {
           }}
         />
         {daftarSesi.length > 0 && sesiTerurut.length === 0 && (
-          <p>Tidak ada sesi pada periode ini.</p>
+          <div className={ui.empty}><h3>Sesi tidak ditemukan</h3><button className="tombol tombol-sekunder" onClick={() => { setFilterPeriode(SEMUA_PERIODE); setBatasSesi(10); }}>Reset periode</button></div>
         )}
         {galatMuat ? (
           <p>Data sesi belum bisa ditampilkan.</p>
@@ -467,6 +493,7 @@ function IsiHalamanOlahraga() {
                   type="button"
                   className="baris-daftar"
                   aria-pressed={terpilih}
+                  disabled={sedangMenyimpan || sibukSesi}
                   onClick={() => {
                     setSesiId(s.id);
                     setEditSesiTerbuka(false);
@@ -477,10 +504,7 @@ function IsiHalamanOlahraga() {
                     textAlign: "left",
                     font: "inherit",
                     cursor: "pointer",
-                    background: terpilih ? "var(--hijau-muda)" : undefined,
-                    boxShadow: terpilih
-                      ? "0 0 0 1px var(--hijau-kop)"
-                      : undefined,
+
                   }}
                 >
                   {/* Blok tanggal prototipe menggantikan ubin ikon:
@@ -507,7 +531,7 @@ function IsiHalamanOlahraga() {
                     className="lencana lencana--hadir"
                     title="Jumlah santri hadir dari yang sudah terisi"
                   >
-                    {s.jumlahHadir} Hadir
+                    {terpilih ? "Terpilih · " : ""}{s.jumlahHadir} Hadir
                     {s.jumlahTerisi > 0 ? ` / ${s.jumlahTerisi}` : ""}
                   </span>
                 </button>
@@ -534,20 +558,23 @@ function IsiHalamanOlahraga() {
 
       {/* ------------ Kehadiran sesi terpilih ------------ */}
       {sesiTerpilih && (
-        <section className="kartu olahraga-bagian">
+        <section className="kartu olahraga-bagian" id="kehadiran-sesi">
           <h2>Kehadiran — {sesiTerpilih.kegiatan}</h2>
-          <p>
-            {formatTanggalPanjang(sesiTerpilih.tanggal)}. Terisi {jumlahTerisi}{" "}
-            dari {semuaSantri.length} santri. Status yang sudah tersimpan untuk
-            sesi ini terisi otomatis.
-          </p>
+          <p className={ui.meta}>{formatTanggalPanjang(sesiTerpilih.tanggal)}</p>
+          {memuatKehadiran && <p role="status"><Putaran ukuran={14}/> Memuat kehadiran sesi…</p>}
+          {galatKehadiran && <div className={ui.context}><p className="pesan-galat" role="alert">{galatKehadiran}</p><button className="tombol tombol-sekunder" onClick={() => void muatKehadiran(sesiTerpilih.id)}>Coba lagi</button></div>}
+          <div className={ui.sportStats} aria-label="Ringkasan status seluruh sesi">
+            {STATUS_KEHADIRAN.map(st => <div key={st}><strong>{Object.values(pilihan).filter(v => v === st).length}</strong><span>{LABEL_STATUS[st]}</span></div>)}
+          </div>
+          <div className={ui.filterSummary}><span className={ui.meta}>Terisi {jumlahTerisi} dari {semuaSantri.length} santri</span></div>
+          <progress className={ui.progress} max={Math.max(1,semuaSantri.length)} value={jumlahTerisi} aria-label="Progres pengisian kehadiran"/>
           {pesanSesi && (
             <p className="catatan-kaki" role="status">
               {pesanSesi}
             </p>
           )}
           {bolehKelolaSesi(sesiTerpilih) && !editSesiTerbuka && (
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <div className={ui.actions}>
               <button
                 type="button"
                 className="tombol tombol-kecil tombol-sekunder"
@@ -557,7 +584,7 @@ function IsiHalamanOlahraga() {
               </button>
               <button
                 type="button"
-                className="tombol tombol-kecil tombol-sekunder"
+                className={`tombol tombol-sekunder ${ui.danger}`}
                 onClick={() => void tanganiHapusSesi()}
                 disabled={sibukSesi}
               >
@@ -598,7 +625,7 @@ function IsiHalamanOlahraga() {
                   onChange={(e) => setECatatan(e.target.value)}
                 />
               </label>
-              <div style={{ display: "flex", gap: 6 }}>
+              <div className={ui.actions}>
                 <button
                   type="button"
                   className="tombol tombol-kecil"
@@ -634,27 +661,15 @@ function IsiHalamanOlahraga() {
               </select>
             </label>
           </div>
-          <div style={{ display: "grid", gap: 12, marginTop: 12 }}>
+          <div className={ui.students}>
             {santriTampil.map((s) => (
               <div
                 key={s.id}
-                style={{
-                  display: "grid",
-                  gap: 8,
-                  paddingBottom: 12,
-                  borderBottom: "1px solid var(--garis)",
-                }}
+                className={ui.student}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div className={ui.studentHead}>
                   <AvatarInisial nama={s.nama} ukuran="kecil" />
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: "calc(14px * var(--skala-teks, 1))" }}>
-                      {s.nama}
-                    </div>
-                    <div style={{ color: "var(--teks-redup)", fontSize: 12 }}>
-                      {s.kelasNama} · Ayah/Wali: {s.namaAyahWali}
-                    </div>
-                  </div>
+                  <div><strong>{s.nama}</strong><p className={ui.meta}>{s.kelasNama}{s.nis ? ` · NIS ${s.nis}` : ""}</p></div>
                 </div>
                 {pantauanAdmin ? (
                   <div
@@ -696,11 +711,13 @@ function IsiHalamanOlahraga() {
                           className={`pil-status pil-status--${st}`}
                           aria-pressed={aktif}
                           title={LABEL_STATUS[st]}
+                          aria-label={LABEL_STATUS[st]}
+                          disabled={memuatKehadiran || !!galatKehadiran || sedangMenyimpan}
                           onClick={() =>
                             setPilihan((lama) => ({ ...lama, [s.id]: st }))
                           }
                         >
-                          {SINGKATAN_STATUS[st]}
+                          <strong>{SINGKATAN_STATUS[st]}</strong><span className="pil-status-label">{LABEL_STATUS[st]}</span>
                         </button>
                       );
                     })}
@@ -719,6 +736,7 @@ function IsiHalamanOlahraga() {
                 <button
                   type="button"
                   className="tombol tombol-hantu"
+                  disabled={memuatKehadiran || !!galatKehadiran || sedangMenyimpan}
                   onClick={() =>
                     setPilihan((lama) =>
                       isiKosongSebagaiHadir(
@@ -732,7 +750,8 @@ function IsiHalamanOlahraga() {
                 </button>
                 <button
                   type="button"
-                  className="tombol tombol-hantu"
+                  className={`tombol tombol-sekunder ${ui.danger}`}
+                  disabled={memuatKehadiran || !!galatKehadiran || sedangMenyimpan}
                   onClick={() => {
                     const ids = santriTampil.map((s) => s.id);
                     const tertimpa = hitungTertimpa(pilihan, ids);
@@ -749,12 +768,13 @@ function IsiHalamanOlahraga() {
                 >
                   Timpa semua jadi Hadir
                 </button>
+              </div>
+              <div className={ui.save}>
                 <button
                   type="button"
                   className="tombol"
-                  style={{ marginLeft: "auto" }}
                   onClick={tanganiSimpan}
-                  disabled={sedangMenyimpan}
+                  disabled={sedangMenyimpan || jumlahTerisi === 0 || memuatKehadiran || !!galatKehadiran}
                 >
                   {sedangMenyimpan && <Putaran />} {sedangMenyimpan
                     ? "Menyimpan…"
@@ -775,6 +795,6 @@ function IsiHalamanOlahraga() {
           )}
         </section>
       )}
-    </>
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import ui from "@/app/kesantrian-ui.module.css";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import KopLayanan from "@/components/KopLayanan";
@@ -38,11 +39,12 @@ function Riwayat({ id }: { id: string }) {
     }
   }
   return (
-    <div>
-      <button onClick={() => (d ? setD(null) : void buka())}>
+    <div className={ui.healthHistory}>
+      <button className="tombol tombol-sekunder" aria-expanded={!!d} onClick={() => (d ? setD(null) : void buka())}>
         {d ? "Tutup riwayat" : "Lihat riwayat perubahan"}
       </button>
       {galat && <p role="alert">{galat}</p>}
+      {d && d.length === 0 && <p className={ui.meta}>Belum ada riwayat perubahan.</p>}
       {d && (
         <ol className="izin-lini">
           {d.map((x) => (
@@ -78,6 +80,8 @@ export default function KesehatanSantri() {
     [sibuk, setSibuk] = useState(false);
   const key = useRef(""),
     lock = useRef(false);
+  const editorRef = useRef<HTMLElement>(null);
+  useEffect(() => {if (editor !== undefined) editorRef.current?.scrollIntoView({block:"start"});}, [editor]);
   const petugas = profil?.peran === "admin" || profil?.peran === "musyrif",
     admin = profil?.peran === "admin";
   useEffect(() => {
@@ -188,7 +192,7 @@ export default function KesehatanSantri() {
     }
   }
   return (
-    <div className="izin-halaman pondok-layanan kesehatan-editorial">
+    <div className={`izin-halaman pondok-layanan kesehatan-editorial ${ui.root}`}>
       <KopLayanan
         judul="Kesehatan Santri"
         kategori="Pemantauan & penanganan"
@@ -198,6 +202,8 @@ export default function KesehatanSantri() {
           petugas ? (
             <button
               className="tombol tombol-utama"
+              aria-expanded={editor !== undefined}
+              disabled={sibuk}
               onClick={() =>
                 editor !== undefined ? setEditor(undefined) : buka(null)
               }
@@ -208,10 +214,11 @@ export default function KesehatanSantri() {
         }
       />
       {editor !== undefined && petugas && (
-        <section className="izin-panel" key={editor?.id ?? "baru"}>
+        <section className="izin-panel" ref={editorRef} id="form-kesehatan" key={editor?.id ?? "baru"}>
           <h2>{editor ? "Perbarui catatan" : "Catatan kesehatan baru"}</h2>
           <form onSubmit={simpan}>
             <fieldset className="izin-form" disabled={sibuk}>
+              <div className={ui.formHeading}><h3>Identitas dan status</h3></div>
               <label>
                 Santri
                 <select
@@ -256,6 +263,7 @@ export default function KesehatanSantri() {
                   ))}
                 </select>
               </label>
+              <div className={ui.formHeading}><h3>Kondisi dan penanganan</h3><p>Keluhan wajib dicatat; penanganan serta rujukan jika ada.</p></div>
               <label className="izin-lebar">
                 Keluhan / kondisi yang dilaporkan
                 <textarea
@@ -293,7 +301,7 @@ export default function KesehatanSantri() {
                 <button type="submit" className="tombol tombol-utama">
                   {sibuk && <Putaran />} {sibuk ? "Menyimpan…" : "Simpan catatan"}
                 </button>
-                <button type="button" onClick={() => setEditor(undefined)}>
+                <button type="button" className="tombol tombol-sekunder" onClick={() => setEditor(undefined)}>
                   Batal
                 </button>
               </div>
@@ -301,7 +309,7 @@ export default function KesehatanSantri() {
           </form>
         </section>
       )}
-      <section className="izin-panel">
+      <section className="izin-panel" id="daftar-kesehatan">
         <div className="layanan-bilah">
           <h2>Catatan kesehatan</h2>
           <button
@@ -318,6 +326,7 @@ export default function KesehatanSantri() {
             Cari santri / keluhan
             <input
               type="search"
+              placeholder="Nama santri atau keluhan"
               maxLength={100}
               value={cari}
               onChange={(e) => setCari(e.target.value)}
@@ -363,22 +372,24 @@ export default function KesehatanSantri() {
             </label>
           )}
         </div>
+        {(cari || status !== "semua" || periode.mode !== "semua" || arsip) && <button type="button" className="tombol tombol-sekunder" onClick={() => {setCari("");setKata("");setStatus("semua");setPeriode(SEMUA_PERIODE);setArsip(false);setHal(0);}}>Reset filter</button>}
         <p className="izin-petunjuk">
           Wali hanya melihat catatan anak yang tertaut. Filter berdasarkan
           tanggal pencatatan.
         </p>
         {muat && <PenandaMuat teks="Memuat catatan…" />}
-        {galat && (
+        {galat && editor === undefined && (
           <p role="alert" className="pesan-galat">
             {galat}
           </p>
         )}
         {!muat && !galat && !d?.data.length && (
           <div className="izin-kosong">
-            <h2>Belum ada catatan pada pilihan ini</h2>
-            <p>Catatan dari petugas akan tampil sesuai akses akun Anda.</p>
+            <h3>{supabaseTerhubung() ? "Belum ada catatan pada pilihan ini" : "Belum terhubung ke server"}</h3>
+            <p>{supabaseTerhubung() ? "Catatan petugas tampil sesuai akses akun Anda." : "Catatan kesehatan tersedia setelah aplikasi terhubung ke server."}</p>
           </div>
         )}
+        {d && <p className={ui.recordCount} aria-live="polite">{d.jumlah} catatan ditemukan</p>}
         <div className="pondok-daftar">
           {d?.data.map((x) => (
             <article className="pondok-kartu" key={x.id}>
@@ -414,17 +425,17 @@ export default function KesehatanSantri() {
               {petugas && (
                 <div className="izin-tindakan">
                   {!arsip && (
-                    <button disabled={sibuk} onClick={() => buka(x)}>
+                    <button className="tombol tombol-sekunder" disabled={sibuk} onClick={() => buka(x)}>
                       Ubah catatan
                     </button>
                   )}
                   {admin && (
                     <button
                       disabled={sibuk}
-                      className={arsip ? "" : "spp-bahaya"}
+                      className={arsip ? "tombol tombol-sekunder" : `tombol tombol-sekunder ${ui.danger}`}
                       onClick={() => hapus(x)}
                     >
-                      {arsip ? "Pulihkan" : "Hapus"}
+                      {arsip ? "Pulihkan" : "Arsipkan"}
                     </button>
                   )}
                 </div>

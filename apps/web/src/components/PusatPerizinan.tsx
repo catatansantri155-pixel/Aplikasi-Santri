@@ -1,4 +1,5 @@
 "use client";
+import ui from "@/app/kesantrian-ui.module.css";
 import { PenandaMuat } from "@/components/Muat";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
@@ -61,7 +62,7 @@ export default function PusatPerizinan() {
     };
   }, [status, periode, halaman, ulang]);
   return (
-    <div className="izin-halaman izin-editorial">
+    <div className={`izin-halaman izin-editorial ${ui.root}`}>
       <KopLayanan
         judul="Perizinan Santri"
         kategori="Layanan pondok"
@@ -71,6 +72,7 @@ export default function PusatPerizinan() {
           profil?.peran === "wali" ? (
             <button
               className="tombol tombol-utama"
+              aria-expanded={form}
               onClick={() => setForm(!form)}
             >
               <Ikon nama={form ? "tutup" : "pena"} ukuran={18} />
@@ -102,16 +104,16 @@ export default function PusatPerizinan() {
             <div className="izin-statistik">
               {(
                 [
-                  ["Menunggu", hasil.ringkasan.menunggu],
-                  ["Disetujui", hasil.ringkasan.disetujui],
-                  ["Sedang izin", hasil.ringkasan.sedang_izin],
-                  ["Lewat jadwal", hasil.ringkasan.terlambat],
+                  ["Menunggu", "menunggu", hasil.ringkasan.menunggu],
+                  ["Disetujui", "disetujui", hasil.ringkasan.disetujui],
+                  ["Sedang izin", "sedang_izin", hasil.ringkasan.sedang_izin],
+                  ["Lewat jadwal", "terlambat", hasil.ringkasan.terlambat],
                 ] as const
-              ).map(([label, n]) => (
-                <div key={label}>
+              ).map(([label, nilai, n]) => (
+                <button type="button" key={nilai} aria-pressed={status === nilai} onClick={() => {setStatus(status === nilai ? "semua" : nilai);setHalaman(0);}}>
                   <span>{label}</span>
                   <strong>{n}</strong>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -156,6 +158,7 @@ export default function PusatPerizinan() {
                 }}
               />
             </div>
+            {(status !== "semua" || periode.mode !== "semua") && <button type="button" className="tombol tombol-sekunder" onClick={() => {setStatus("semua");setPeriode(SEMUA_PERIODE);setHalaman(0);}}>Reset filter</button>}
             <p className="izin-petunjuk">
               Filter berdasarkan rencana keluar · Waktu Indonesia Barat
             </p>
@@ -167,7 +170,7 @@ export default function PusatPerizinan() {
             )}
             {hasil && (
               <>
-                <p>{hasil.jumlah} pengajuan ditemukan</p>
+                <p className={ui.recordCount} aria-live="polite">{hasil.jumlah} pengajuan ditemukan</p>
                 <div className="izin-daftar">
                   {hasil.data.map((i) => (
                     <Link
@@ -200,7 +203,7 @@ export default function PusatPerizinan() {
                           Melewati jadwal kembali · perlu tindak lanjut
                         </p>
                       )}
-                      <span className="izin-buka">Lihat pengajuan →</span>
+                      <span className="izin-buka">Lihat pengajuan <Ikon nama="chevron-kanan" ukuran={18}/></span>
                     </Link>
                   ))}
                 </div>
