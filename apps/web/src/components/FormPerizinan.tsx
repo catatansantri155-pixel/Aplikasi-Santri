@@ -1,4 +1,5 @@
 "use client";
+import ui from "@/app/kesantrian-ui.module.css";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -109,28 +110,27 @@ export default function FormPerizinan({
     <section className="izin-panel">
       <h2>{izin ? "Perbaiki pengajuan" : "Ajukan izin santri"}</h2>
       <p>
-        Isi sesuai rencana. Persetujuan pondok diperlukan sebelum santri
-        berangkat.
+        Semua isian wajib, kecuali lampiran. Waktu menggunakan WIB. Persetujuan pondok diperlukan sebelum keberangkatan.
       </p>
       <form onSubmit={submit}>
         <fieldset disabled={sibuk} className="izin-form">
+          <div className={ui.formHeading}><h3>Identitas dan jadwal</h3></div>
           <label>
             Anak
-            <select
-              name="santri_id"
-              required
-              defaultValue={izin?.santri_id ?? ""}
-              disabled={!!izin}
-            >
-              <option value="">Pilih anak</option>
-              {anak.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nama} · {s.kelasNama}
-                </option>
-              ))}
-            </select>
-            {izin && (
-              <input type="hidden" name="santri_id" value={izin.santri_id} />
+            {izin ? (
+              <>
+                <input readOnly value={`${izin.santri_nama} · ${izin.kelas_nama}`} />
+                <input type="hidden" name="santri_id" value={izin.santri_id} />
+              </>
+            ) : (
+              <select name="santri_id" required defaultValue="">
+                <option value="">Pilih anak</option>
+                {anak.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nama} · {s.kelasNama}
+                  </option>
+                ))}
+              </select>
             )}
           </label>
           <label>
@@ -159,6 +159,7 @@ export default function FormPerizinan({
               defaultValue={izin ? inputWib(izin.rencana_kembali) : ""}
             />
           </label>
+          <div className={ui.formHeading}><h3>Keperluan izin</h3></div>
           <label className="izin-lebar">
             Alasan izin
             <textarea
@@ -180,6 +181,7 @@ export default function FormPerizinan({
               defaultValue={izin?.tujuan}
             />
           </label>
+          <div className={ui.formHeading}><h3>Penjemput dan kontak</h3></div>
           <label>
             Nama penjemput
             <input
@@ -211,7 +213,8 @@ export default function FormPerizinan({
               defaultValue={izin?.kontak}
             />
           </label>
-          <label>
+          <div className={ui.formHeading}><h3>Lampiran</h3></div>
+          <label className="izin-lebar">
             Lampiran gambar (opsional)
             <input
               type="file"
@@ -248,7 +251,7 @@ export default function FormPerizinan({
           </label>
           {kompres && <PenandaMuat teks="Menyiapkan gambar…" />}
           {fileGalat && (
-            <p className="pesan-galat" role="alert">
+            <p className="pesan-galat izin-lebar" role="alert">
               {fileGalat}
             </p>
           )}

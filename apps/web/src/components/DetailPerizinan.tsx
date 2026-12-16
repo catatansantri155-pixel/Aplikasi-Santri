@@ -1,4 +1,5 @@
 "use client";
+import ui from "@/app/kesantrian-ui.module.css";
 import { Ikon as IkonMaster } from "@/components/Ikon";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -109,18 +110,18 @@ export default function DetailPerizinan({ id }: { id: string }) {
     ? pilihanAksi(p?.peran ?? null, d.status, p?.id === d.pengaju_id)
     : [];
   return (
-    <div className="izin-halaman">
+    <div className={`izin-halaman ${ui.root}`}>
       <Link className="izin-kembali" href="/perizinan">
-        ← Semua pengajuan
+        <IkonMaster nama="panah-kiri" ukuran={16}/> Semua pengajuan
       </Link>
       <header className="master-modul-hero"><div><h1 className="judul-halaman">Detail Perizinan</h1></div><span className="master-modul-ikon"><IkonMaster nama="catatan" ukuran={42} tebal={1.5} /></span></header>
       {muat && <PenandaMuat teks="Memuat pengajuan…" />}
-      {galat && (
+      {galat && !aksi && (
         <p className="pesan-galat" role="alert">
           {galat}
         </p>
       )}
-      {!muat && !d && <button onClick={refresh}>Coba lagi</button>}
+      {!muat && !d && <button className="tombol tombol-sekunder" onClick={refresh}>Coba lagi</button>}
       {d && (
         <>
           <section className="izin-panel izin-detail-kop">
@@ -158,15 +159,22 @@ export default function DetailPerizinan({ id }: { id: string }) {
               }}
             />
           ) : (
+            <>
+            <nav className={ui.quick} aria-label="Bagian pengajuan"><a href="#proses-izin">Proses & riwayat</a></nav>
             <div className="izin-detail-kisi">
               <section className="izin-panel">
-                <h2>Rencana &amp; penjemput</h2>
+                <h2>Jadwal izin</h2>
                 <dl className="izin-rincian">
                   {[
                     ["Rencana keluar", waktuIzin(d.rencana_keluar)],
                     ["Rencana kembali", waktuIzin(d.rencana_kembali)],
                     ["Keberangkatan aktual", waktuIzin(d.keluar_pada)],
                     ["Kepulangan aktual", waktuIzin(d.kembali_pada)],
+                  ].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                </dl>
+                <h3>Penjemput dan tujuan</h3>
+                <dl className="izin-rincian">
+                  {[
                     ["Pengaju", d.pengaju_nama],
                     ["Penjemput", d.penjemput],
                     ["Hubungan", d.hubungan],
@@ -189,7 +197,7 @@ export default function DetailPerizinan({ id }: { id: string }) {
                 )}
                 {d.lampiran_path && (
                   <div>
-                    <button onClick={bukaLampiran}>
+                    <button className="tombol tombol-sekunder" onClick={bukaLampiran}>
                       Buka / perbarui lampiran
                     </button>
                     {galatLampiran && <p role="alert">{galatLampiran}</p>}
@@ -211,7 +219,7 @@ export default function DetailPerizinan({ id }: { id: string }) {
                   </div>
                 )}
               </section>
-              <section className="izin-panel">
+              <section className="izin-panel" id="proses-izin">
                 <h2>Proses pengajuan</h2>
                 <p className="izin-petunjuk">
                   Persetujuan, keberangkatan, dan kepulangan dicatat terpisah
@@ -234,11 +242,12 @@ export default function DetailPerizinan({ id }: { id: string }) {
                     <button
                       disabled={muat || sibuk}
                       className={
-                        a === "setujui" || a === "kembali"
-                          ? "tombol-utama"
-                          : "tombol-sekunder"
+                        a === "setujui" || a === "kembali" || a === "keluar"
+                          ? "tombol tombol-utama"
+                          : a === "tolak" || a === "batalkan" ? `tombol tombol-sekunder ${ui.danger}` : "tombol tombol-sekunder"
                       }
                       key={a}
+                      aria-pressed={aksi === a}
                       onClick={() => {
                         setAksi(a);
                         setCatatan("");
@@ -272,6 +281,7 @@ export default function DetailPerizinan({ id }: { id: string }) {
                         disabled={sibuk}
                       />
                     </label>
+                    {galat && <p className="pesan-galat" role="alert">{galat}</p>}
                     <div className="izin-tindakan">
                       <button
                         className="tombol tombol-utama"
@@ -280,7 +290,7 @@ export default function DetailPerizinan({ id }: { id: string }) {
                       >
                         {sibuk && <Putaran />} {sibuk ? "Menyimpan…" : "Ya, lanjutkan"}
                       </button>
-                      <button disabled={sibuk} onClick={() => setAksi(null)}>
+                      <button className="tombol tombol-sekunder" disabled={sibuk} onClick={() => {setAksi(null);setGalat("");}}>
                         Batal
                       </button>
                     </div>
@@ -292,6 +302,7 @@ export default function DetailPerizinan({ id }: { id: string }) {
                   </p>
                 )}
                 <h3>Riwayat</h3>
+                {!d.log.length && <p className={ui.meta}>Belum ada riwayat.</p>}
                 <ol className="izin-lini">
                   {d.log.map((l) => (
                     <li key={l.id}>
@@ -305,6 +316,7 @@ export default function DetailPerizinan({ id }: { id: string }) {
                 </ol>
               </section>
             </div>
+            </>
           )}
         </>
       )}
