@@ -1,4 +1,5 @@
 "use client";
+import styles from "../akademik-ui.module.css";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 
 /**
@@ -331,44 +332,37 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
   );
 
   return (
-    <>
+    <div className={styles.root}>
       {/* Label teknis sumber data DIHAPUS dari tampilan operasional
           (audit visual user 4 Nov 2026) — penanda hanya tampil pada
           mode data contoh, saat isinya memang bukan data asli. */}
       {sumber === "contoh" && (
-        <PenandaTahap teks="DATA CONTOH — env Supabase belum terisi" />
+        <PenandaTahap teks="DATA CONTOH · FIKSI" />
       )}
       <header className="master-modul-hero"><div><h1 className="judul-halaman">Hifzh</h1>
       <p className="subjudul">
         Setoran hafalan dan tes semester per juz, dengan nilai otomatis.
       </p></div></header>
 
-      <div role="tablist" aria-label="Bagian hifzh" className="tab-pil">
+      <nav aria-label="Bagian hifzh" className={styles.tabs}>
         {DAFTAR_TAB_HIFZH.map((t) => {
           const aktif = tabEfektif === t.kunci;
           return (
             <Link
               key={t.kunci}
-              role="tab"
-              id={`tab-hifzh-${t.kunci}`}
-              aria-selected={aktif}
               aria-current={aktif ? "page" : undefined}
-              aria-controls={`panel-hifzh-${t.kunci}`}
               href={t.href}
             >
-              {t.label}
+              <Ikon nama={t.kunci === "setoran" ? "pena" : t.kunci === "riwayat" ? "jam" : "kehadiran"} ukuran={20} />
+              <span>{t.label}</span>
             </Link>
           );
         })}
-      </div>
+      </nav>
 
-      <div
-        role="tabpanel"
-        id={`panel-hifzh-${tabEfektif}`}
-        aria-labelledby={`tab-hifzh-${tabEfektif}`}
-      >
+      <div className={styles.panel}>
         {tabEfektif === "setoran" && (
-          <section className="kartu kartu-form-setoran hifzh-bagian">
+          <section className={`kartu kartu-form-setoran hifzh-bagian ${styles.card}`}>
             <h2>Setoran baru</h2>
             {memuat ? (
               <PenandaMuat teks="Memuat daftar santri…" />
@@ -396,7 +390,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
         )}
 
         {tabEfektif === "riwayat" && (
-          <section className="kartu hifzh-bagian">
+          <section className={`kartu hifzh-bagian ${styles.card}`}>
             <h2>Riwayat setoran</h2>
             <div className="riwayat-toolbar">
               <div className="pencarian">
@@ -410,6 +404,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
                   placeholder="Cari santri, surat, atau jenis…"
                   aria-label="Cari pada setoran yang dimuat"
                 />
+                {cariRiwayat && <button type="button" className={styles.clear} onClick={() => setCariRiwayat("")} aria-label="Bersihkan pencarian"><Ikon nama="tutup" ukuran={18} /></button>}
               </div>
               <span>
                 {setoranTampil.length} dari {setoran.length} setoran terbaru
@@ -450,7 +445,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
                 {setoranTampil.map((s) => (
                   <article key={s.id} className="hifzh-entri">
                     {/* Ubin kode jenis prototipe (SetoranRows). */}
-                    <span className="ubin-jenis">{s.jenis}</span>
+
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div
                         style={{
@@ -462,9 +457,9 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
                         }}
                       >
                         <div>
-                          <strong className="hifzh-nama">
+                          <span className={styles.entryTitle}><span className="ubin-jenis">{s.jenis}</span><strong className="hifzh-nama">
                             {s.santriNama || "—"}
-                          </strong>
+                          </strong></span>
                           <div style={gayaPetunjuk}>
                             {formatMasehi(s.tanggalMasehi)} · {s.tanggalHijriah}
                           </div>
@@ -474,9 +469,9 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
                         </span>
                       </div>
                       <p className="hifzh-rincian">
-                        {s.surat} ayat {s.ayatDari}–{s.ayatSampai} · halaman{" "}
-                        {s.halaman} · RG {s.rg} · KK {s.kk} · KB {s.kb}
+                        <strong>{s.surat} · ayat {s.ayatDari}–{s.ayatSampai}</strong><br />Halaman {s.halaman}
                       </p>
+                      <div className={styles.inlineStats}><span>RG <strong>{s.rg}</strong></span><span>KK <strong>{s.kk}</strong></span><span>KB <strong>{s.kb}</strong></span></div>
                       {s.catatanRincian && (
                         <p style={{ ...gayaPetunjuk, marginTop: 2 }}>
                           Rincian kesalahan: {s.catatanRincian}
@@ -489,7 +484,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
                           : ""}
                       </p>
                       {bolehKelolaSetoran(s) && editId !== s.id && (
-                        <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+                        <div className={styles.actions}>
                           <button
                             type="button"
                             className="tombol tombol-kecil tombol-sekunder"
@@ -499,7 +494,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
                           </button>
                           <button
                             type="button"
-                            className="tombol tombol-kecil tombol-sekunder"
+                            className={`tombol tombol-kecil tombol-sekunder ${styles.danger}`}
                             onClick={() => void tanganiHapusSetoran(s)}
                             disabled={sibukAksi}
                           >
@@ -645,7 +640,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
                             Nilai dihitung ulang otomatis dari RG/KK/KB baru
                             saat disimpan.
                           </p>
-                          <div style={{ display: "flex", gap: 6 }}>
+                          <div className={styles.actions}>
                             <button
                               type="button"
                               className="tombol tombol-kecil"
@@ -674,7 +669,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
         )}
 
         {tabEfektif === "ujian" && (
-          <section className="kartu hifzh-bagian">
+          <section className={`kartu hifzh-bagian ${styles.card}`}>
             <h2>Tes Semester Hifzhul Qur&apos;an</h2>
             <p>
               Hasil per juz (M sampai G) dihitung otomatis dari kesalahan
@@ -692,6 +687,6 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
           </section>
         )}
       </div>
-    </>
+    </div>
   );
 }

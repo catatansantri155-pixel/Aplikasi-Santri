@@ -1,4 +1,6 @@
 "use client";
+import styles from "../akademik-ui.module.css";
+import { Ikon } from "@/components/Ikon";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 
 /**
@@ -29,9 +31,6 @@ import {
   gayaLencanaHasil,
   gayaMasukan,
   gayaPetunjuk,
-  gayaSel,
-  gayaSelKepala,
-  gayaTabel,
 } from "./gaya";
 
 interface PropertiBagianUjian {
@@ -280,18 +279,13 @@ export default function BagianUjian({
         </select>
       </label>
 
-      <p style={{ ...gayaPetunjuk, marginBottom: 10 }}>
-        Lembar tes semester{sumber === "contoh" ? " (contoh)" : ""}: hasil per
-        juz dihitung dari KB hasil konversi bertahap (3 RG = 1 KK, 3 KK = 1 KB).
-        Jumlah hafalan yang disetorkan sekali majelis adalah 2 lembar.
-        {ringkasan ? ` ${ringkasan}.` : ""}
-      </p>
-
+      <details className={styles.help}>
+        <summary>Aturan penilaian tes{sumber === "contoh" ? " (contoh)" : ""}</summary>
+        <p style={gayaPetunjuk}>Hasil per juz dihitung dari KB konversi bertahap (3 RG = 1 KK, 3 KK = 1 KB). Jumlah hafalan yang disetorkan sekali majelis adalah 2 lembar.</p>
+      </details>
+      {ringkasan && <p className={styles.meta}>{ringkasan}</p>}
       {!santriTerpilih ? (
-        <p style={gayaPetunjuk}>
-          Pilih santri terlebih dahulu untuk melihat dan mengisi baris juz tes
-          semesternya.
-        </p>
+        <div className={styles.empty}><Ikon nama="santri" ukuran={26} /><strong>Pilih santri</strong><p>Riwayat dan formulir tes per juz akan ditampilkan setelah santri dipilih.</p></div>
       ) : memuat ? (
         <PenandaMuat teks="Memuat tabel juz…" />
       ) : baris.length === 0 ? (
@@ -300,59 +294,31 @@ export default function BagianUjian({
           bawah.
         </p>
       ) : (
-        <div className="tabel-bungkus tabel-adaptif">
-          <table style={gayaTabel}>
-            <thead>
-              <tr>
-                <th style={gayaSelKepala}>Juz</th>
-                <th style={gayaSelKepala}>Halaman</th>
-                <th style={gayaSelKepala}>RG</th>
-                <th style={gayaSelKepala}>KK</th>
-                <th style={gayaSelKepala}>KB</th>
-                <th style={gayaSelKepala}>KB Konversi</th>
-                <th style={gayaSelKepala}>Hasil</th>
-              </tr>
-            </thead>
-            <tbody>
-              {baris.map((b) => (
-                <tr key={b.id}>
-                  <td data-label="Juz" style={gayaSel}>
-                    {b.juz}
-                  </td>
-                  <td data-label="Halaman" style={gayaSel}>
-                    {b.halaman}
-                  </td>
-                  <td data-label="RG" style={gayaSel}>
-                    {b.rg}
-                  </td>
-                  <td data-label="KK" style={gayaSel}>
-                    {b.kk}
-                  </td>
-                  <td data-label="KB" style={gayaSel}>
-                    {b.kb}
-                  </td>
-                  <td data-label="KB konversi" style={gayaSel}>
-                    {kbKonversi(b.rg, b.kk, b.kb)}
-                  </td>
-                  <td data-label="Hasil" style={gayaSel}>
-                    <span style={gayaLencanaHasil(b.hasil)}>{b.hasil}</span>{" "}
-                    <span style={gayaPetunjuk}>
-                      {LABEL_HASIL_UJIAN[b.hasil]}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className={styles.recordGrid}>
+          {baris.map((b) => (
+            <article key={b.id} className={styles.record}>
+              <div className={styles.recordHead}>
+                <div><h3>Juz {b.juz}</h3><p className={styles.meta}>Halaman {b.halaman}</p></div>
+                <div className={styles.average}><span style={gayaLencanaHasil(b.hasil)}>{b.hasil}</span><span>{LABEL_HASIL_UJIAN[b.hasil]}</span></div>
+              </div>
+              <dl className={styles.scoresFour}>
+                <div><dt>RG</dt><dd>{b.rg}</dd></div>
+                <div><dt>KK</dt><dd>{b.kk}</dd></div>
+                <div><dt>KB</dt><dd>{b.kb}</dd></div>
+                <div><dt>Konversi</dt><dd>{kbKonversi(b.rg, b.kk, b.kb)}</dd></div>
+              </dl>
+            </article>
+          ))}
         </div>
       )}
 
-      <form
+      {santriTerpilih && <form
         onSubmit={tanganiKirim}
         className="form-ujian"
         style={{ display: "grid", gap: 16, marginTop: 20 }}
       >
-        <div className="kisi-ujian" style={gayaKisiTiga}>
+        <h3 className={styles.name}>Isi hasil ujian per juz</h3>
+        <div className={styles.examFields}>
           <label style={gayaLabel}>
             Juz
             <input
@@ -378,7 +344,7 @@ export default function BagianUjian({
               required
             />
           </label>
-          <label style={gayaLabel}>
+          <div className={styles.examResult} style={gayaLabel}>
             Hasil (otomatis)
             <span
               style={{
@@ -393,7 +359,7 @@ export default function BagianUjian({
                 {LABEL_HASIL_UJIAN[hasilLive]} · KB konversi {kbKonversiLive}
               </span>
             </span>
-          </label>
+          </div>
         </div>
         <div style={gayaKisiTiga}>
           <label style={gayaLabel}>
@@ -480,7 +446,7 @@ export default function BagianUjian({
               ? `Perbarui Juz ${barisJuzIni.juz}`
               : "Tambah Baris Juz"}
         </button>
-      </form>
+      </form>}
     </div>
   );
 }

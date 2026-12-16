@@ -1,4 +1,5 @@
 "use client";
+import styles from "@/app/akademik-ui.module.css";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import KopLayanan from "@/components/KopLayanan";
@@ -144,7 +145,7 @@ export default function KalenderPondok() {
     }
   }
   return (
-    <div className="izin-halaman pondok-layanan kalender-editorial">
+    <div className={`izin-halaman pondok-layanan kalender-editorial ${styles.root}`}>
       <KopLayanan
         judul="Kalender Pondok"
         kategori="Agenda & kegiatan"
@@ -164,7 +165,7 @@ export default function KalenderPondok() {
         }
       />
       {editor !== undefined && admin && (
-        <section className="izin-panel" key={editor?.id ?? "baru"}>
+        <section className={`izin-panel ${styles.card}`} key={editor?.id ?? "baru"}>
           <h2>{editor ? "Ubah agenda" : "Agenda baru"}</h2>
           <form onSubmit={simpan}>
             <fieldset className="izin-form" disabled={sibuk}>
@@ -262,11 +263,11 @@ export default function KalenderPondok() {
           </form>
         </section>
       )}
-      <section className="izin-panel">
+      <section className={`izin-panel ${styles.card}`}>
         <div className="layanan-bilah">
           <h2>{bulan ? bulanTagihan(bulan) : "Pilih bulan"}</h2>
           <div className="pondok-aksi">
-            <button
+            <button type="button"
               aria-label="Bulan sebelumnya"
               disabled={bulan <= "1900-01"}
               onClick={() => {
@@ -276,7 +277,7 @@ export default function KalenderPondok() {
             >
               ‹
             </button>
-            <button
+            <button type="button"
               aria-label="Bulan berikutnya"
               disabled={bulan >= "2200-12"}
               onClick={() => {
@@ -329,12 +330,18 @@ export default function KalenderPondok() {
             <Ikon nama="muat-ulang" ukuran={18} />
           </button>
         </div>
+        <div className={styles.calendarChoose}>
+          <label className={styles.field}>Pilih tanggal
+            <input type="date" value={hari} min={days.find(d => d.startsWith(bulan))} max={days.filter(d => d.startsWith(bulan)).at(-1)} onChange={e => { const d=e.target.value; if (!d || d.slice(0,7) === bulan) setHari(d); }} />
+          </label>
+          <button type="button" className="tombol tombol-sekunder" onClick={() => { const today = hariWib(); setBulan(today.slice(0,7)); setHari(today); }}>Hari ini</button>
+        </div>
         <div className="kal-hari" aria-hidden="true">
           {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Ahd"].map((h) => (
             <span key={h}>{h}</span>
           ))}
         </div>
-        <div className="kal-kisi" aria-label="Pilih tanggal">
+        <div className="kal-kisi" role="group" aria-label="Kalender tanggal">
           {days.map((d) => {
             const n = data.filter((a) => agendaPadaHari(a, d)).length;
             return (
@@ -358,15 +365,15 @@ export default function KalenderPondok() {
           })}
         </div>
         <p className="izin-petunjuk">
-          Ketuk tanggal untuk menyaring agenda. Semua jam ditampilkan dalam WIB.
+          Pilih tanggal untuk menyaring agenda. Waktu ditampilkan dalam WIB.
         </p>
       </section>
-      <section className="izin-panel">
+      <section className={`izin-panel ${styles.card}`}>
         <div className="layanan-bilah">
           <h2>
             {hari ? `Agenda ${tanggalKeuangan(hari)}` : "Agenda bulan ini"}
           </h2>
-          {hari && <button onClick={() => setHari("")}>Semua tanggal</button>}
+          {hari && <button type="button" className="tombol tombol-sekunder" onClick={() => setHari("")}>Semua tanggal</button>}
         </div>
         {muat && <PenandaMuat teks="Memuat agenda…" />}
         {galat && (
@@ -375,9 +382,7 @@ export default function KalenderPondok() {
           </p>
         )}
         {!muat && !galat && !tampil.length && (
-          <p className="catatan-kaki">
-            Belum ada agenda {arsip ? "di arsip " : ""}pada pilihan ini.
-          </p>
+          <div className={styles.empty}><Ikon nama="kalender" ukuran={26} /><strong>Belum ada agenda</strong><p>{!supabaseTerhubung() ? "Mode contoh: belum ada agenda untuk ditampilkan." : hari ? "Tidak ada agenda pada tanggal ini." : arsip ? "Belum ada agenda di arsip." : "Belum ada agenda untuk bulan ini."}</p></div>
         )}
         <div className="pondok-daftar">
           {tampil.map((a) => (
@@ -386,11 +391,7 @@ export default function KalenderPondok() {
                 {JENIS_AGENDA[a.jenis as keyof typeof JENIS_AGENDA]}
               </span>
               <h3>{a.judul}</h3>
-              <p>
-                {waktuIzin(a.mulai)}
-                <br />
-                sampai {waktuIzin(a.selesai)}
-              </p>
+              <p className={styles.meta}>{waktuIzin(a.mulai)} – {waktuIzin(a.selesai)}</p>
               <small>
                 {a.kelas_nama || "Seluruh pondok"}
                 {a.lokasi ? ` · ${a.lokasi}` : ""}

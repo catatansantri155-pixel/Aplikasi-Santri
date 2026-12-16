@@ -1,4 +1,5 @@
 "use client";
+import styles from "../akademik-ui.module.css";
 import { Putaran } from "@/components/Muat";
 
 /**
@@ -296,7 +297,7 @@ export default function FormSetoran({
         <div className="kolom-form-utama">
           <section className="form-seksi">
             <div className="form-seksi-kepala">
-              <span className="nomor-seksi">01</span>
+              <span className={styles.sectionIcon}><Ikon nama="santri" ukuran={18} /></span>
               <div>
                 <h3>Konteks setoran</h3>
                 <p>Tentukan santri dan tanggal pencatatan.</p>
@@ -340,7 +341,7 @@ export default function FormSetoran({
 
           <section className="form-seksi">
             <div className="form-seksi-kepala">
-              <span className="nomor-seksi">02</span>
+              <span className={styles.sectionIcon}><Ikon nama="hifzh" ukuran={18} /></span>
               <div>
                 <h3>Materi hafalan</h3>
                 <p>Pilih jenis dan bagian yang disetorkan.</p>
@@ -435,7 +436,7 @@ export default function FormSetoran({
 
           <section className="form-seksi">
             <div className="form-seksi-kepala">
-              <span className="nomor-seksi">03</span>
+              <span className={styles.sectionIcon}><Ikon nama="kehadiran" ukuran={18} /></span>
               <div>
                 <h3>Penilaian</h3>
                 <p>Catat kesalahan; nilai dihitung otomatis.</p>
@@ -590,9 +591,9 @@ export default function FormSetoran({
         </p>
       )}
 
-      <div className="bilah-simpan">
-        <div className="bilah-simpan-dalam">
-          <div className="ringkas-simpan">
+      <div className={styles.saveBar}>
+        <div className={styles.saveInner}>
+          <div className={styles.saveSummary}>
             <strong>
               {santriTerpilih?.nama ?? "Pilih santri untuk mulai"}
             </strong>
