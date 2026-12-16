@@ -91,18 +91,16 @@ assert.ok(
 assert.ok(
   !home.includes("Ringkasan Hari Ini") && !home.includes("beranda-info-pondok"),
 );
+assert.ok(home.includes("beranda-ilustrasi"));
 assert.ok(
-  home.indexOf("banner-gambar") > home.indexOf('id="judul-menu-beranda"'),
+  home.indexOf("beranda-ilustrasi") < home.indexOf('id="judul-menu-beranda"'),
 );
 assert.ok(
-  home.indexOf("ANAK-SEBELUM-RINCIAN") <
-    home.indexOf("beranda-aktivitas-terakhir"),
+  home.indexOf("ANAK-SEBELUM-RINCIAN") >
+    home.indexOf('data-panduan="informasi"'),
 );
-assert.ok(home.includes("beranda-menu-lingkaran"));
-assert.ok(!home.includes("<details") && home.includes("Rincian aktivitas"));
-console.log(
-  "Lulus: periode/tahun kabisat, validasi informasi, 7 aset dan kontrol banner, form admin, urutan beranda dan rincian terbawah.",
-);
+assert.ok(home.includes("beranda-menu-item"));
+console.log("Lulus: periode, banner, informasi dan urutan Beranda.");
 
 const gambar =
   "11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222.webp";
@@ -148,7 +146,8 @@ const kartu = render(
   />,
 );
 assert.ok(
-  kartu.includes("informasi-sampul-judul") &&
+  kartu.includes("informasi-sampul") &&
+    kartu.includes('alt=" Judul informasi "') &&
     kartu.includes("informasi-tema-biru") &&
     kartu.includes("Lihat gambar utuh"),
 );

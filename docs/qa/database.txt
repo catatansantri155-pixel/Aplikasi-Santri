@@ -1,0 +1,3 @@
+PASS: synthetic physical backup restored into new engine, checksum/RLS/five-role matrix verified. Not a production Auth/Storage backup.
+PASS: matriks lima peran produksi pada RLS.
+PASS: migrasi asli, identitas kehadiran terkunci, profil terverifikasi idempoten, dua semester, hitungan > batas lama dan RLS wali.

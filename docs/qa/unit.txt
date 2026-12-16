@@ -1,0 +1,13 @@
+scripts/verifikasi-akses.cjs 0
+scripts/verifikasi-dashboard.cjs 0
+scripts/verifikasi-email-server.cjs 0
+scripts/verifikasi-foto.cjs 0
+scripts/verifikasi-kalender-kesehatan.cjs 0
+scripts/verifikasi-keuangan.cjs 0
+scripts/verifikasi-notifikasi.cjs 0
+scripts/verifikasi-panduan-pwa.cjs 0
+scripts/verifikasi-perbaikan-audit.cjs 0
+scripts/verifikasi-perizinan.cjs 0
+scripts/verifikasi-pondok.cjs 0
+scripts/verifikasi-sesi-peran.cjs 0
+scripts/verifikasi-ui.cjs 0

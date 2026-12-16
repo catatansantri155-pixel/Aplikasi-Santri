@@ -42,12 +42,7 @@ assert.equal(bolehInput("pengajar_diniyyah", "diniyyah"), true);
 assert.equal(bolehInput("pengajar_diniyyah", "hifzh"), false);
 assert.equal(bolehInput("admin", "kehadiran"), false);
 
-/* ---- 3b. Gerbang Arsip Kredensial: modul admin HANYA admin ----
-   Bagian "Arsip Kredensial" (email + sandi awal akun staf, perintah
-   user 21 Nov 2026) tinggal di dalam halaman /admin yang digerbang
-   modul "admin"; matriks ini memastikan tidak ada peran lain yang
-   dapat membuka halamannya. Penegakan data: RLS arsip_kredensial
-   hanya admin (migrasi 20261121150200). */
+/* Panel administrasi hanya untuk admin. */
 assert.equal(bolehAksesModul("admin", "admin"), true);
 assert.equal(bolehAksesModul("pengajar_hifzh", "admin"), false);
 assert.equal(bolehAksesModul("pengajar_diniyyah", "admin"), false);
@@ -87,7 +82,7 @@ const propsPanel = {
 const panelPenuh = render(<PanelAnalitik {...propsPanel} />);
 assert.ok(panelPenuh.includes("Progres setoran hifzh"));
 assert.ok(panelPenuh.includes("Nilai diniyyah"));
-assert.ok(panelPenuh.includes("6 analitik"));
+assert.equal((panelPenuh.match(/<section /g) ?? []).length, 6);
 
 const panelDiniyyah = render(
   <PanelAnalitik {...propsPanel} tampil={{ setoran: false }} />,
@@ -96,7 +91,7 @@ assert.ok(!panelDiniyyah.includes("Progres setoran hifzh"));
 assert.ok(!panelDiniyyah.includes("Hasil setoran"));
 assert.ok(!panelDiniyyah.includes("Setoran hifzh"));
 assert.ok(panelDiniyyah.includes("Nilai diniyyah"));
-assert.ok(panelDiniyyah.includes("4 analitik"));
+assert.equal((panelDiniyyah.match(/<section /g) ?? []).length, 4);
 
 const panelHifzh = render(
   <PanelAnalitik {...propsPanel} tampil={{ nilai: false }} />,
@@ -104,7 +99,7 @@ const panelHifzh = render(
 assert.ok(panelHifzh.includes("Progres setoran hifzh"));
 assert.ok(!panelHifzh.includes("Nilai diniyyah"));
 assert.ok(!panelHifzh.includes("Rata-rata mapel"));
-assert.ok(panelHifzh.includes("5 analitik"));
+assert.equal((panelHifzh.match(/<section /g) ?? []).length, 5);
 
 /* ---- 5. RincianAktivitas beranda: batang setoran tersembunyi ---- */
 const propsRincian = {

@@ -21,6 +21,9 @@ try {
   await db.exec(`insert into auth.users(id,email_confirmed_at)values('11111111-1111-4111-8111-111111111111',now()),('22222222-2222-4222-8222-222222222222',now());
  insert into profiles(id,nama,peran)values('11111111-1111-4111-8111-111111111111','Admin','admin'),('22222222-2222-4222-8222-222222222222','Wali','wali');insert into kelas(tingkat,nama)values(1,'Kelas 1'),(2,'Kelas 2');`);
   await db.exec(
+    fs.readFileSync(new URL("./cohort.sql", import.meta.url), "utf8"),
+  );
+  await db.exec(
     fs.readFileSync(
       new URL("./perbaikan_audit_rls.sql", import.meta.url),
       "utf8",

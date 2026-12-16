@@ -17,8 +17,8 @@ const expected = {
     "kehadiran",
     "hifzh",
     "diniyyah",
-    "olahraga",
     "catatan",
+    "olahraga",
     "laporan",
     "admin",
   ],
@@ -26,19 +26,19 @@ const expected = {
     "santri",
     "kehadiran",
     "hifzh",
-    "olahraga",
     "catatan",
+    "olahraga",
     "laporan",
   ],
   pengajar_diniyyah: [
     "santri",
     "kehadiran",
     "diniyyah",
-    "olahraga",
     "catatan",
+    "olahraga",
     "laporan",
   ],
-  musyrif: ["santri", "olahraga", "catatan", "laporan"],
+  musyrif: ["santri", "catatan", "olahraga", "laporan"],
   wali: ["santri", "laporan"],
 } as const;
 for (const [role, menu] of Object.entries(expected)) {
@@ -78,18 +78,13 @@ for (const [role, menu] of Object.entries(expected)) {
     !html.includes("beranda-menu-panah"),
     "Tidak ada chevron pada tombol menu",
   );
-  assert.ok(html.includes(">17</dd>"));
-  // Gerbang sesi per peran (21 Nov 2026): angka setoran adalah data
-  // hifzh — batang "Setoran" di RincianAktivitas TIDAK lagi tampil
-  // untuk pengajar diniyyah; peran lain tetap melihatnya.
-  if (peran === "pengajar_diniyyah") {
-    assert.ok(
-      !html.includes(">23</dd>"),
-      "Angka setoran hifzh tidak tampil untuk pengajar diniyyah",
-    );
-  } else {
-    assert.ok(html.includes(">23</dd>"));
-  }
+  assert.ok(html.includes('href="/santri"'));
+  assert.ok(
+    !html.includes(">23</dd>"),
+    "Beranda ringkas tanpa statistik setoran",
+  );
+  if (peran === "pengajar_diniyyah") assert.ok(!html.includes('href="/hifzh"'));
+  if (peran === "pengajar_hifzh") assert.ok(!html.includes('href="/diniyyah"'));
   if (peran !== "admin") assert.ok(!html.includes('href="/admin"'));
   for (const m of modulBeranda(peran))
     assert.ok(
