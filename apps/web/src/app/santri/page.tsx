@@ -13,10 +13,9 @@ import { RangkaDaftar } from "@/components/Muat";
  * memang hanya anaknya sendiri karena RLS), dan keadaan kosongnya
  * menjelaskan bahwa akun belum ditautkan ke santri mana pun.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import PenandaTahap from "@/components/PenandaTahap";
-import KartuGalat from "@/components/KartuGalat";
 import AvatarInisial from "@/components/AvatarInisial";
 import { Ikon } from "@/components/Ikon";
 import {
@@ -27,6 +26,8 @@ import {
 } from "@/lib/data/santri";
 import { ambilProfilLogin } from "@/lib/sesi";
 import { PERAN, type Peran } from "@/lib/peran";
+import { usePenyaringSantri } from "./PenyaringSantri";
+import gaya from "./santri.module.css";
 
 interface Kelompok {
   kelas: { id: string; tingkat: number; nama: string };
@@ -36,8 +37,8 @@ interface Kelompok {
 export default function HalamanSantri() {
   const [kelompok, setKelompok] = useState<Kelompok[]>([]);
   const [sumberContoh, setSumberContoh] = useState(false);
-  const [pencarian, setPencarian] = useState("");
-  const [filterKelas, setFilterKelas] = useState<"semua" | number>("semua");
+  const { pencarian, setPencarian, filterKelas, setFilterKelas } = usePenyaringSantri();
+  const inputCari = useRef<HTMLInputElement>(null);
   const [memuat, setMemuat] = useState(true);
   const [galat, setGalat] = useState<string | null>(null);
   // Peran pengguna (mode Supabase) — menentukan judul "Anak Saya"
@@ -80,7 +81,11 @@ export default function HalamanSantri() {
         .filter(
           (k) => filterKelas === "semua" || k.kelas.tingkat === filterKelas,
         )
-        .map((k) => ({ ...k, santri: cariSantri(k.santri, pencarian) }))
+        .map((k) => {
+          const cocokNama = new Set(cariSantri(k.santri, pencarian).map((s) => s.id));
+          const kata = pencarian.trim().toLowerCase();
+          return { ...k, santri: k.santri.filter((s) => cocokNama.has(s.id) || (s.nis ?? "").toLowerCase().includes(kata)) };
+        })
         .filter((k) => k.santri.length > 0),
     [kelompok, pencarian, filterKelas],
   );
@@ -90,131 +95,105 @@ export default function HalamanSantri() {
   const apakahWali = peran === PERAN.WALI;
   const adaPenyaring = pencarian.trim() !== "" || filterKelas !== "semua";
 
+  const resetPenyaring = () => {
+    setPencarian("");
+    setFilterKelas("semua");
+  };
+
   return (
-    <div className="santri-redesign">
-      {sumberContoh && (
-        <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />
-      )}
-      <header className="santri-kepala"><div><h1 className="judul-halaman">{apakahWali ? "Anak Saya" : "Santri"}</h1>
-      <p className="subjudul">
-        {apakahWali
-          ? "Daftar anak Anda yang tertaut ke akun ini; ketuk nama anak untuk membuka detailnya."
-          : memuat
-            ? "Daftar santri per kelas 1, 2, dan 3."
-            : `${totalSemua} santri · Marhalah Wustha`}
-      </p></div></header>
+    <div className={gaya.root}>
+      {sumberContoh && <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />}
+      <header className={gaya.heading}>
+        <h1 className="judul-halaman">{apakahWali ? "Anak Saya" : "Santri"}</h1>
+        <p className={gaya.meta}>
+          {apakahWali
+            ? memuat ? "Anak yang tertaut ke akun Anda" : `${totalSemua} anak tertaut ke akun Anda`
+            : memuat ? "Daftar santri Marhalah Wustha" : `${totalSemua} santri · Marhalah Wustha`}
+        </p>
+      </header>
 
-      <div className="pencarian santri-cari">
-        <span className="pencarian-ikon">
-          <Ikon nama="cari" ukuran={16} />
-        </span>
-        <input
-          type="search"
-          value={pencarian}
-          onChange={(e) => setPencarian(e.target.value)}
-          placeholder="Cari santri atau wali"
-          aria-label="Cari nama santri atau nama ayah wali"
-        />
-      </div>
-
-      <div
-        className="segmen segmen--kecil"
-        role="group"
-        aria-label="Filter kelas"
-      >
-        <button
-          type="button"
-          aria-pressed={filterKelas === "semua"}
-          onClick={() => setFilterKelas("semua")}
-        >
-          Semua ({totalSemua})
-        </button>
-        {[1, 2, 3].map((tingkat) => (
-          <button
-            key={tingkat}
-            type="button"
-            aria-pressed={filterKelas === tingkat}
-            onClick={() => setFilterKelas(tingkat)}
-          >
-            Kelas {tingkat}
-          </button>
-        ))}
+      <div className={gaya.filterPanel}>
+        <div className={gaya.search}>
+          <Ikon nama="cari" ukuran={20} />
+          <input
+            ref={inputCari}
+            type="search"
+            value={pencarian}
+            onChange={(e) => setPencarian(e.target.value)}
+            placeholder="Cari nama, wali, atau NIS"
+            aria-label="Cari nama santri, nama ayah wali, atau NIS"
+          />
+          {pencarian && (
+            <button type="button" className={gaya.clear} aria-label="Hapus teks pencarian"
+              onClick={() => { setPencarian(""); inputCari.current?.focus(); }}>
+              <Ikon nama="tutup" ukuran={18} />
+            </button>
+          )}
+        </div>
+        <div className={gaya.filters} role="group" aria-label="Filter kelas">
+          <button type="button" aria-pressed={filterKelas === "semua"} onClick={() => setFilterKelas("semua")}>Semua</button>
+          {[1, 2, 3].map((tingkat) => (
+            <button key={tingkat} type="button" aria-pressed={filterKelas === tingkat} onClick={() => setFilterKelas(tingkat)}>
+              Kelas {tingkat}
+            </button>
+          ))}
+        </div>
       </div>
 
       {memuat && <RangkaDaftar jumlah={6} />}
-      {galat && <KartuGalat pesan={galat} onCobaLagi={() => void muat()} />}
-      {!memuat && !galat && totalTampil === 0 && adaPenyaring && (
-        <section className="kartu">
-          <h2>Tidak ditemukan</h2>
-          <p>
-            Tidak ada santri yang cocok dengan pencarian atau filter kelas
-            saat ini.
-          </p>
-          <p style={{ marginTop: 12 }}>
-            <button
-              type="button"
-              className="tombol tombol-sekunder"
-              onClick={() => {
-                setPencarian("");
-                setFilterKelas("semua");
-              }}
-            >
-              Hapus pencarian
-            </button>
-          </p>
+      {galat && (
+        <section className={gaya.empty} role="alert">
+          <Ikon nama="peringatan" ukuran={26} />
+          <h2>Data belum bisa dimuat</h2>
+          <p className={gaya.meta}>{galat}</p>
+          <button className={gaya.secondary} type="button" onClick={() => void muat()}>Coba lagi</button>
         </section>
       )}
-      {!memuat && !galat && totalTampil === 0 && !adaPenyaring && apakahWali && (
-        <section className="kartu">
-          <h2>Belum ada anak tertaut</h2>
-          <p>
-            Akun Anda belum ditautkan ke santri mana pun, jadi belum ada
-            data anak yang dapat ditampilkan. Hubungi admin pondok untuk
-            menautkan akun Anda ke anak Anda.
-          </p>
-        </section>
-      )}
-      {!memuat &&
-        !galat &&
-        totalTampil === 0 &&
-        !adaPenyaring &&
-        !apakahWali && (
-          <section className="kartu">
-            <h2>Belum ada data santri</h2>
-            <p>Belum ada santri yang terdaftar pada kelas mana pun.</p>
-          </section>
-        )}
 
-      {!memuat && !galat && adaPenyaring && <p className="santri-hasil" role="status">{totalTampil} santri ditemukan</p>}
-      {kelompokTampil.map((k) => (
-        <section className="santri-kelompok" key={k.kelas.id}>
-          <div className="kepala-seksi">
-            <h2 className="judul-seksi">{k.kelas.nama}</h2>
-            <span className="catatan-kaki">{k.santri.length} santri</span>
+      {!memuat && !galat && adaPenyaring && totalTampil > 0 && (
+        <div className={gaya.resultBar}>
+          <p role="status">{totalTampil} santri ditemukan</p>
+          <button className={gaya.textAction} type="button" onClick={resetPenyaring}>Reset filter</button>
+        </div>
+      )}
+
+      {!memuat && !galat && totalTampil === 0 && (
+        <section className={gaya.empty}>
+          <Ikon nama={adaPenyaring ? "cari" : "santri"} ukuran={30} />
+          <h2>{adaPenyaring ? "Tidak ditemukan" : apakahWali ? "Belum ada anak tertaut" : "Belum ada data santri"}</h2>
+          <p className={gaya.meta} role="status">
+            {adaPenyaring
+              ? "Coba kata kunci lain atau reset filter kelas."
+              : apakahWali
+                ? "Hubungi admin pondok untuk menautkan akun Anda ke anak Anda."
+                : "Belum ada santri yang terdaftar pada kelas mana pun."}
+          </p>
+          {adaPenyaring && <button type="button" className={gaya.secondary} onClick={resetPenyaring}>Reset pencarian dan filter</button>}
+        </section>
+      )}
+
+      {!memuat && !galat && kelompokTampil.map((k) => (
+        <section className={gaya.group} key={k.kelas.id} aria-labelledby={`kelas-${k.kelas.id}`}>
+          <div className={gaya.groupHeader}>
+            <h2 id={`kelas-${k.kelas.id}`}>{k.kelas.nama}</h2>
+            <span className={gaya.meta}>{k.santri.length} santri</span>
           </div>
-          <div className="daftar-kartu">
+          <ul className={gaya.directory}>
             {k.santri.map((s) => (
-              <Link
-                key={s.id}
-                href={`/santri/${s.id}`}
-                className="baris-daftar"
-              >
-                <AvatarInisial nama={s.nama} ukuran="kecil" />
-                <span className="baris-teks">
-                  <span className="baris-judul">{s.nama}</span>
-                  <span className="baris-ket">
-                    Ayah/Wali: {s.namaAyahWali}
+              <li key={s.id}>
+                <Link href={`/santri/${s.id}`} className={gaya.studentRow}>
+                  <AvatarInisial nama={s.nama} ukuran="kecil" />
+                  <span className={gaya.studentText}>
+                    <span className={gaya.rowTitle}>{s.nama}</span>
+                    <span className={gaya.meta}>Ayah/Wali: {s.namaAyahWali}</span>
+                    {s.nis && <span className={gaya.meta}>NIS {s.nis}</span>}
+                    {!s.statusAktif && <span className={`lencana lencana--netral ${gaya.badge}`}>Nonaktif</span>}
                   </span>
-                  {s.nis && <span className="santri-nis">NIS {s.nis}</span>}
-                  
-                </span>
-                {!s.statusAktif && (
-                  <span className="lencana lencana--netral">Nonaktif</span>
-                )}
-                <span className="santri-chevron"><Ikon nama="chevron-kanan" ukuran={18} /></span>
-              </Link>
+                  <Ikon nama="chevron-kanan" ukuran={18} />
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       ))}
     </div>
