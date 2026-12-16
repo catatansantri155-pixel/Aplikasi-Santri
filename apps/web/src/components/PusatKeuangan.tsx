@@ -1,4 +1,5 @@
 "use client";
+import ui from "@/app/keuangan-laporan-ui.module.css";
 import { PenandaMuat } from "@/components/Muat";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -62,7 +63,7 @@ export default function PusatKeuangan() {
       setMuat(false);
       return;
     }
-    daftarTagihan(status, periode, kata, hal)
+    Promise.resolve().then(() => daftarTagihan(status, periode, kata, hal))
       .then((v) => {
         if (hidup) setD(v);
       })
@@ -116,16 +117,18 @@ export default function PusatKeuangan() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return (
-    <div className="izin-halaman spp-halaman keuangan-editorial">
+    <div className={`izin-halaman spp-halaman keuangan-editorial ${ui.root} ${ui.finance}`}>
       <KopLayanan
         judul="Keuangan Santri"
         kategori="SPP & pembayaran"
-        keterangan="Kelola tagihan, konfirmasi pembayaran, dan pantau pelunasan."
+        keterangan={profil?.peran === "wali" ? "Pantau tagihan anak dan status bukti pembayaran." : "Kelola tagihan dan pantau pelunasan santri."}
         gambar="/images/fitur/keuangan.webp"
         aksi={
           profil?.peran === "admin" ? (
             <button
               className="tombol tombol-utama"
+              aria-expanded={form}
+              aria-controls={form ? "form-tagihan" : undefined}
               onClick={() => setForm(!form)}
             >
               <Ikon nama={form ? "tutup" : "catatan"} ukuran={18} />
@@ -241,10 +244,14 @@ export default function PusatKeuangan() {
                 }}
               />
             </div>
-            <p className="izin-petunjuk">
-              Filter tanggal / bulan / tahun berdasarkan jatuh tempo tagihan ·
-              WIB
-            </p>
+            <div className={ui.filterNote}>
+              <p className="izin-petunjuk">Filter berdasarkan jatuh tempo tagihan · WIB</p>
+              {(status !== "semua" || periode.mode !== "semua" || cari) && (
+                <button type="button" className="tombol tombol-sekunder" onClick={() => {
+                  setCari(""); setKata(""); setStatus("semua"); setPeriode(SEMUA_PERIODE); setHal(0);
+                }}>Reset filter</button>
+              )}
+            </div>
             {muat && <PenandaMuat teks="Memuat tagihan…" />}
             {galat && (
               <p role="alert" className="pesan-galat">
@@ -254,7 +261,7 @@ export default function PusatKeuangan() {
             {d && (
               <>
                 <div className="spp-hasil">
-                  <span>{d.jumlah} tagihan ditemukan</span>
+                  <span role="status">{d.jumlah} tagihan ditemukan</span>
                   {profil?.peran === "admin" && d.data.length > 0 && (
                     <button className="tombol tombol-sekunder" onClick={unduh}>
                       CSV halaman ini
@@ -300,9 +307,12 @@ export default function PusatKeuangan() {
                           <small>Verifikasi {rupiah(t.menunggu)}</small>
                         )}
                       </div>
-                      <span className={`spp-status spp-${t.status_bayar}`}>
-                        {STATUS_TAGIHAN[t.status_bayar]}
-                      </span>
+                      <div className={ui.billAction}>
+                        <span className={`spp-status spp-${t.status_bayar}`}>
+                          {STATUS_TAGIHAN[t.status_bayar]}
+                        </span>
+                        <span className={ui.detailLink}>Detail <Ikon nama="chevron-kanan" ukuran={15} /></span>
+                      </div>
                     </Link>
                   ))}
                 </div>

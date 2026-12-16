@@ -20,6 +20,8 @@
  * menghormati RLS — wali hanya melihat agregat anaknya sendiri.
  */
 import Link from "next/link";
+import { Ikon } from "@/components/Ikon";
+import ui from "@/app/keuangan-laporan-ui.module.css";
 import PenjagaModul from "@/components/PenjagaModul";
 import KontenGrafik from "@/components/KontenGrafik";
 import KontenRekap from "@/components/KontenRekap";
@@ -45,6 +47,7 @@ export default async function HalamanLaporan({
 
   return (
     <PenjagaModul modul="laporan">
+      <div className={`${ui.root} ${ui.report}`}>
       <header className="master-modul-hero"><div><h1 className="judul-halaman">Laporan</h1>
       <p className="subjudul">
         Ringkasan visual dan rincian tabel kehadiran, hifzh, diniyyah,
@@ -64,7 +67,8 @@ export default async function HalamanLaporan({
               aria-controls={`panel-laporan-${t.kunci}`}
               href={t.href}
             >
-              {t.label}
+              <Ikon nama={t.kunci === "visual" ? "grafik" : "rekap"} ukuran={18} />
+              <span>{t.label}</span>
             </Link>
           );
         })}
@@ -76,6 +80,7 @@ export default async function HalamanLaporan({
         aria-labelledby={`tab-laporan-${tab}`}
       >
         {tab === "visual" ? <KontenGrafik /> : <KontenRekap />}
+      </div>
       </div>
     </PenjagaModul>
   );
