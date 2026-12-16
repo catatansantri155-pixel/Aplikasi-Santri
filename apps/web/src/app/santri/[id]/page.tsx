@@ -33,9 +33,10 @@ import {
   useEffect,
   useMemo,
   useState,
-  type CSSProperties,
+  type ReactNode,
 } from "react";
 import Link from "next/link";
+import gaya from "../santri.module.css";
 import AvatarInisial from "@/components/AvatarInisial";
 import PenandaTahap from "@/components/PenandaTahap";
 import {
@@ -66,6 +67,8 @@ import {
 import {
   LABEL_HASIL_UJIAN,
   LABEL_NILAI_SETORAN,
+  LABEL_JENIS_SETORAN,
+  type JenisSetoran,
   type HasilUjian,
   type NilaiSetoran,
 } from "@/lib/hifzh";
@@ -92,6 +95,13 @@ import {
 
 type KunciTab = "kehadiran" | "hifzh" | "diniyyah" | "catatan";
 
+const JENIS_RINGKAS: Record<JenisSetoran, string> = {
+  BC: "BC · Membaca",
+  BR: "BR · Hafalan baru",
+  TS: "TS · Tes hafalan baru",
+  LM: "LM · Hafalan lama",
+};
+
 const TAB: { kunci: KunciTab; label: string }[] = [
   { kunci: "kehadiran", label: "Kehadiran" },
   { kunci: "hifzh", label: "Hifzh" },
@@ -102,7 +112,7 @@ const TAB: { kunci: KunciTab; label: string }[] = [
 /** Lencana status kehadiran — kelas bersama .lencana di globals.css. */
 function LencanaStatus({ status }: { status: StatusKehadiran }) {
   return (
-    <span className={`lencana lencana--${status}`}>{LABEL_STATUS[status]}</span>
+    <span className={`lencana lencana--${status} ${gaya.badge}`}>{LABEL_STATUS[status]}</span>
   );
 }
 
@@ -123,7 +133,7 @@ function formatTanggal(iso: string): string {
 function LencanaNilai({ nilai }: { nilai: NilaiSetoran }) {
   return (
     <span
-      className={`lencana lencana--besar ${
+      className={`lencana ${gaya.badge} ${
         nilai === "L" ? "lencana--l" : "lencana--u"
       }`}
     >
@@ -136,7 +146,7 @@ function LencanaNilai({ nilai }: { nilai: NilaiSetoran }) {
 function LencanaHasil({ hasil }: { hasil: HasilUjian }) {
   return (
     <span
-      className={`lencana lencana--besar lencana--hasil-${hasil.toLowerCase()}`}
+      className={`lencana ${gaya.badge} lencana--hasil-${hasil.toLowerCase()}`}
     >
       {hasil} · {LABEL_HASIL_UJIAN[hasil]}
     </span>
@@ -162,26 +172,18 @@ const IKON_KATEGORI_CATATAN: Record<
   lainnya: { ikon: "lapisan", warna: "hijau" },
 };
 
-/** Gaya sel tabel ringkasan diniyyah (selaras halaman modul Diniyyah).
- *  Dirampingkan agar tabel muat lebar layar tanpa gulir horizontal. */
-const GAYA_SEL: CSSProperties = {
-  padding: "7px 6px",
-  borderBottom: "1px solid var(--garis)",
-  fontSize: "calc(12px * var(--skala-teks, 1))",
-  textAlign: "left",
-  verticalAlign: "top",
-};
+/** Informasi metodologi tetap tersedia tanpa memenuhi layar pertama. */
+function Bantuan({ judul, children }: { judul: string; children: ReactNode }) {
+  return (
+    <details className={gaya.help}>
+      <summary>{judul}<Ikon nama="chevron-kanan" ukuran={16} /></summary>
+      <div className={gaya.meta}>{children}</div>
+    </details>
+  );
+}
 
-const GAYA_SEL_ANGKA: CSSProperties = {
-  ...GAYA_SEL,
-  textAlign: "right",
-  fontVariantNumeric: "tabular-nums",
-};
-
-/** Label mapel — daftar mapel kini dikelola dari aplikasi (modul
- *  Diniyyah), jadi tidak lagi berlabel contoh. */
-function LabelMapel({ mapel }: { mapel: string }) {
-  return <>{mapel}</>;
+function Kembali() {
+  return <Link href="/santri" className={gaya.back}><Ikon nama="panah-kiri" ukuran={19} />Daftar santri</Link>;
 }
 
 export default function HalamanDetailSantri({
@@ -208,11 +210,14 @@ export default function HalamanDetailSantri({
   const [namaMapel, setNamaMapel] = useState<string[]>([]);
   /** Batas riwayat setoran yang dimuat (50 → 100 → 200, audit Fase 1). */
   const [batasSetoran, setBatasSetoran] = useState(50);
+  const [memuatSetoran, setMemuatSetoran] = useState(true);
+  const [galatSetoran, setGalatSetoran] = useState<string | null>(null);
   const [sumberSetoranContoh, setSumberSetoranContoh] = useState(false);
   const [sumberUjianContoh, setSumberUjianContoh] = useState(false);
   const sumberHifzhContoh = sumberSetoranContoh || sumberUjianContoh;
   const [sumberContoh, setSumberContoh] = useState(false);
   const [tabAktif, setTabAktif] = useState<KunciTab>("kehadiran");
+  const [filterStatus, setFilterStatus] = useState<StatusKehadiran | null>(null);
   const [memuat, setMemuat] = useState(true);
   const [galat, setGalat] = useState<string | null>(null);
 
@@ -286,15 +291,24 @@ export default function HalamanDetailSantri({
      lewat tombol "Muat lebih banyak" (50 → 100 → 200). */
   const muatSetoran = useCallback(
     async (batas: number) => {
-      const hasil = await ambilSetoranSantri(id, batas);
-      setSetoran(hasil.data);
-      setSumberSetoranContoh(hasil.sumber === "contoh");
+      setMemuatSetoran(true);
+      setGalatSetoran(null);
+      try {
+        const hasil = await ambilSetoranSantri(id, batas);
+        setSetoran(hasil.data);
+        setSumberSetoranContoh(hasil.sumber === "contoh");
+      } catch (error: unknown) {
+        setSetoran([]);
+        setGalatSetoran(error instanceof Error ? error.message : "Gagal memuat setoran.");
+      } finally {
+        setMemuatSetoran(false);
+      }
     },
     [id],
   );
 
   useEffect(() => {
-    muatSetoran(batasSetoran).catch(() => setSetoran([]));
+    void muatSetoran(batasSetoran);
   }, [muatSetoran, batasSetoran]);
 
   /* Gerbang per peran (21 Nov 2026): tab & data hifzh hanya untuk
@@ -355,51 +369,32 @@ export default function HalamanDetailSantri({
     return peta;
   }, [logRevisi]);
 
+  const riwayatTampil = filterStatus
+    ? riwayatTerlihat.filter((b) => b.status === filterStatus)
+    : riwayatTerlihat;
+
   if (memuat) {
     return (
-      <div role="status" aria-label="Memuat detail santri">
+      <div className={gaya.root} role="status" aria-label="Memuat detail santri">
         <RangkaKartu />
         <RangkaDaftar jumlah={4} />
       </div>
     );
   }
 
-  if (galat) {
+  if (galat || !santri) {
     return (
-      <section className="kartu">
-        <h2>Data belum bisa dimuat</h2>
-        <p>{galat}</p>
-        <p>
-          <button
-            type="button"
-            className="tombol tombol-sekunder"
-            onClick={() => void muat()}
-          >
-            Coba lagi
-          </button>{" "}
-          <Link href="/santri">Kembali ke daftar santri</Link>
-        </p>
-      </section>
-    );
-  }
-
-  if (!santri) {
-    return (
-      <>
-        {sumberContoh && (
-          <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />
-        )}
-        <section className="kartu">
-          <h2>Santri tidak ditemukan</h2>
-          <p>
-            Santri dengan alamat ini tidak ada, atau akun Anda tidak berhak
-            melihatnya. Orang tua hanya bisa membuka data anaknya sendiri.
-          </p>
-          <p>
-            <Link href="/santri">Kembali ke daftar santri</Link>
-          </p>
+      <div className={gaya.root}>
+        {sumberContoh && <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />}
+        <Kembali />
+        <section className={gaya.empty} role={galat ? "alert" : undefined}>
+          <Ikon nama={galat ? "peringatan" : "santri"} ukuran={30} />
+          <h2>{galat ? "Data belum bisa dimuat" : "Santri tidak ditemukan"}</h2>
+          <p className={gaya.meta}>{galat ?? "Santri tidak tersedia atau akun Anda tidak berhak melihatnya."}</p>
+          {galat && <button className={gaya.secondary} type="button" onClick={() => void muat()}>Coba lagi</button>}
+          <Link className={gaya.secondary} href="/santri">Kembali ke daftar santri</Link>
         </section>
-      </>
+      </div>
     );
   }
 
@@ -408,7 +403,7 @@ export default function HalamanDetailSantri({
      diniyyah; kartu kehadiran mengikuti riwayat yang tersaring. */
   const kartuRingkas: { label: string; nilai: string }[] = [
     ...(lihatHifzh
-      ? [{ label: "Setoran tercatat", nilai: String(setoran.length) }]
+      ? [{ label: "Setoran dimuat", nilai: memuatSetoran || galatSetoran ? "—" : String(setoran.length) }]
       : []),
     {
       label: "Kehadiran",
@@ -438,437 +433,266 @@ export default function HalamanDetailSantri({
   ];
 
   return (
-    <div className="santri-redesign santri-detail">
-      {sumberContoh && (
-        <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />
-      )}
-      {/* Kepala halaman prototipe (PageHeader): tombol kembali
-          kotak + nama sebagai judul + kelas/NIS/wali sebagai sub. */}
-      <div className="kepala-halaman santri-detail-kepala">
-        <Link
-          href="/santri"
-          className="tombol-kembali"
-          aria-label="Kembali ke daftar santri"
-        >
-          <Ikon nama="panah-kiri" ukuran={20} />
-        </Link>
-        <AvatarInisial nama={santri.nama} ukuran="kecil" />
-        <div className="santri-identitas">
-          <h1 className="judul-halaman" style={{ margin: 0 }}>
-            {santri.nama}
-          </h1>
-          <p className="subjudul" style={{ margin: 0 }}>
-            {santri.kelasNama} · Ayah/Wali: {santri.namaAyahWali}
-            {santri.nis ? ` · NIS ${santri.nis}` : ""}
-          </p>
-        </div>
-      </div>
-
-      {/* Kartu ringkas prototipe — angka NYATA santri ini, tersaring
-          per hak peran: jumlah setoran, persen hadir, rata-rata
-          diniyyah. */}
-      <div
-        className="santri-ringkasan"
-        style={{
-          display: "grid",
-          gridTemplateColumns: `repeat(${kartuRingkas.length}, minmax(0, 1fr))`,
-          gap: 12,
-          marginBottom: 16,
-        }}
-      >
-        {kartuRingkas.map((k) => (
-          <div key={k.label} className="santri-metrik">
-            <span className="santri-metrik-label">
-              {k.label}
-            </span>
-            <span className="santri-metrik-nilai">
-              {k.nilai}
-            </span>
+    <div className={gaya.root}>
+      {sumberContoh && <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />}
+      <Kembali />
+      <div className={gaya.profileShell}>
+        <header className={gaya.profile}>
+          <AvatarInisial nama={santri.nama} ukuran="besar" />
+          <div className={gaya.profileInfo}>
+            <h1 className={gaya.name}>{santri.nama}</h1>
+            <div className={gaya.profileMeta}>
+              <span className={gaya.classBadge}>{santri.kelasNama}</span>
+              {santri.nis && <span>NIS {santri.nis}</span>}
+              {!santri.statusAktif && <span className={`lencana lencana--netral ${gaya.badge}`}>Nonaktif</span>}
+            </div>
+            <p className={gaya.meta}>Ayah/Wali: {santri.namaAyahWali}</p>
           </div>
-        ))}
+        </header>
+
+        <dl className={gaya.metrics} aria-label="Ringkasan perkembangan santri">
+          {kartuRingkas.map((k) => (
+            <div key={k.label} className={gaya.metric}>
+              <dt className={gaya.metricLabel}>{k.label}</dt>
+              <dd className={gaya.metricValue}>{k.nilai}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
 
-      {/* Kerangka tab pill — bisa diklik; tab Hifzh/Diniyyah hanya
-          dirender untuk peran yang berhak atas datanya. */}
-      <div role="tablist" aria-label="Bagian data santri" className="tab-pil">
-        {tabTerlihat.map((t) => {
+      <div role="tablist" aria-label="Bagian data santri" className={gaya.tabs}>
+        {tabTerlihat.map((t, i) => {
           const aktifTab = tabEfektif === t.kunci;
           return (
-            <button
-              key={t.kunci}
-              role="tab"
-              aria-selected={aktifTab}
+            <button key={t.kunci} type="button" role="tab" id={`tab-${t.kunci}`}
+              aria-controls={`panel-${t.kunci}`} aria-selected={aktifTab}
+              tabIndex={aktifTab ? 0 : -1}
               onClick={() => setTabAktif(t.kunci)}
-            >
-              <Ikon nama={t.kunci} ukuran={18} />
-              {t.label}
+              onKeyDown={(e) => {
+                let berikut: number;
+                if (e.key === "ArrowRight") berikut = (i + 1) % tabTerlihat.length;
+                else if (e.key === "ArrowLeft") berikut = (i - 1 + tabTerlihat.length) % tabTerlihat.length;
+                else if (e.key === "Home") berikut = 0;
+                else if (e.key === "End") berikut = tabTerlihat.length - 1;
+                else return;
+                e.preventDefault();
+                const tujuan = tabTerlihat[berikut].kunci;
+                setTabAktif(tujuan);
+                e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`#tab-${tujuan}`)?.focus();
+              }}>
+              <Ikon nama={t.kunci} ukuran={20} />
+              <span>{t.label}</span>
             </button>
           );
         })}
       </div>
 
-      {tabEfektif === "kehadiran" && (
-        <>
-          <section className="kartu">
-            <h2>Ringkasan kehadiran</h2>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {STATUS_KEHADIRAN.map((s) => (
-                <span
-                  key={s}
-                  className={`lencana lencana--besar lencana--${s}`}
-                >
-                  {LABEL_STATUS[s]}: {ringkasan[s]}
-                </span>
-              ))}
-            </div>
-            <p className="catatan-kaki" style={{ marginTop: 10 }}>
-              Dari {riwayatTerlihat.length} sesi terakhir yang tercatat (
-              {lihatHifzh && lihatDiniyyah
-                ? "hifzh & diniyyah"
-                : lihatHifzh
-                  ? "sesi hifzh"
-                  : "sesi diniyyah"}
-              ). Rekap pekanan dan semesteran lengkap ada di modul Rekap.
-            </p>
-          </section>
-
-          <section className="kartu">
-            <h2>Riwayat kehadiran</h2>
-            {riwayatTerlihat.length === 0 && (
-              <p>Belum ada catatan kehadiran untuk santri ini.</p>
-            )}
-            <div style={{ display: "grid", gap: 10 }}>
-              {riwayatTerlihat.map((b) => (
-                <div
-                  key={b.id}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    gap: 10,
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600 }}>
-                      {formatTanggal(b.tanggal)}
-                    </div>
-                    <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
-                      {LABEL_SESI[b.sesiJenis]} · {b.jamLabel}
-                      {b.pengisiNama ? ` · diisi ${b.pengisiNama}` : ""}
-                    </div>
-                    {(logPerBaris.get(b.id) ?? []).map((l) => (
-                      <div
-                        key={l.id}
-                        style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}
-                      >
-                        Direvisi admin dari {LABEL_STATUS[l.statusLama]}:{" "}
-                        {l.alasan}
-                      </div>
-                    ))}
-                  </div>
-                  <LencanaStatus status={b.status} />
-                </div>
-              ))}
-            </div>
-          </section>
-        </>
-      )}
-
-      {tabEfektif === "hifzh" && (
-        <>
-          <section className="kartu">
-            <h2>Riwayat setoran Buku Hafalan</h2>
-            {setoran.length === 0 && (
-              <p>Belum ada setoran tercatat untuk santri ini.</p>
-            )}
-            <div style={{ display: "grid", gap: 12 }}>
-              {setoran.map((s) => (
-                <div
-                  key={s.id}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    gap: 10,
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600 }}>
-                      {s.jenis} · {s.surat} ayat {s.ayatDari}–{s.ayatSampai}
-                    </div>
-                    <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
-                      {formatTanggal(s.tanggalMasehi)} ({s.tanggalHijriah}) ·
-                      Halaman {s.halaman} · RG {s.rg} · KK {s.kk} · KB {s.kb}
-                    </div>
-                    {s.catatanRincian && (
-                      <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
-                        Rincian kesalahan: {s.catatanRincian}
-                      </div>
-                    )}
-                    <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
-                      Penyimak: {s.penyimakNama}
-                      {s.tugasBerikutnya
-                        ? ` · Tugas berikutnya: ${s.tugasBerikutnya}`
-                        : ""}
-                    </div>
-                  </div>
-                  <LencanaNilai nilai={s.nilaiHuruf} />
-                </div>
-              ))}
-            </div>
-            {setoran.length >= batasSetoran && batasSetoran < 200 && (
-              <p style={{ marginTop: 12 }}>
-                <button
-                  type="button"
-                  className="tombol tombol-sekunder"
-                  onClick={() => setBatasSetoran((b) => (b < 100 ? 100 : 200))}
-                >
-                  Muat lebih banyak setoran (kini menampilkan {batasSetoran}{" "}
-                  terakhir)
-                </button>
-              </p>
-            )}
-            <p className="catatan-kaki" style={{ marginTop: 10 }}>
-              Nilai L (Lancar) / U (Ulang) dihitung otomatis dari kesalahan
-              RG/KK/KB mengikuti aturan Buku Hafalan. Grafik perkembangan
-              mingguan & bulanan ada di halaman Rekap.
-            </p>
-          </section>
-
-          <section className="kartu">
-            <h2>Tes semester hifzh (ringkas)</h2>
-            {ujian.length === 0 && (
-              <p>Belum ada baris tes semester untuk santri ini.</p>
-            )}
-            <div style={{ display: "grid", gap: 10 }}>
-              {ujian.map((u) => (
-                <div
-                  key={u.id}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    gap: 10,
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600 }}>Juz {u.juz}</div>
-                    <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
-                      Halaman {u.halaman} · RG {u.rg} · KK {u.kk} · KB {u.kb}
-                    </div>
-                  </div>
-                  <LencanaHasil hasil={u.hasil} />
-                </div>
-              ))}
-            </div>
-            <p className="catatan-kaki" style={{ marginTop: 10 }}>
-              Hasil per juz (M/BS/B/C/K/G) dihitung dari KB hasil konversi
-              bertahap: 3 RG = 1 KK, 3 KK = 1 KB. Sekali majelis tes adalah 2
-              lembar.
-            </p>
-          </section>
-
-          {sumberHifzhContoh && (
-            <p className="catatan-kaki">
-              Catatan mode contoh: id santri contoh modul hifzh sudah
-              diselaraskan induk (2 Nov 2026) dengan daftar santri contoh utama,
-              jadi riwayat tab ini terisi untuk santri yang punya setoran
-              contoh. Pada data Supabase, setoran dan ujian terikat langsung ke
-              id santri ini.
-            </p>
-          )}
-        </>
-      )}
-
-      {tabEfektif === "diniyyah" && (
-        <>
-          <section className="kartu">
-            <h2>Nilai diniyyah per mapel</h2>
-            <p>
-              Daftar mata pelajaran (
-              {(namaMapel.length > 0
-                ? namaMapel
-                : MAPEL_DINIYYAH_CONTOH
-              ).join(", ")}
-              ) dikelola dari modul Diniyyah oleh admin &amp; pengajar
-              diniyyah — sesuaikan dari sana bila jadwal resmi pondok
-              berubah.
-            </p>
-            <p>
-              Kolom rata-rata memakai <strong>rumus sementara</strong>{" "}
-              (rata-rata sederhana). {CATATAN_RUMUS_SEMENTARA}
-            </p>
-            <div className="tabel-bungkus tabel-adaptif">
-              <table
-                style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                }}
-              >
-                <thead>
-                  <tr>
-                    <th style={GAYA_SEL}>Mapel</th>
-                    <th style={GAYA_SEL_ANGKA}>Rata-rata harian</th>
-                    <th style={GAYA_SEL_ANGKA}>Ujian gasal</th>
-                    <th style={GAYA_SEL_ANGKA}>Ujian genap</th>
-                    <th style={GAYA_SEL_ANGKA}>
-                      Rata-rata gabungan
-                      <span
-                        style={{
-                          display: "block",
-                          fontSize: "calc(12px * var(--skala-teks, 1))",
-                          fontWeight: 600,
-                          color: "var(--teks-redup)",
-                        }}
-                      >
-                        rumus sementara
-                      </span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ringkasanDiniyyah.map((r) => (
-                    <tr key={r.mapel}>
-                      <td data-label="Mapel" style={GAYA_SEL}>
-                        <LabelMapel mapel={r.mapel} />
-                      </td>
-                      <td data-label="Harian" style={GAYA_SEL_ANGKA}>
-                        {formatNilai(r.rataHarian)}
-                        {r.jumlahNilaiHarian > 0 && (
-                          <span
-                            style={{
-                              display: "block",
-                              fontSize: "calc(12px * var(--skala-teks, 1))",
-                              color: "var(--teks-redup)",
-                            }}
-                          >
-                            dari {r.jumlahNilaiHarian} nilai
-                          </span>
-                        )}
-                      </td>
-                      <td data-label="Ujian gasal" style={GAYA_SEL_ANGKA}>
-                        {formatNilai(r.ujianGasal)}
-                      </td>
-                      <td data-label="Ujian genap" style={GAYA_SEL_ANGKA}>
-                        {formatNilai(r.ujianGenap)}
-                      </td>
-                      <td
-                        data-label="Gabungan"
-                        style={{ ...GAYA_SEL_ANGKA, fontWeight: 600 }}
-                      >
-                        {formatNilai(r.rataGabungan)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <h3 style={{ margin: "16px 0 6px", fontSize: 15 }}>
-              Rincian nilai harian terakhir
-            </h3>
-            {harianDiniyyah.length === 0 ? (
-              <p>Belum ada nilai harian untuk santri ini.</p>
-            ) : (
-              <div style={{ display: "grid", gap: 6 }}>
-                {harianDiniyyah.slice(0, 10).map((n) => (
-                  <div
-                    key={n.id}
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      gap: 10,
-                      paddingBottom: 6,
-                      borderBottom: "1px solid var(--garis)",
-                      fontSize: "calc(13px * var(--skala-teks, 1))",
-                    }}
-                  >
-                    <span>
-                      {formatTanggal(n.tanggal)} ·{" "}
-                      <LabelMapel mapel={n.mapel} />
-                    </span>
-                    <strong style={{ fontVariantNumeric: "tabular-nums" }}>
-                      {formatNilai(n.nilai)}
-                    </strong>
-                  </div>
+      {/* Semua aria-controls menunjuk panel yang ada; hanya panel aktif dan
+          diizinkan dirender dengan data. Tidak membuka tab yang dibatasi. */}
+      {tabTerlihat.filter((t) => t.kunci !== tabEfektif).map((t) => (
+        <div className={gaya.panel} key={t.kunci} id={`panel-${t.kunci}`}
+          role="tabpanel" aria-labelledby={`tab-${t.kunci}`} hidden />
+      ))}
+      <div key={tabEfektif} className={gaya.panel} role="tabpanel" id={`panel-${tabEfektif}`} aria-labelledby={`tab-${tabEfektif}`} tabIndex={0}>
+        {tabEfektif === "kehadiran" && (
+          <>
+            <section className={gaya.card}>
+              <div className={gaya.cardHead}>
+                <h2>Ringkasan kehadiran</h2>
+                <span className={gaya.meta}>{riwayatTerlihat.length} sesi tercatat</span>
+              </div>
+              <div className={gaya.statusGrid} role="group" aria-label="Saring riwayat berdasarkan status">
+                {STATUS_KEHADIRAN.map((s) => (
+                  <button key={s} type="button" className={`lencana--${s} ${gaya.statusButton}`}
+                    aria-pressed={filterStatus === s} aria-label={`${LABEL_STATUS[s]}: ${ringkasan[s]} sesi`}
+                    onClick={() => setFilterStatus((lama) => lama === s ? null : s)}>
+                    <strong>{ringkasan[s]}</strong><span>{LABEL_STATUS[s]}</span>
+                  </button>
                 ))}
               </div>
+              <p className={gaya.meta}>
+                {lihatHifzh && lihatDiniyyah ? "Sesi hifzh & diniyyah" : lihatHifzh ? "Sesi hifzh" : "Sesi diniyyah"}. Rekap pekanan dan semesteran tersedia di modul Rekap.
+              </p>
+            </section>
+            <section className={gaya.card}>
+              <div className={gaya.cardHead}>
+                <h2>Riwayat kehadiran</h2>
+                {filterStatus && <button className={gaya.textAction} type="button" onClick={() => setFilterStatus(null)}>Lihat semua</button>}
+              </div>
+              {filterStatus && <p className={gaya.meta} role="status">{LABEL_STATUS[filterStatus]} · {riwayatTampil.length} sesi</p>}
+              {riwayatTampil.length === 0 ? (
+                <p className={gaya.meta}>{filterStatus ? "Tidak ada riwayat dengan status ini." : "Belum ada catatan kehadiran untuk santri ini."}</p>
+              ) : (
+                <ul className={gaya.records}>
+                  {riwayatTampil.map((b) => (
+                    <li key={b.id} className={gaya.record}>
+                      <div className={gaya.recordHead}>
+                        <div className={gaya.recordInfo}>
+                          <time className={gaya.rowTitle} dateTime={b.tanggal}>{formatTanggal(b.tanggal)}</time>
+                          <span className={gaya.meta}>{LABEL_SESI[b.sesiJenis]} · {b.jamLabel}</span>
+                          {b.pengisiNama && <span className={gaya.meta}>Diisi {b.pengisiNama}</span>}
+                        </div>
+                        <LencanaStatus status={b.status} />
+                      </div>
+                      {(logPerBaris.get(b.id) ?? []).map((l) => (
+                        <p key={l.id} className={`${gaya.meta} ${gaya.revision}`}>Direvisi admin dari {LABEL_STATUS[l.statusLama]}: {l.alasan}</p>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
+
+        {tabEfektif === "hifzh" && (
+          <>
+            <section className={gaya.card} aria-busy={memuatSetoran}>
+              <div className={gaya.cardHead}>
+                <h2>Riwayat setoran</h2>
+                {!memuatSetoran && !galatSetoran && <span className={gaya.meta}>{setoran.length} dimuat</span>}
+              </div>
+              {memuatSetoran && <RangkaDaftar jumlah={2} />}
+              {galatSetoran && <div className={gaya.empty} role="alert">
+                <p className={gaya.meta}>{galatSetoran}</p>
+                <button type="button" className={gaya.secondary} onClick={() => void muatSetoran(batasSetoran)}>Coba lagi</button>
+              </div>}
+              {!memuatSetoran && !galatSetoran && (
+                setoran.length === 0 ? <p className={gaya.meta}>Belum ada setoran tercatat untuk santri ini.</p> : (
+                  <ul className={gaya.records}>
+                    {setoran.map((s) => (
+                      <li key={s.id} className={gaya.record}>
+                        <div className={gaya.recordHead}>
+                          <div className={gaya.recordInfo}>
+                            <span className={gaya.rowTitle}>{s.surat} · ayat {s.ayatDari}–{s.ayatSampai}</span>
+                            <span className={gaya.meta}>{JENIS_RINGKAS[s.jenis]}</span>
+                          </div>
+                          <LencanaNilai nilai={s.nilaiHuruf} />
+                        </div>
+                        <time className={gaya.meta} dateTime={s.tanggalMasehi}>{formatTanggal(s.tanggalMasehi)} · {s.tanggalHijriah}</time>
+                        <span className={gaya.meta}>Hal. {s.halaman} · RG {s.rg} · KK {s.kk} · KB {s.kb}</span>
+                        {s.catatanRincian && <p className={gaya.note}>Rincian kesalahan: {s.catatanRincian}</p>}
+                        <span className={gaya.meta}>Penyimak: {s.penyimakNama}</span>
+                        {s.tugasBerikutnya && <p className={gaya.note}>Tugas berikutnya: {s.tugasBerikutnya}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                )
+              )}
+              {!memuatSetoran && !galatSetoran && setoran.length >= batasSetoran && batasSetoran < 200 && (
+                <button type="button" className={gaya.secondary} onClick={() => setBatasSetoran((b) => b < 100 ? 100 : 200)}>Muat lebih banyak ({batasSetoran} terakhir)</button>
+              )}
+              <Bantuan judul="Cara penilaian setoran">
+                <p>Nilai L (Lancar) / U (Ulang) dihitung otomatis dari kesalahan RG/KK/KB mengikuti aturan Buku Hafalan. Grafik mingguan dan bulanan tersedia di modul Rekap.</p>
+                {Object.values(LABEL_JENIS_SETORAN).map((label) => <p key={label}>{label}</p>)}
+              </Bantuan>
+            </section>
+            <section className={gaya.card}>
+              <div className={gaya.cardHead}><h2>Tes semester hifzh</h2><span className={gaya.meta}>{ujian.length} hasil</span></div>
+              {ujian.length === 0 ? <p className={gaya.meta}>Belum ada hasil tes semester untuk santri ini.</p> : (
+                <ul className={gaya.records}>
+                  {ujian.map((u) => (
+                    <li key={u.id} className={gaya.record}>
+                      <div className={gaya.recordHead}>
+                        <div className={gaya.recordInfo}><span className={gaya.rowTitle}>Juz {u.juz}</span>
+                          <span className={gaya.meta}>Hal. {u.halaman} · RG {u.rg} · KK {u.kk} · KB {u.kb}</span>
+                        </div>
+                        <LencanaHasil hasil={u.hasil} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Bantuan judul="Cara penilaian tes">
+                <p>Hasil per juz (M/BS/B/C/K/G) dihitung dari KB hasil konversi bertahap: 3 RG = 1 KK, 3 KK = 1 KB. Sekali majelis tes adalah 2 lembar.</p>
+              </Bantuan>
+            </section>
+            {sumberHifzhContoh && <p className={gaya.meta}>Riwayat dan hasil tes Hifzh menggunakan data contoh fiksi.</p>}
+          </>
+        )}
+
+        {tabEfektif === "diniyyah" && (
+          <>
+            <section className={gaya.card}>
+              <div className={gaya.cardHead}><h2>Nilai per mata pelajaran</h2><span className={gaya.meta}>{ringkasanDiniyyah.length} mapel</span></div>
+              <p className={gaya.meta}>Rata-rata gabungan menggunakan rumus sementara.</p>
+              <div className={gaya.subjects}>
+                {ringkasanDiniyyah.map((r) => (
+                  <article key={r.mapel} className={gaya.subject}>
+                    <div className={gaya.subjectHead}>
+                      <h3>{r.mapel}</h3>
+                      <div className={gaya.subjectAverage}>
+                        <span className={gaya.meta}>Gabungan</span><strong>{formatNilai(r.rataGabungan)}</strong>
+                      </div>
+                    </div>
+                    <dl className={gaya.subjectScores}>
+                      <div><dt>Harian</dt><dd>{formatNilai(r.rataHarian)}</dd>{r.jumlahNilaiHarian > 0 && <span className={gaya.meta}>{r.jumlahNilaiHarian} nilai</span>}</div>
+                      <div><dt>Ujian gasal</dt><dd>{formatNilai(r.ujianGasal)}</dd></div>
+                      <div><dt>Ujian genap</dt><dd>{formatNilai(r.ujianGenap)}</dd></div>
+                    </dl>
+                  </article>
+                ))}
+              </div>
+              <Bantuan judul="Rumus dan daftar mata pelajaran">
+                <p>{CATATAN_RUMUS_SEMENTARA}</p>
+                <p>Mata pelajaran ({(namaMapel.length > 0 ? namaMapel : MAPEL_DINIYYAH_CONTOH).join(", ")}) dikelola dari modul Diniyyah oleh admin dan pengajar diniyyah.</p>
+              </Bantuan>
+            </section>
+            <section className={gaya.card}>
+              <div className={gaya.cardHead}><h2>Nilai harian terakhir</h2><span className={gaya.meta}>{Math.min(10, harianDiniyyah.length)} dari {harianDiniyyah.length}</span></div>
+              {harianDiniyyah.length === 0 ? <p className={gaya.meta}>Belum ada nilai harian untuk santri ini.</p> : (
+                <ul className={gaya.records}>
+                  {harianDiniyyah.slice(0, 10).map((n) => (
+                    <li key={n.id} className={gaya.record}>
+                      <div className={gaya.recordHead}>
+                        <div className={gaya.recordInfo}><span className={gaya.rowTitle}>{n.mapel}</span><time className={gaya.meta} dateTime={n.tanggal}>{formatTanggal(n.tanggal)}</time></div>
+                        <strong className={gaya.rowTitle}>{formatNilai(n.nilai)}</strong>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className={gaya.card}>
+              <h2>Jadwal diniyyah</h2>
+              {jadwalDiniyyah.length === 0 ? <p className={gaya.meta}>Slot jadwal belum tersedia.</p> : (
+                <ul className={gaya.records}>
+                  {jadwalDiniyyah.map((j) => (
+                    <li key={j.id} className={gaya.record}><div className={gaya.scheduleRow}><span className={gaya.rowTitle}>{j.jamLabel}</span><span className={gaya.meta}>{j.mapel ?? "Belum ditetapkan"}</span></div></li>
+                  ))}
+                </ul>
+              )}
+              {jadwalDiniyyah.some((j) => !j.mapel) && <p className={gaya.meta}>Mapel yang belum ditetapkan menunggu jadwal resmi pondok.</p>}
+            </section>
+          </>
+        )}
+
+        {tabEfektif === "catatan" && (
+          <section className={gaya.card}>
+            <div className={gaya.cardHead}><h2>Catatan keseharian</h2><span className={gaya.meta}>{catatan.length} catatan</span></div>
+            {catatan.length === 0 ? <p className={gaya.meta}>Belum ada catatan untuk santri ini.</p> : (
+              <ul className={gaya.records}>
+                {catatan.map((c) => {
+                  const ikonKat = IKON_KATEGORI_CATATAN[c.kategori];
+                  return (
+                    <li key={c.id} className={gaya.record}>
+                      <div className={gaya.noteRow}>
+                        <LingkaranIkon nama={ikonKat.ikon} warna={ikonKat.warna} />
+                        <div className={gaya.noteContent}>
+                          <span className={gaya.rowTitle}>{LABEL_KATEGORI_CATATAN[c.kategori]}</span>
+                          <time className={gaya.meta} dateTime={c.tanggal}>{formatTanggal(c.tanggal)}</time>
+                          <p className={gaya.note}>{c.isi}</p>
+                          <p className={gaya.meta}>Pelapor: {c.pelaporNama}</p>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </section>
-
-          <section className="kartu">
-            <h2>Slot jadwal diniyyah</h2>
-            <div style={{ display: "grid", gap: 8 }}>
-              {jadwalDiniyyah.map((j) => (
-                <div
-                  key={j.id}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    gap: 10,
-                  }}
-                >
-                  <span style={{ fontWeight: 600 }}>{j.jamLabel}</span>
-                  <span style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
-                    {j.mapel ?? "Mapel menunggu PDF jadwal resmi"}
-                  </span>
-                </div>
-              ))}
-              {jadwalDiniyyah.length === 0 && (
-                <p>Slot jadwal belum tersedia.</p>
-              )}
-            </div>
-          </section>
-        </>
-      )}
-
-      {tabEfektif === "catatan" && (
-        <section className="kartu">
-          <h2>Catatan keseharian santri ini</h2>
-          {catatan.length === 0 && <p>Belum ada catatan untuk santri ini.</p>}
-          <div style={{ display: "grid", gap: 14 }}>
-            {catatan.map((c) => {
-              const ikonKat = IKON_KATEGORI_CATATAN[c.kategori];
-              return (
-                <div
-                  key={c.id}
-                  style={{ display: "flex", gap: 12, alignItems: "flex-start" }}
-                >
-                  <LingkaranIkon nama={ikonKat.ikon} warna={ikonKat.warna} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "flex-start",
-                        gap: 10,
-                      }}
-                    >
-                      <div style={{ fontWeight: 600 }}>
-                        {LABEL_KATEGORI_CATATAN[c.kategori]}
-                      </div>
-                      <span
-                        style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}
-                      >
-                        {formatTanggal(c.tanggal)}
-                      </span>
-                    </div>
-                    <p style={{ margin: "4px 0" }}>{c.isi}</p>
-                    <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
-                      Pelapor: {c.pelaporNama}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          <p className="catatan-kaki" style={{ marginTop: 10 }}>
-            Catatan dibaca dari lapisan data catatan (database pada mode
-            Supabase) dan nama pelapor selalu terisi otomatis dari akun yang
-            masuk — tidak bisa dikosongkan.
-          </p>
-        </section>
-      )}
+        )}
+      </div>
     </div>
   );
 }
