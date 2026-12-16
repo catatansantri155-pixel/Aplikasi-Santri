@@ -98,7 +98,7 @@ export default function FormPembayaran({
     }
   }
   return (
-    <section className="izin-panel">
+    <section className="izin-panel" id="form-pembayaran">
       <h2>{wali ? "Konfirmasi pembayaran" : "Catat pembayaran diterima"}</h2>
       <p className="izin-petunjuk">
         {wali

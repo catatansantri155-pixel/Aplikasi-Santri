@@ -91,7 +91,7 @@ export default function FormTagihan({
     }
   }
   return (
-    <section className="izin-panel">
+    <section className="izin-panel" id="form-tagihan">
       <h2>Terbitkan tagihan</h2>
       <p className="izin-petunjuk">
         Nominal yang sama diterapkan kepada semua santri terpilih. Maksimal 500

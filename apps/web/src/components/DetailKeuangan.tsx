@@ -1,4 +1,5 @@
 "use client";
+import ui from "@/app/keuangan-laporan-ui.module.css";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -70,6 +71,10 @@ export default function DetailKeuangan({ id }: { id: string }) {
     } | null>(null),
     [catatan, setCatatan] = useState(""),
     [pesan, setPesan] = useState("");
+  const konfirmasiRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (pilih) konfirmasiRef.current?.focus();
+  }, [pilih]);
   const generasi = useRef(0),
     kunci = useRef(false);
   const refresh = useCallback(async () => {
@@ -133,13 +138,13 @@ export default function DetailKeuangan({ id }: { id: string }) {
     }
   }
   return (
-    <div className="izin-halaman spp-halaman keuangan-editorial">
+    <div className={`izin-halaman spp-halaman keuangan-editorial ${ui.root} ${ui.finance}`}>
       <Link href="/keuangan" className="izin-kembali">
         ← Semua tagihan
       </Link>
       <header className="master-modul-hero"><div><h1 className="judul-halaman">Detail Tagihan</h1></div></header>
       {muat && <PenandaMuat teks="Memuat tagihan…" />}
-      {galat && (
+      {galat && !pilih && (
         <p className="pesan-galat" role="alert">
           {galat}
         </p>
@@ -207,6 +212,8 @@ export default function DetailKeuangan({ id }: { id: string }) {
                 <button
                   className="tombol tombol-utama"
                   disabled={muat || sibuk}
+                  aria-expanded={form}
+                  aria-controls={form ? "form-pembayaran" : undefined}
                   onClick={() => {
                     setForm(!form);
                     setPilih(null);
@@ -258,7 +265,7 @@ export default function DetailKeuangan({ id }: { id: string }) {
             />
           )}
           {pilih && (
-            <section className="izin-panel spp-konfirmasi">
+            <section className="izin-panel spp-konfirmasi" ref={konfirmasiRef} tabIndex={-1} aria-label="Konfirmasi tindakan keuangan">
               <h2>{LABEL_AKSI[pilih.aksi]}?</h2>
               {pilih.nominal && <strong>{rupiah(pilih.nominal)}</strong>}
               <p>
@@ -279,6 +286,7 @@ export default function DetailKeuangan({ id }: { id: string }) {
                   onChange={(e) => setCatatan(e.target.value)}
                 />
               </label>
+              {galat && <p role="alert" className="pesan-galat">{galat}</p>}
               <div className="izin-tindakan">
                 <button
                   className="tombol tombol-utama"

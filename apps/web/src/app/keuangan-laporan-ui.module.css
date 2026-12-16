@@ -1,0 +1,135 @@
+/* Tahap 5 — isolated finance and reports, following the shared UI tokens. */
+.root { display:grid; gap:12px; width:100%; min-width:0; margin:0 auto; color:var(--teks); font-size:var(--ui-size-body); line-height:1.55; }
+.root *, .root *::before, .root *::after { box-sizing:border-box; }
+.root :is(section,article,form,fieldset,dl,div,label) { min-width:0; }
+.root :is(p,h1,h2,h3,dd,dt,strong,small) { overflow-wrap:anywhere; }
+.root :is(h2,h3,p,dl) { margin:0; }
+:global(html[data-tema="gelap"]) .root { color-scheme:dark; }
+:global(html[data-tema="terang"]) .root { color-scheme:light; }
+:global(.kerangka[data-halaman] .konten) .root :is(h2,h3) { font-size:var(--ui-size-section); font-weight:600; line-height:1.4; letter-spacing:-.01em; }
+:global(.kerangka[data-halaman] .konten) .root h3 { font-size:var(--ui-size-card); }
+:global(.kerangka[data-halaman] .konten) .root :is(:global(.master-modul-hero),:global(.layanan-kop)) { margin:0; padding:0 0 8px; }
+.root :global(.layanan-kop .izin-eyebrow) { display:none; }
+:global(.kerangka[data-halaman] .konten) .root :global(.izin-kembali) { justify-self:start; margin:0; min-height:44px; display:flex; align-items:center; }
+.root :global(.layanan-aksi-utama) { min-width:0; }
+:global(.kerangka[data-halaman] .konten) .root :is(button,summary) { min-height:44px; min-width:44px; max-width:100%; white-space:normal; line-height:1.4; overflow-wrap:anywhere; font-size:var(--ui-size-control); font-weight:500; border-radius:var(--ui-radius-control); }
+.root :is(button,a,summary,input,select,textarea):focus-visible { outline:2px solid var(--ui-accent); outline-offset:2px; }
+:global(.kerangka[data-halaman] .konten) .root :is(input:not([type=hidden]),select,textarea) { max-width:100%; width:100%; min-width:0; min-height:44px; font-size:var(--ui-size-input)!important; color:var(--teks); background:var(--permukaan); border:1px solid var(--masukan); border-radius:var(--ui-radius-control); padding:8px 10px; }
+.root label { display:grid; gap:5px; font-size:var(--ui-size-control); line-height:1.45; font-weight:500; min-width:0; }
+.root textarea { resize:vertical; }
+.root input[type=file] { padding:7px!important; font-size:var(--ui-size-control)!important; }
+.root input[type=file]::file-selector-button { font:inherit; border:1px solid var(--ui-card-border); background:var(--permukaan); color:var(--teks); border-radius:6px; padding:8px; margin-right:8px; }
+.root :is(:global(.izin-petunjuk),:global(.catatan-kaki),:global(.analitik-catatan)) { font-size:var(--ui-size-caption); color:var(--teks-redup); line-height:1.6; font-weight:400; }
+.root [id], .root :global(.spp-konfirmasi) { scroll-margin-top:90px; }
+:global(.kerangka[data-halaman] .konten) .finance:global(.keuangan-editorial) :is(:global(.izin-panel),:global(.spp-pembayaran)) {
+ display:grid; gap:12px; margin:0; padding:14px; border:1px solid var(--ui-card-border); background:var(--ui-card-fill); border-radius:var(--ui-radius-card); box-shadow:none; overflow:visible;
+}
+:global(.kerangka[data-halaman] .konten) .finance:global(.keuangan-editorial) :global(.spp-kpi) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:0; border:0; overflow:visible; }
+:global(.kerangka[data-halaman] .konten) .finance:global(.keuangan-editorial) :global(.spp-kpi) > div { display:grid; align-content:start; gap:6px; padding:12px; border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-card); background:var(--ui-card-fill); }
+:global(.kerangka[data-halaman] .konten) .finance:global(.keuangan-editorial) :global(.spp-kpi) > div:first-child { background:linear-gradient(145deg,var(--ui-accent-soft),var(--permukaan)); border-color:color-mix(in srgb,var(--ui-accent) 25%,var(--garis)); }
+:global(.kerangka[data-halaman] .konten) .finance:global(.keuangan-editorial) :global(.spp-kpi) span { margin:0; font-size:var(--ui-size-caption); line-height:1.4; }
+:global(.kerangka[data-halaman] .konten) .finance:global(.keuangan-editorial) :global(.spp-kpi) strong { font-size:calc(17px * var(--skala-teks,1)); font-weight:600; letter-spacing:-.025em; font-variant-numeric:tabular-nums; line-height:1.3; }
+.finance :global(.spp-progres) > div:first-child { font-size:var(--ui-size-control); gap:8px; }
+.finance :global(.spp-progres) small { font-size:var(--ui-size-caption); line-height:1.5; }
+.finance :global(.spp-progres-jalur) { height:8px; margin:8px 0; }
+.finance :global(.izin-filter) { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px!important; margin:0!important; align-items:start; }
+.finance :global(.izin-filter) > * { width:100%; max-width:none; min-width:0; }
+.finance :global(.layanan-pencarian) { grid-column:1/-1; }
+.finance :global(.filter-periode) { display:grid; gap:8px; padding:0; margin:0; }
+.filterNote { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between; }
+.filterNote p { flex:1 1 160px; }
+.finance :global(.spp-hasil) { margin:0; flex-wrap:wrap; align-items:center; gap:8px; font-size:var(--ui-size-caption); color:var(--teks-redup); }
+:global(.kerangka[data-halaman] .konten) .finance:global(.keuangan-editorial) :global(.keuangan-register) { border:0; overflow:visible; gap:8px; border-radius:0; }
+:global(.kerangka[data-halaman] .konten) .finance:global(.keuangan-editorial) :global(.keuangan-register .spp-tagihan) { background:var(--permukaan); border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); padding:12px; margin:0; gap:10px; }
+.finance :global(.keuangan-register .spp-tagihan:hover) { border-color:var(--ui-accent); }
+.finance :global(.spp-tagihan) p { margin:2px 0; }
+.finance :global(.spp-tagihan) small { margin:2px 0; }
+.finance :global(.spp-tagihan .spp-label-mobile) { font-weight:400; }
+.billAction { display:flex; flex-wrap:wrap; align-items:center; gap:6px; justify-content:space-between; }
+.detailLink { display:inline-flex; gap:3px; align-items:center; color:var(--ui-accent); font-weight:500; }
+:global(.kerangka[data-halaman] .konten) .finance:global(.keuangan-editorial) :global(.spp-status) { border-radius:7px; padding:5px 8px; font-size:var(--ui-size-caption); font-weight:500; line-height:1.35; }
+.finance :global(.spp-belum_bayar) { color:var(--teks); background:var(--redup); }
+.finance :global(.spp-detail-kop) { gap:10px; }
+.finance :global(.spp-detail-kop) > div { display:grid; gap:5px; }
+.finance :global(.spp-detail-kop) > div:last-child { padding:12px; background:linear-gradient(145deg,var(--ui-accent-soft),var(--permukaan)); border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); min-width:0; }
+.finance :global(.spp-detail-kop) h2 { margin:0; }
+.finance :global(.spp-detail-kop) small, .finance :global(.spp-detail-kop) > div:last-child > span { font-size:var(--ui-size-caption); }
+.finance :global(.spp-total) { display:grid; gap:0; margin:0; grid-template-columns:minmax(0,1fr); }
+.finance :global(.spp-total) > div { display:flex; justify-content:space-between; gap:10px; border-bottom:1px solid var(--garis); padding:8px 0; align-items:start; }
+.finance :global(.spp-total) dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
+.finance :global(.spp-instruksi),.finance :global(.spp-pesan) { margin:0; padding:12px; border:1px solid var(--ui-card-border); background:var(--ui-accent-soft); border-radius:var(--ui-radius-control); color:var(--teks); display:grid; gap:5px; }
+.finance :global(.izin-tindakan) { display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; margin:0; }
+.finance :global(.izin-tindakan) > button { flex:1 1 120px; margin:0!important; }
+.finance :global(.izin-tindakan) > :global(.tombol-utama) { flex-basis:100%; }
+:global(.kerangka[data-halaman] .konten) .finance:global(.keuangan-editorial) :global(.spp-bahaya) { color:var(--status-alpa)!important; background:var(--permukaan)!important; border:1px solid color-mix(in srgb,var(--status-alpa) 35%,var(--garis))!important; }
+.finance :global(.spp-detail-kisi),.finance :global(.spp-pembayaran-daftar) { display:grid; gap:10px; min-width:0; }
+.finance :global(.izin-form) { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; border:0; margin:0; padding:0; width:100%; }
+.finance :global(.izin-pratinjau) { max-width:100%; width:auto; max-height:300px; object-fit:contain; margin:8px 0 0; }
+.finance :global(.izin-kosong) { display:grid; gap:6px; justify-items:center; padding:16px 8px; text-align:center; }
+.finance :global(.izin-kosong img) { width:56px; height:auto; }
+.finance :global(.izin-item-kop) { flex-wrap:wrap; }
+.finance :global(.izin-rincian) { gap:8px; }
+.finance :global(.izin-rincian) dd { margin:0; }
+.finance :global(.izin-lini) { margin:0; }
+:global(.kerangka[data-halaman="laporan"] .konten) .report :global(.tab-pil) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0; gap:6px; padding:4px; border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-card); background:var(--permukaan); }
+:global(.kerangka[data-halaman="laporan"] .konten) .report :global(.tab-pil) a { min-height:44px; display:flex; gap:6px; justify-content:center; align-items:center; padding:8px; border:1px solid transparent; border-radius:var(--ui-radius-control); font-size:var(--ui-size-control); line-height:1.35; text-align:center; white-space:normal; font-weight:500; text-decoration:none; }
+:global(.kerangka[data-halaman="laporan"] .konten) .report :global(.tab-pil) a[aria-selected=true] { background:var(--ui-accent-soft); color:var(--ui-accent); border-color:var(--ui-card-border); font-weight:600; }
+.report :global(.tab-pil) svg { flex:none; }
+.report > [role=tabpanel] { display:grid; gap:12px; min-width:0; }
+:global(.kerangka[data-halaman="laporan"] .konten) .report :global(.analitik-kpi) { margin:0; gap:8px; border:0; overflow:visible; grid-template-columns:repeat(2,minmax(0,1fr)); }
+:global(.kerangka[data-halaman="laporan"] .konten) .report :global(.analitik-kpi-item) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; padding:12px; gap:5px; background:var(--ui-card-fill); border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-card); }
+:global(.kerangka[data-halaman="laporan"] .konten) .report :global(.analitik-kpi-item--utama) { background:linear-gradient(145deg,var(--ui-accent-soft),var(--permukaan)); border-color:color-mix(in srgb,var(--ui-accent) 25%,var(--garis)); }
+.report :global(.analitik-kpi-ikon) { width:28px; height:28px; background:var(--ui-accent-soft); color:var(--ui-accent); }
+:global(.kerangka[data-halaman="laporan"] .konten) .report :global(.analitik-kpi-label) { font-size:var(--ui-size-caption); font-weight:500; }
+:global(.kerangka[data-halaman="laporan"] .konten) .report :global(.analitik-kpi-item) small { font-size:var(--ui-size-caption); }
+.report :global(.analitik-dashboard),.report :global(.analitik-kisi) { gap:12px; min-width:0; }
+:global(.kerangka[data-halaman="laporan"] .konten) .report :is(:global(.analitik-kartu),:global(.laporan-bagian)) { background:var(--ui-card-fill); border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-card); padding:14px; margin:0; box-shadow:none; overflow:visible; min-width:0; }
+.report :global(.laporan-bagian) { display:grid; gap:10px; }
+.report :global(.analitik-kartu-kepala) { margin-bottom:12px; }
+:global(.kerangka[data-halaman="laporan"] .konten) .report :global(.analitik-kartu-kepala) p { font-size:var(--ui-size-caption); }
+.report :global(.analitik-kartu-kepala) > div { flex-basis:100%; }
+.report :global(.analitik-filter) { width:100%; }
+.report :global(.analitik-data) { min-width:0; overflow-wrap:anywhere; }
+.report :global(.analitik-data) summary { display:flex; align-items:center; cursor:pointer; }
+:global(.kerangka[data-halaman="laporan"] .konten) .report :global(.segmen) { display:flex; flex-wrap:wrap; gap:5px; width:100%; padding:4px; background:var(--permukaan); border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); }
+:global(.kerangka[data-halaman="laporan"] .konten) .report :global(.segmen) button { flex:1 1 70px; padding:6px; border:1px solid transparent; border-radius:var(--ui-radius-control); }
+:global(.kerangka[data-halaman="laporan"] .konten) .report :global(.segmen) button[aria-pressed=true] { color:var(--ui-accent); background:var(--ui-accent-soft); border-color:var(--ui-card-border); font-weight:600; }
+:global(.kerangka[data-halaman="laporan"] .konten) .report select { width:100%!important; max-width:100%; }
+:global(.kerangka[data-halaman="laporan"] .konten) .report :global(.laporan-tabel) { border-radius:var(--ui-radius-control); min-width:0; }
+@media(max-width:1050px) {
+ .finance :global(.spp-tagihan) > div:nth-child(2) { grid-column:1/-1; }
+ .billAction { grid-column:1/-1; border-top:1px solid var(--garis); padding-top:8px; }
+}
+@media(max-width:640px) {
+ .finance :global(.spp-detail-kop) > div { width:100%; }
+ .finance :global(.spp-kpi) > div { min-width:0; }
+ .report :global(.analitik-kpi-item) { grid-template-columns:minmax(0,1fr)!important; }
+ .report :global(.analitik-kpi-ikon) { display:none; }
+ :global(.kerangka[data-halaman="laporan"] .konten) .report :global(.laporan-tabel) { border:0; overflow:visible; }
+ .report :global(.laporan-tabel tbody) { display:grid; gap:8px; }
+ .report :global(.laporan-tabel tr) { margin:0; background:var(--permukaan); border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); padding:10px; min-width:0; }
+ .report :global(.laporan-tabel td) { gap:5px; overflow-wrap:anywhere; min-width:0; }
+ .report :global(.laporan-tabel td::before) { font-size:var(--ui-size-caption); font-weight:400; color:var(--teks-redup); }
+}
+@media(max-width:350px) {
+ .finance :global(.izin-filter) { grid-template-columns:minmax(0,1fr); }
+ .finance :global(.spp-kpi) strong { font-size:var(--ui-size-card)!important; }
+ .report :global(.tab-pil) a { flex-direction:column; }
+}
+@media(min-width:700px) {
+ .finance :global(.izin-form) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .finance :global(.izin-tindakan) > :global(.tombol-utama) { flex-basis:160px; }
+ .finance :global(.izin-filter) { grid-template-columns:2fr 1fr 1fr; }
+ .finance :global(.layanan-pencarian) { grid-column:auto; }
+ .finance :global(.spp-detail-kop) > div:last-child { min-width:210px; }
+ .finance :global(.spp-total) { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+ .finance :global(.spp-total) > div { display:grid; gap:5px; border:0; }
+ .finance :global(.spp-total) dd { text-align:left; }
+ :global(.kerangka[data-halaman] .konten) .finance:global(.keuangan-editorial) :global(.spp-kpi), :global(.kerangka[data-halaman="laporan"] .konten) .report :global(.analitik-kpi) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+ .report :global(.analitik-filter) { max-width:220px; }
+ .report :global(.analitik-kartu-kepala) > div { flex-basis:150px; }
+}
+
+.report :global(.laporan-identitas-santri) { display:grid; gap:3px; min-width:0; }
+.report :global(.laporan-identitas-santri) strong { font-size:var(--ui-size-control); font-weight:600; }
+.report :global(.laporan-identitas-santri) small { color:var(--teks-redup); font-size:var(--ui-size-caption); font-weight:400; }

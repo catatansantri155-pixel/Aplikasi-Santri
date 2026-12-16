@@ -255,9 +255,12 @@ function TabelSantri({ baris }: { baris: RekapSantriInti[] }) {
         </thead>
         <tbody>
           {baris.map((b) => (
-            <tr key={b.santriId}>
+            <tr key={`${b.santriId}-${b.sesiJenis ?? "semua"}`}>
               <td data-label="Santri" style={gayaSel}>
-                {b.santriNama}
+                <span className="laporan-identitas-santri">
+                  <strong>{b.santriNama}</strong>
+                  {b.sesiJenis && <small>Sesi {LABEL_SESI[b.sesiJenis]}</small>}
+                </span>
               </td>
               <td data-label="Kelas" style={gayaSel}>
                 {b.kelasNama}
@@ -609,16 +612,15 @@ export default function KontenRekap() {
           )}
         </div>
 
-        <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>Per santri</h3>
+        <h3>Per santri</h3>
         <TabelSantri baris={barisAktif} />
-        <h3 style={{ margin: "16px 0 8px", fontSize: 15 }}>
+        <h3>
           Ringkasan per kelas
         </h3>
-        <TabelKelas baris={barisAktif} />
+        {barisAktif.length > 0 ? <TabelKelas baris={barisAktif} /> : <p className="catatan-kaki">Belum ada ringkasan kelas pada periode ini.</p>}
         <p className="catatan-kaki" style={{ marginTop: 10 }}>
           Persen hadir = jumlah Hadir dibagi total sesi pada periode itu.
-          Tanggal resmi semester gasal/genap masih menunggu penetapan user; pada
-          mode contoh semester yang tampil adalah semester contoh.
+          {sumberContoh && " Semester yang tampil adalah semester contoh."}
         </p>
       </section>
 
