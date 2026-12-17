@@ -7,7 +7,7 @@ import Link from "next/link";
 import BannerMotivasi from "@/components/BannerMotivasi";
 import InformasiPondok from "@/components/InformasiPondok";
 import { Ikon } from "@/components/Ikon";
-import { cariDiBeranda, menuUtamaBeranda, gambarMenu } from "@/lib/beranda";
+import { cariDiBeranda, menuUtamaBeranda, menuTampilBeranda, gambarMenu } from "@/lib/beranda";
 import type { ProfilLogin } from "@/lib/sesi";
 import type { Santri } from "@/lib/data/santri";
 
@@ -46,7 +46,10 @@ export default function BerandaMonitoring({
     () => menuUtamaBeranda(profil?.peran ?? null),
     [profil?.peran],
   );
-  const menuTampil = modul.filter((m) => m.href !== "/lainnya").slice(0, 7);
+  const menuTampil = useMemo(
+    () => menuTampilBeranda(profil?.peran ?? null),
+    [profil?.peran],
+  );
   const hasil = useMemo(
     () => cariDiBeranda(pencarian, modul, santri),
     [pencarian, modul, santri],

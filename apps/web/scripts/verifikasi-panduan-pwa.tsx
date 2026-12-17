@@ -9,7 +9,7 @@ import Panduan from "../src/components/PanduanAplikasi";
 import Beranda from "../src/components/BerandaMonitoring";
 import { jendelaAplikasi, petunjukPemasangan } from "../src/lib/pwa";
 import { langkahPanduan } from "../src/lib/panduan";
-import { menuUtamaBeranda } from "../src/lib/beranda";
+import { menuTampilBeranda } from "../src/lib/beranda";
 import { SEMUA_PERAN } from "../src/lib/peran";
 import manifest from "../src/app/manifest";
 async function main() {
@@ -20,9 +20,15 @@ async function main() {
   assert.equal(petunjukPemasangan("Android", 1).platform, "Android");
   for (const r of SEMUA_PERAN) {
     const l = langkahPanduan(r);
-    for (const m of menuUtamaBeranda(r))
-      assert.ok(l.some((x) => x.target === `menu:${m.href}`));
-    assert.equal(l.filter((x) => x.target === "aktivitas").length, 1);
+    const menu = menuTampilBeranda(r);
+    const targetMenu = l.filter((x) => x.target?.startsWith("menu:")).map((x) => x.target);
+    assert.deepEqual(targetMenu, menu.map((m) => `menu:${m.href}`));
+    for (const target of ["lainnya", "informasi", "notifikasi", "navigasi"])
+      assert.equal(l.filter((x) => x.target === target).length, 1);
+    assert.ok(!l.some((x) => x.target === "aktivitas"));
+    const html = render(<Beranda profil={{ id: r, nama: "Akun Uji", peran: r }} memuatProfil={false} memuatData={false} modeContoh={false} statistik={null} santri={[]} galat={false} onMuatUlang={() => {}} />);
+    for (const target of [...targetMenu, "lainnya", "informasi"])
+      assert.ok(html.includes(`data-panduan="${target}"`), `${r}: target ${target} benar-benar ada`);
   }
   const m = manifest();
   assert.equal(m.display, "standalone");

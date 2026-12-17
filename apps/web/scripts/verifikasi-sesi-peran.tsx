@@ -87,7 +87,7 @@ const propsPanel = {
 const panelPenuh = render(<PanelAnalitik {...propsPanel} />);
 assert.ok(panelPenuh.includes("Progres setoran hifzh"));
 assert.ok(panelPenuh.includes("Nilai diniyyah"));
-assert.ok(panelPenuh.includes("6 analitik"));
+assert.equal((panelPenuh.match(/<section class="analitik-kartu /g) ?? []).length, 6);
 
 const panelDiniyyah = render(
   <PanelAnalitik {...propsPanel} tampil={{ setoran: false }} />,
@@ -96,7 +96,7 @@ assert.ok(!panelDiniyyah.includes("Progres setoran hifzh"));
 assert.ok(!panelDiniyyah.includes("Hasil setoran"));
 assert.ok(!panelDiniyyah.includes("Setoran hifzh"));
 assert.ok(panelDiniyyah.includes("Nilai diniyyah"));
-assert.ok(panelDiniyyah.includes("4 analitik"));
+assert.equal((panelDiniyyah.match(/<section class="analitik-kartu /g) ?? []).length, 4);
 
 const panelHifzh = render(
   <PanelAnalitik {...propsPanel} tampil={{ nilai: false }} />,
@@ -104,7 +104,7 @@ const panelHifzh = render(
 assert.ok(panelHifzh.includes("Progres setoran hifzh"));
 assert.ok(!panelHifzh.includes("Nilai diniyyah"));
 assert.ok(!panelHifzh.includes("Rata-rata mapel"));
-assert.ok(panelHifzh.includes("5 analitik"));
+assert.equal((panelHifzh.match(/<section class="analitik-kartu /g) ?? []).length, 5);
 
 /* ---- 5. RincianAktivitas beranda: batang setoran tersembunyi ---- */
 const propsRincian = {

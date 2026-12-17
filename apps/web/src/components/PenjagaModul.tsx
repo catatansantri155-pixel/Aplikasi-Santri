@@ -73,9 +73,9 @@ export default function PenjagaModul({
           {PESAN_TIDAK_ADA_AKSES} Anda masuk sebagai{" "}
           <strong>{LABEL_PERAN[profil.peran]}</strong> ({profil.nama}).
         </p>
-        <p>
-          <Link href="/">Kembali ke beranda</Link>
-        </p>
+        <Link href="/" className="tombol tombol-sekunder">
+          Kembali ke beranda
+        </Link>
       </section>
     );
   }

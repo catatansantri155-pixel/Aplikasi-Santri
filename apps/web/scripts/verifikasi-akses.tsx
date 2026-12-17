@@ -34,13 +34,13 @@ for (const [name, Page] of Object.entries({
     </AppRouterContext.Provider>,
   );
   assert.ok(
-    html.includes("/brand/minhajus-sunnah.webp"),
-    `${name}: logo konsisten`,
+    !html.includes("/brand/minhajus-sunnah.webp"),
+    `${name}: logo header tetap dihapus sesuai desain disetujui`,
   );
   assert.equal(
     (html.match(/alt="Logo Minhajus Sunnah Magelang"/g) ?? []).length,
-    1,
-    `${name}: satu logo terlihat`,
+    0,
+    `${name}: tanpa logo header`,
   );
   assert.ok(html.includes("/images/akses-3d.webp"), `${name}: ilustrasi lokal`);
   assert.ok(html.includes("<h1"), `${name}: judul utama`);
@@ -112,5 +112,5 @@ for (const page of ["login", "lupa-sandi"]) {
   );
 }
 console.log(
-  "Lulus: 5 halaman akses, logo tunggal, ilustrasi, kolom login/daftar, lima slide, ikon aplikasi, dan regresi login/pemulihan.",
+  "Lulus: 5 halaman akses, tanpa logo header, ilustrasi, kolom login/daftar, lima slide, ikon aplikasi, dan regresi login/pemulihan.",
 );

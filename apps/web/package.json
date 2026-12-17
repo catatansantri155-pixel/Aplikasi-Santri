@@ -30,7 +30,8 @@
     "lint": "eslint src",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:qc": "node scripts/verifikasi-semua.cjs"
   },
   "version": "0.1.0",
   "overrides": {
