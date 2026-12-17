@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { setoranLaporan } from "@/lib/laporan-bagian";
+
 import styles from "../akademik-ui.module.css";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 
@@ -392,6 +395,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
         {tabEfektif === "riwayat" && (
           <section className={`kartu hifzh-bagian ${styles.card}`}>
             <h2>Riwayat setoran</h2>
+            <TombolLaporan saring laporan={{judul:"Riwayat setoran hifzh",cakupan:"Setoran terbaru yang dimuat · sesuai pencarian",contoh:sumber==="contoh",catatan:"Untuk riwayat lebih luas, gunakan laporan terpusat.",bagian:[setoranLaporan(setoranTampil,daftarSantri)]}} nonaktif={memuat||!setoranTampil.length}/>
             <div className="riwayat-toolbar">
               <div className="pencarian">
                 <span className="pencarian-ikon">

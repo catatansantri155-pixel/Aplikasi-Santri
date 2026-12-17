@@ -404,30 +404,32 @@ export async function ambilSetoranTerakhir(
  */
 export async function ambilSetoranSantri(
   santriId: string,
-  batas = 50,
+  batas: number | null = 50,
 ): Promise<HasilMuat<SetoranHifzh[]>> {
   if (!envSupabaseTerisi()) {
     return {
       sumber: "contoh",
-      data: SETORAN_CONTOH.filter((s) => s.santriId === santriId).slice(
-        0,
-        batas,
-      ),
+      data: SETORAN_CONTOH.filter((s) => s.santriId === santriId).slice(0, batas ?? undefined),
     };
   }
   try {
     const supabase = buatKlienBrowser();
-    const { data, error } = await supabase
+    const buat = () => supabase
       .from("hifzh_setoran")
       .select(
-        "id, santri_id, penyimak_id, tanggal_masehi, tanggal_hijriah, jenis, halaman, surat, ayat_dari, ayat_sampai, rg, kk, kb, catatan_rincian, nilai_huruf, tugas_berikutnya, santri:santri_id ( nama ), penyimak:penyimak_id ( nama )",
+        "id, santri_id, penyimak_id, tanggal_masehi, tanggal_hijriah, jenis, halaman, surat, ayat_dari, ayat_sampai, rg, kk, kb, catatan_rincian, nilai_huruf, tugas_berikutnya, santri:santri_id ( nama ), penyimak:penyimak_id ( nama )", { count: "exact" },
       )
       .eq("santri_id", santriId)
       .order("tanggal_masehi", { ascending: false })
       .order("created_at", { ascending: false })
-      .limit(batas);
-    if (error) throw error;
-    const baris = (data ?? []) as unknown as Array<Record<string, unknown>>;
+      .order("id");
+    let baris: Record<string, unknown>[];
+    if (batas === null) baris = await semuaBaris<Record<string, unknown>>(buat);
+    else {
+      const {data,error}=await buat().limit(batas);
+      if(error)throw error;
+      baris=(data??[]) as unknown as Record<string,unknown>[];
+    }
     return { sumber: "supabase", data: baris.map(petakanSetoran) };
   } catch {
     throw new Error(

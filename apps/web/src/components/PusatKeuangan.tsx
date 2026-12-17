@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { tagihanLaporan } from "@/lib/laporan-bagian";
+import { seluruhHalaman, labelPeriodeLaporan } from "@/lib/laporan-unduh";
 import ui from "@/app/keuangan-laporan-ui.module.css";
 import { PenandaMuat } from "@/components/Muat";
 import { useEffect, useState } from "react";
@@ -17,7 +20,6 @@ import {
   bulanTagihan,
   tanggalKeuangan,
   STATUS_TAGIHAN,
-  selCsv,
 } from "@/lib/keuangan";
 import {
   SEMUA_PERIODE,
@@ -77,45 +79,6 @@ export default function PusatKeuangan() {
       hidup = false;
     };
   }, [status, periode, kata, hal, ulang]);
-  function unduh() {
-    if (!d) return;
-    const rows = [
-      [
-        "Santri",
-        "Kelas",
-        "Tagihan",
-        "Periode",
-        "Jatuh tempo",
-        "Nominal",
-        "Diterima",
-        "Menunggu verifikasi",
-        "Sisa",
-        "Status",
-      ],
-      ...d.data.map((t) => [
-        t.santri_nama,
-        t.kelas_nama,
-        t.judul,
-        t.periode,
-        t.jatuh_tempo,
-        t.nominal,
-        t.terbayar,
-        t.menunggu,
-        t.sisa,
-        STATUS_TAGIHAN[t.status_bayar],
-      ]),
-    ];
-    const blob = new Blob(
-      ["\uFEFF" + rows.map((r) => r.map(selCsv).join(",")).join("\r\n")],
-      { type: "text/csv;charset=utf-8" },
-    );
-    const url = URL.createObjectURL(blob),
-      a = document.createElement("a");
-    a.href = url;
-    a.download = `tagihan-halaman-${hal + 1}.csv`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
   return (
     <div className={`izin-halaman spp-halaman keuangan-editorial ${ui.root} ${ui.finance}`}>
       <KopLayanan
@@ -262,12 +225,9 @@ export default function PusatKeuangan() {
               <>
                 <div className="spp-hasil">
                   <span role="status">{d.jumlah} tagihan ditemukan</span>
-                  {profil?.peran === "admin" && d.data.length > 0 && (
-                    <button className="tombol tombol-sekunder" onClick={unduh}>
-                      CSV halaman ini
-                    </button>
-                  )}
+
                 </div>
+                <TombolLaporan saring laporan={{judul:"Daftar tagihan keuangan",cakupan:labelPeriodeLaporan(periode)+" · "+(status==="semua"?"Semua status":STATUS_TAGIHAN[status as keyof typeof STATUS_TAGIHAN]??status),bagian:[tagihanLaporan(d.data)]}} muat={async()=>({judul:"Daftar tagihan keuangan",cakupan:labelPeriodeLaporan(periode)+" · "+(status==="semua"?"Semua status":STATUS_TAGIHAN[status as keyof typeof STATUS_TAGIHAN]??status)+(kata?" · Pencarian: "+kata:""),bagian:[tagihanLaporan(await seluruhHalaman(h=>daftarTagihan(status,periode,kata,h)))]})} nonaktif={muat||!profil||!d.jumlah||cari!==kata}/>
                 <div className="spp-daftar keuangan-register">
                   <div className="spp-tabel-kop" aria-hidden="true">
                     <span>Santri / tagihan</span>

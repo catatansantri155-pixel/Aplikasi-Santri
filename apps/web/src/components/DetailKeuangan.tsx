@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { detailTagihanLaporan } from "@/lib/laporan-bagian";
+
 import ui from "@/app/keuangan-laporan-ui.module.css";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -157,6 +160,7 @@ export default function DetailKeuangan({ id }: { id: string }) {
       {!muat && !d && <button onClick={refresh}>Coba lagi</button>}
       {d && (
         <>
+          <TombolLaporan laporan={{judul:"Detail tagihan "+d.santri_nama,cakupan:d.kelas_nama+" · "+d.judul+" · "+d.periode,bagian:detailTagihanLaporan(d)}} nonaktif={muat||!profil}/>
           <section className="izin-panel">
             <div className="spp-detail-kop">
               <div>

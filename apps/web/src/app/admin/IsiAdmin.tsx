@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { daftarSantriLaporan } from "@/lib/laporan-bagian";
+import { bagian } from "@/lib/laporan-unduh";
 import ui from "../akun-admin-ui.module.css";
 import { RangkaKartu, Putaran } from "@/components/Muat";
 
@@ -797,6 +800,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
         </div>
         </details>
         {pesanSantri && !editId && <p className={ui.feedback} role="status">{pesanSantri}</p>}
+        <TombolLaporan saring laporan={{judul:"Data induk santri",cakupan:"Sesuai pencarian, kelas dan status",contoh:sumberContoh,bagian:[daftarSantriLaporan(santriTersaring)]}} nonaktif={memuat||!!galatMuat||!santriTersaring.length}/>
         <div className={ui.listHeading}><h3>Daftar santri</h3><span role="status">{santriTersaring.length} dari {semuaSantri.length}</span></div>
         <div className={ui.filters}>
           <label className={ui.search}>Cari santri<input type="search" value={cariSantri} onChange={e => setCariSantri(e.target.value)} placeholder="Nama, wali, atau NIS" /></label>
@@ -1007,6 +1011,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
           satu semester genap.
         </p>
 
+        <TombolLaporan laporan={{judul:"Daftar semester",cakupan:"Seluruh semester terdaftar",contoh:sumberContoh,bagian:[bagian("Semester",["Semester","Jenis","Tahun ajaran","Mulai","Selesai"],daftarSemester.map(s=>[s.nama,s.jenis,s.tahunAjaran,s.tanggalMulai,s.tanggalSelesai]))]}} nonaktif={memuat||!!galatMuat||!daftarSemester.length}/>
         <div className={ui.listHeading}><h3>Daftar semester</h3><span>{daftarSemester.length} semester</span></div>
         {daftarSemester.length === 0 ? (
           <p>

@@ -25,6 +25,7 @@
  * Halaman TIDAK boleh mengakses tabel / gudang contoh secara langsung;
  * selalu lewat fungsi di file ini.
  */
+import { semuaBaris } from "@/lib/data/halaman";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung, type HasilSantri } from "@/lib/data/santri";
 import { SANTRI_CONTOH } from "@/lib/contoh/santri-contoh";
@@ -329,18 +330,15 @@ export async function ambilNilaiHarianSantri(
     return { data, sumberContoh: true };
   }
   const supabase = buatKlienBrowser();
-  const { data, error } = await supabase
+  const data=await semuaBaris<BarisHarianDb>(()=>supabase
     .from("diniyyah_nilai_harian")
     .select(
-      "id, santri_id, tanggal, mapel, nilai, pengisi_id, pengisi:pengisi_id ( nama )",
+      "id, santri_id, tanggal, mapel, nilai, pengisi_id, pengisi:pengisi_id ( nama )", {count:"exact"},
     )
     .eq("santri_id", santriId)
-    .order("tanggal", { ascending: false });
-  if (error) {
-    throw new Error(`Gagal membaca nilai harian: ${error.message}`);
-  }
+    .order("tanggal", { ascending: false }).order("id"));
   return {
-    data: (data as unknown as BarisHarianDb[]).map(barisDbKeHarian),
+    data: data.map(barisDbKeHarian),
     sumberContoh: false,
   };
 }
@@ -380,18 +378,15 @@ export async function ambilNilaiUjianSantri(
     return { data, sumberContoh: true };
   }
   const supabase = buatKlienBrowser();
-  const { data, error } = await supabase
+  const data=await semuaBaris<BarisUjianDb>(()=>supabase
     .from("diniyyah_ujian")
     .select(
-      "id, santri_id, semester_id, mapel, nilai, pengisi_id, pengisi:pengisi_id ( nama ), semester:semester_id ( jenis, nama )",
+      "id, santri_id, semester_id, mapel, nilai, pengisi_id, pengisi:pengisi_id ( nama ), semester:semester_id ( jenis, nama )", {count:"exact"},
     )
     .eq("santri_id", santriId)
-    .order("mapel", { ascending: true });
-  if (error) {
-    throw new Error(`Gagal membaca nilai ujian: ${error.message}`);
-  }
+    .order("mapel", { ascending: true }).order("id"));
   return {
-    data: (data as unknown as BarisUjianDb[]).map(barisDbKeUjian),
+    data: data.map(barisDbKeUjian),
     sumberContoh: false,
   };
 }

@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { detailIzinLaporan } from "@/lib/laporan-bagian";
+
 import ui from "@/app/kesantrian-ui.module.css";
 import { Ikon as IkonMaster } from "@/components/Ikon";
 import { PenandaMuat, Putaran } from "@/components/Muat";
@@ -124,6 +127,7 @@ export default function DetailPerizinan({ id }: { id: string }) {
       {!muat && !d && <button className="tombol tombol-sekunder" onClick={refresh}>Coba lagi</button>}
       {d && (
         <>
+          <TombolLaporan laporan={{judul:"Detail perizinan "+d.santri_nama,cakupan:d.kelas_nama+" · "+d.jenis,bagian:detailIzinLaporan(d)}} nonaktif={muat||!p}/>
           <section className="izin-panel izin-detail-kop">
             <div>
               <span className={`izin-status izin-${d.status}`}>

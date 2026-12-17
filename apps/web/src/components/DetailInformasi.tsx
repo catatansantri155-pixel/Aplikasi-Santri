@@ -1,4 +1,6 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { informasiLaporan } from "@/lib/laporan-bagian";
 import { RangkaKartu, Putaran } from "@/components/Muat";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -127,6 +129,7 @@ export default function DetailInformasi({ id }: { id: string }) {
               Anda.
             </p>
           )}
+          <TombolLaporan laporan={{judul:data.judul,cakupan:data.tanggal+" · "+data.kategori,catatan:"Isi teks informasi; lampiran gambar tidak disertakan.",bagian:[informasiLaporan([data])]}}/>
           <KartuInformasi data={data} detail />
           {data.untuk_saya && (data.wajib_konfirmasi || data.dibaca_pada) && (
             <div className="informasi-konfirmasi">

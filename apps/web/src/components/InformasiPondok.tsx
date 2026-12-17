@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { informasiLaporan } from "@/lib/laporan-bagian";
+import { seluruhHalaman, labelPeriodeLaporan } from "@/lib/laporan-unduh";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 import { Ikon } from "@/components/Ikon";
 import { arsipPondok } from "@/lib/data/pondok-layanan";
@@ -547,6 +550,7 @@ export default function InformasiPondok({
           <p>Pengumuman dari pondok akan tampil di sini setelah diterbitkan.</p>
         </div>
       ) : null}
+      {!ringkas && !memuat && !galat && peran && <TombolLaporan laporan={{judul:"Informasi pondok",cakupan:labelPeriodeLaporan(filter)+" · "+(arsip?"Arsip":"Informasi sesuai akses"),catatan:"Isi teks informasi; lampiran gambar tidak disertakan.",bagian:[informasiLaporan(baris)]}} muat={async()=>({judul:"Informasi pondok",cakupan:labelPeriodeLaporan(filter)+" · "+(arsip?"Arsip":"Informasi sesuai akses"),catatan:"Isi teks informasi; lampiran gambar tidak disertakan.",bagian:[informasiLaporan(await seluruhHalaman(h=>ambilInformasi({filter,halaman:h,arsip,ringkas:false}))) ]})} nonaktif={!jumlah}/>}
       <div className="informasi-daftar">
         {baris.map((b) => (
           <KartuInformasi

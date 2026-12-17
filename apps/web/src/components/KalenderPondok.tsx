@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { agendaLaporan } from "@/lib/laporan-bagian";
+
 import styles from "@/app/akademik-ui.module.css";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -384,6 +387,7 @@ export default function KalenderPondok() {
         {!muat && !galat && !tampil.length && (
           <div className={styles.empty}><Ikon nama="kalender" ukuran={26} /><strong>Belum ada agenda</strong><p>{!supabaseTerhubung() ? "Mode contoh: belum ada agenda untuk ditampilkan." : hari ? "Tidak ada agenda pada tanggal ini." : arsip ? "Belum ada agenda di arsip." : "Belum ada agenda untuk bulan ini."}</p></div>
         )}
+        <TombolLaporan saring laporan={{judul:"Agenda pondok",cakupan:(hari||bulan)+" · "+(arsip?"Arsip":"Agenda aktif"),bagian:[agendaLaporan(tampil)]}} nonaktif={muat||!!galat||!tampil.length}/>
         <div className="pondok-daftar">
           {tampil.map((a) => (
             <article className="pondok-kartu" key={a.id}>

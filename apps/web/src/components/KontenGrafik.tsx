@@ -1,4 +1,6 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { bagian } from "@/lib/laporan-unduh";
 
 /**
  * KontenGrafik — tampilan "Ringkasan visual" halaman /laporan
@@ -417,6 +419,7 @@ export default function KontenGrafik() {
   return (
     <>
       {sumberContoh && <PenandaTahap teks="DATA CONTOH · FIKSI" />}
+      <TombolLaporan laporan={{judul:"Ringkasan visual pondok",cakupan:"Agregat sesuai hak akses · periode mengikuti grafik",contoh:sumberContoh,catatan:"Hadir dan setoran: 8 pekan terakhir. Olahraga: 6 bulan terakhir. Nilai: gabungan harian dan ujian.",bagian:[bagian("Kehadiran per pekan",["Periode","Catatan hadir"],(hadirPerPekan??[]).map(r=>[r.label,r.nilai])),...(komposisi?[bagian("Komposisi semester "+(semesterTerpilih?.label??""),["Hadir","Sakit","Izin","Alpa","Total"],[[komposisi.hadir,komposisi.sakit,komposisi.izin,komposisi.alpa,komposisi.total]])]:[]),...(bolehHifzh?[bagian("Setoran per pekan",["Periode","Jumlah setoran"],(progresHifzh??[]).map(r=>[r.label,r.nilai])),bagian("Proporsi hasil Hifzh",["Lancar","Ulang"],proporsiLU?[[proporsiLU.l,proporsiLU.u]]:[])]:[]),...(bolehDiniyyah?[bagian("Rata-rata nilai",["Mata pelajaran","Rata-rata"],(rataMapel??[]).map(r=>[r.mapel,r.rata]))]:[]),bagian("Olahraga per bulan",["Periode","Sesi"],(sesiPerBulan??[]).map(r=>[r.label,r.nilai]))]}} nonaktif={(!peran&&!sumberContoh)||!hadirPerPekan||!barisSemester||!sesiPerBulan||!!galatPekanan||!!galatDonat||!!galatOlahraga||(bolehHifzh&&(!progresHifzh||!!galatHifzh))||(bolehDiniyyah&&(!rataMapel||!!galatDiniyyah))}/>
       <PanelAnalitik
         data={{
           hadir: hadirPerPekan,

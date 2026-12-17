@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { izinLaporan } from "@/lib/laporan-bagian";
+import { seluruhHalaman, labelPeriodeLaporan } from "@/lib/laporan-unduh";
 import ui from "@/app/kesantrian-ui.module.css";
 import { PenandaMuat } from "@/components/Muat";
 import { useEffect, useState, useCallback } from "react";
@@ -171,6 +174,7 @@ export default function PusatPerizinan() {
             {hasil && (
               <>
                 <p className={ui.recordCount} aria-live="polite">{hasil.jumlah} pengajuan ditemukan</p>
+                <TombolLaporan saring laporan={{judul:"Daftar perizinan santri",cakupan:labelPeriodeLaporan(periode)+" · "+(status==="semua"?"Semua status":STATUS_IZIN[status as keyof typeof STATUS_IZIN]??status),bagian:[izinLaporan(hasil.data)]}} muat={async()=>({judul:"Daftar perizinan santri",cakupan:labelPeriodeLaporan(periode)+" · "+(status==="semua"?"Semua status":STATUS_IZIN[status as keyof typeof STATUS_IZIN]??status),bagian:[izinLaporan(await seluruhHalaman(h=>daftarIzin(status,periode,h)))]})} nonaktif={muat||!profil||!hasil.jumlah}/>
                 <div className="izin-daftar">
                   {hasil.data.map((i) => (
                     <Link

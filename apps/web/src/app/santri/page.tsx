@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { daftarSantriLaporan } from "@/lib/laporan-bagian";
+
 import { RangkaDaftar } from "@/components/Muat";
 
 /**
@@ -140,6 +143,7 @@ export default function HalamanSantri() {
         </div>
       </div>
 
+      {!memuat && !galat && <TombolLaporan saring laporan={{judul:apakahWali?"Daftar anak":"Daftar santri",cakupan:"Daftar sesuai pencarian dan filter kelas",contoh:sumberContoh,bagian:[daftarSantriLaporan(kelompokTampil.flatMap(k=>k.santri))]}} nonaktif={!totalTampil}/>}
       {memuat && <RangkaDaftar jumlah={6} />}
       {galat && (
         <section className={gaya.empty} role="alert">
