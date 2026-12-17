@@ -1,50 +1,48 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest } from "next/server";
+import { bacaObjekJson, jsonPrivat } from "@/lib/server/permintaan-json";
 import { buatKlienServer } from "@/lib/supabase/server";
 export async function POST(request: NextRequest) {
   if (request.headers.get("origin") !== new URL(request.url).origin)
-    return NextResponse.json(
+    return jsonPrivat(
       { error: "Permintaan tidak diizinkan." },
-      { status: 403 },
+      403,
     );
-  const text = await request.text();
-  if (text.length > 4096)
-    return NextResponse.json({ error: "Tautan tidak valid." }, { status: 400 });
-  let body;
+  let body: Record<string, unknown>;
   try {
-    body = JSON.parse(text);
+    body = await bacaObjekJson(request, 4096);
   } catch {
-    return NextResponse.json({ error: "Tautan tidak valid." }, { status: 400 });
+    return jsonPrivat({ error: "Tautan tidak valid." }, 400);
   }
-  const { token_hash, type } = body ?? {};
+  const { token_hash, type } = body;
   if (
     typeof token_hash !== "string" ||
     !token_hash ||
     token_hash.length > 1024 ||
-    !["email", "signup", "recovery"].includes(type)
+    (type !== "email" && type !== "signup" && type !== "recovery")
   )
-    return NextResponse.json({ error: "Tautan tidak valid." }, { status: 400 });
+    return jsonPrivat({ error: "Tautan tidak valid." }, 400);
   try {
     const db = await buatKlienServer();
     const { error } = await db.auth.verifyOtp({ token_hash, type });
     if (error)
-      return NextResponse.json(
+      return jsonPrivat(
         {
           error:
             "Tautan sudah kedaluwarsa atau pernah digunakan. Minta tautan baru.",
         },
-        { status: 400 },
+        400,
       );
-    return NextResponse.json(
+    return jsonPrivat(
       {
         tujuan:
           type === "recovery" ? "/atur-sandi" : "/login?email=terkonfirmasi",
       },
-      { headers: { "Cache-Control": "no-store" } },
+      200,
     );
   } catch {
-    return NextResponse.json(
+    return jsonPrivat(
       { error: "Konfirmasi belum berhasil. Periksa koneksi dan coba lagi." },
-      { status: 503 },
+      503,
     );
   }
 }

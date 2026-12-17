@@ -1,6 +1,22 @@
 import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
+// Secara eksplisit khusus build staging lokal. Produksi memakai CSP asli.
+function originSupabaseLokal(): string {
+  if (process.env.SANTRI_STAGING_LOCAL !== "1") return "";
+  const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+  if (
+    url.protocol !== "http:" ||
+    !["127.0.0.1", "localhost"].includes(url.hostname) ||
+    !url.port || url.username || url.password ||
+    url.pathname !== "/" || url.search || url.hash
+  ) throw new Error("SANTRI_STAGING_LOCAL hanya boleh memakai URL Supabase loopback.");
+  return url.origin;
+}
+const originLokal = originSupabaseLokal();
+const tambahanImg = originLokal ? ` ${originLokal}` : "";
+const tambahanConnect = originLokal ? ` ${originLokal} ${originLokal.replace(/^http:/, "ws:")}` : "";
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   async headers() {
@@ -22,7 +38,7 @@ const nextConfig: NextConfig = {
           {
             key: "Content-Security-Policy",
             value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+              `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co${tambahanImg}; connect-src 'self' https://*.supabase.co wss://*.supabase.co${tambahanConnect}; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'`,
           },
         ],
       },

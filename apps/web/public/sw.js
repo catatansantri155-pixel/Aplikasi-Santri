@@ -1,5 +1,5 @@
 /* Cache publik saja. Tidak menyimpan halaman akun, RSC, API, atau respons Supabase. */
-const CACHE = "santri-public-v1";
+const CACHE = "santri-public-v2";
 const PUBLIC = ["/offline.html", "/brand/logo-192.png", "/brand/logo-512.png"];
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -32,10 +32,21 @@ self.addEventListener("activate", (event) => {
   );
 });
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET" || event.request.mode !== "navigate")
-    return;
+  if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  // Hanya aset publik yang sudah diprecache; jangan cache respons navigasi,
+  // API, RSC, atau berkas Supabase. Logo offline juga perlu dilayani saat
+  // permintaan subresource, bukan hanya saat navigasi.
+  if (!url.search && PUBLIC.includes(url.pathname)) {
+    event.respondWith(
+      caches.open(CACHE).then(async (cache) =>
+        (await cache.match(url.pathname)) || fetch(event.request),
+      ),
+    );
+    return;
+  }
+  if (event.request.mode !== "navigate") return;
   event.respondWith(
     fetch(event.request).catch(() =>
       caches

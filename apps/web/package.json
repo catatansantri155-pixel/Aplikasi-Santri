@@ -31,7 +31,9 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:qc": "node scripts/verifikasi-semua.cjs"
+    "test:qc": "node scripts/verifikasi-semua.cjs",
+    "preflight:release": "node scripts/preflight-rilis.cjs",
+    "qa:staging": "node scripts/qa-staging-local.cjs"
   },
   "version": "0.1.0",
   "overrides": {
