@@ -10,26 +10,31 @@ const SLIDE = [
     judul: "Ahlan wa sahlan.",
     teks: "Selamat datang di Monitoring Santri Minhajus Sunnah Magelang. Dampingi proses belajar, hafalan, dan keseharian santri dalam satu tempat.",
     label: "Selamat datang",
+    gambar: "/images/akses-3d.webp",
   },
   {
     judul: "Hafalan tercatat, progres terlihat.",
-    teks: "Catat setoran Buku Hafalan dan tes per juz. Ikuti perkembangan hafalan melalui riwayat dan laporan yang tersedia.",
+    teks: "Catat setoran Buku Hafalan dan tes per juz. Lihat perkembangan hafalan melalui modul Hifzh atau detail santri sesuai akses Anda.",
     label: "Hafalan",
+    gambar: "/images/menu/diniyyah.webp",
   },
   {
     judul: "Belajar dan hadir dengan tertib.",
     teks: "Nilai diniyyah dan kehadiran setiap sesi tercatat rapi, sehingga perkembangan belajar lebih mudah ditinjau.",
     label: "Nilai & kehadiran",
+    gambar: "/images/menu/rekap.webp",
   },
   {
     judul: "Keseharian juga mendapat perhatian.",
     teks: "Catatan adab, ibadah, dan kegiatan olahraga melengkapi gambaran perkembangan santri.",
     label: "Keseharian",
+    gambar: "/images/menu/catatan.webp",
   },
   {
     judul: "Terhubung sesuai peran Anda.",
     teks: "Pengajar dan musyrif memakai akun dari admin. Wali dapat mendaftar; data anak tampil setelah akun ditautkan oleh admin.",
     label: "Akses akun",
+    gambar: "/images/fitur/akun.webp",
   },
 ];
 
@@ -42,9 +47,9 @@ export default function HalamanSambutan() {
     try {
       localStorage.setItem(KUNCI_SAMBUTAN_SELESAI, "1");
     } catch {
-      /* Tanpa storage, login tetap dapat dibuka. */
+      /* Tanpa storage, ikuti perilaku login yang sudah ada. */
     }
-    router.push("/login");
+    router.replace("/login");
   }
   return (
     <div className="akses-shell akses-sambutan">
@@ -55,13 +60,17 @@ export default function HalamanSambutan() {
       </header>
       <main className="perkenalan-grid">
         <div className="perkenalan-panggung">
-          <VisualAkses />
-          <span className="perkenalan-badge">Hafalan · Ilmu · Adab</span>
+          {indeks === 0 ? <VisualAkses /> : (
+            <div className="perkenalan-visual-langkah">
+              <img src={slide.gambar} alt="" width={256} height={256} decoding="async" />
+            </div>
+          )}
         </div>
         <section className="perkenalan-kartu" aria-label="Perkenalan aplikasi">
-          <span className="akses-kicker">
-            MONITORING SANTRI · MARHALAH WUSTHA
-          </span>
+          <div className="perkenalan-progres">
+            <span>{slide.label}</span>
+            <span>{indeks + 1} dari {SLIDE.length}</span>
+          </div>
           {indeks === 0 && (
             <p className="perkenalan-salam">
               Assalamu’alaikum warahmatullahi wabarakatuh
@@ -70,13 +79,6 @@ export default function HalamanSambutan() {
           <div className="perkenalan-isi" aria-live="polite" aria-atomic="true">
             <h1>{slide.judul}</h1>
             <p>{slide.teks}</p>
-          </div>
-          <div className="perkenalan-progres">
-            <span>
-              {String(indeks + 1).padStart(2, "0")}{" "}
-              <small>/ {String(SLIDE.length).padStart(2, "0")}</small>
-            </span>
-            <span>{slide.label}</span>
           </div>
           <div
             className="perkenalan-titik"
@@ -119,9 +121,7 @@ export default function HalamanSambutan() {
           </div>
         </section>
       </main>
-      <footer className="akses-footer">
-        Minhajus Sunnah Magelang · Mendampingi tumbuhnya ilmu dan adab
-      </footer>
+
     </div>
   );
 }

@@ -76,7 +76,6 @@ const home = render(
     memuatProfil={false}
     memuatData={false}
     modeContoh={false}
-    statistik={{ santri: 1, setoran: 2, kehadiran: 3, catatan: 4, olahraga: 5 }}
     santri={[]}
     galat={false}
     onMuatUlang={() => {}}

@@ -24,7 +24,6 @@ interface Props {
   memuatProfil: boolean;
   memuatData: boolean;
   modeContoh: boolean;
-  statistik: StatistikBeranda | null;
   santri: Santri[];
   galat: boolean;
   onMuatUlang: () => void;
@@ -39,6 +38,7 @@ export default function BerandaMonitoring({
   modeContoh,
   santri,
   galat,
+  onMuatUlang,
   children,
 }: Props) {
   const [pencarian, setPencarian] = useState("");
@@ -164,7 +164,10 @@ export default function BerandaMonitoring({
             {galat && (
               <p className="hasil-cari-kosong">
                 Data santri belum berhasil dimuat. Pencarian modul tetap
-                tersedia.
+                tersedia.{" "}
+                <button className="aksi-ringkas" type="button" onClick={onMuatUlang}>
+                  Coba lagi
+                </button>
               </p>
             )}
           </section>
@@ -193,7 +196,7 @@ export default function BerandaMonitoring({
         {!modeContoh && (
           <PanduanAplikasi
             profil={profil}
-            siap={!memuatProfil && !memuatData}
+            siap={!memuatProfil}
           />
         )}
         {modeContoh && (
@@ -262,7 +265,7 @@ export default function BerandaMonitoring({
 
         <BannerMotivasi admin={profil?.peran === "admin"} />
         {profil && <InformasiPondok ringkas peran={profil.peran} />}
-        <div className="beranda-pelengkap">{children}</div>
+        {children && <div className="beranda-pelengkap">{children}</div>}
       </div>
     </div>
   );

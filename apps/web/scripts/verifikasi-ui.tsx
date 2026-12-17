@@ -53,13 +53,6 @@ for (const [role, menu] of Object.entries(expected)) {
       memuatProfil={false}
       memuatData={false}
       modeContoh={false}
-      statistik={{
-        santri: 17,
-        setoran: 23,
-        kehadiran: 7,
-        catatan: 2,
-        olahraga: 1,
-      }}
       santri={[]}
       galat={false}
       onMuatUlang={() => {}}
