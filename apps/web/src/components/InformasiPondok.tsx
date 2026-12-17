@@ -68,6 +68,8 @@ export default function InformasiPondok({
   const [pratinjau, setPratinjau] = useState<string>();
   const [template, setTemplate] = useState("");
   const [arsip, setArsip] = useState(false);
+  const [galatEditor, setGalatEditor] = useState("");
+  const [galatBerkas, setGalatBerkas] = useState("");
   useEffect(() => {
     if (!berkas) {
       setPratinjau(undefined);
@@ -137,9 +139,9 @@ export default function InformasiPondok({
   const admin = peran === "admin";
   async function simpan(e: FormEvent) {
     e.preventDefault();
-    if (!admin || menyimpan) return;
+    if (!admin || menyimpan || galatBerkas) return;
     setMenyimpan(true);
-    setGalat("");
+    setGalatEditor("");
     setSukses("");
     let unggahanBaru: string | undefined;
     try {
@@ -164,7 +166,7 @@ export default function InformasiPondok({
     } catch (e) {
       if (unggahanBaru)
         await hapusUnggahanBelumTerpakai(unggahanBaru).catch(() => {});
-      setGalat(e instanceof Error ? e.message : "Gagal menyimpan informasi.");
+      setGalatEditor(e instanceof Error ? e.message : "Gagal menyimpan informasi.");
     } finally {
       setMenyimpan(false);
     }
@@ -211,7 +213,7 @@ export default function InformasiPondok({
     >
       <div className="beranda-kepala-seksi">
         <h2>
-          {ringkas ? "Informasi Terbaru dari Pondok" : "Informasi Pondok"}
+          {ringkas ? "Informasi Terbaru dari Pondok" : "Daftar informasi"}
         </h2>
         {ringkas ? (
           <Link
@@ -232,12 +234,14 @@ export default function InformasiPondok({
               setBerkas(null);
               setGambarLama(undefined);
               setTemplate("");
+              setGalatEditor("");
+              setGalatBerkas("");
               setIsian(kosong());
               setEditor(true);
               setGalat("");
             }}
           >
-            Buat informasi
+            <Ikon nama="pena" ukuran={18} /> Buat informasi
           </button>
         ) : null}
       </div>
@@ -273,9 +277,7 @@ export default function InformasiPondok({
       )}
       {!ringkas && (
         <>
-          <p className="catatan-kaki">
-            Pengumuman resmi pondok sesuai akses dan penerima akun Anda.
-          </p>
+          <div className="info-filter-baris">
           <FilterPeriode
             nilai={filter}
             onUbah={(v) => {
@@ -283,6 +285,8 @@ export default function InformasiPondok({
               setHalaman(0);
             }}
           />
+          <button type="button" className="tombol tombol-sekunder" disabled={memuat} onClick={() => setUlangan(n => n+1)}><Ikon nama="muat-ulang" ukuran={17} /> Muat ulang</button>
+          </div>
         </>
       )}
       {!ringkas && editor && admin && (
@@ -408,12 +412,14 @@ export default function InformasiPondok({
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (!file) return;
+                    setBerkas(null);
+                    setGalatBerkas("");
                     try {
                       validasiBerkasGambar(file);
                       setBerkas(file);
-                      setGalat("");
+                      setGalatBerkas("");
                     } catch (err) {
-                      setGalat(
+                      setGalatBerkas(
                         err instanceof Error
                           ? err.message
                           : "Gambar tidak valid.",
@@ -428,6 +434,7 @@ export default function InformasiPondok({
                 tulisan. Isi teks di bawah boleh dikosongkan jika memakai
                 gambar.
               </p>
+              {galatBerkas && <div className="pesan-galat" role="alert">{galatBerkas} <button type="button" className="tombol tombol-sekunder" onClick={() => setGalatBerkas("")}>Lanjut tanpa gambar baru</button></div>}
               {(pratinjau || gambarLama) && (
                 <button
                   type="button"
@@ -436,6 +443,7 @@ export default function InformasiPondok({
                   onClick={() => {
                     setBerkas(null);
                     setGambarLama(undefined);
+                    setGalatBerkas("");
                     setIsian({ ...isian, gambar_path: null });
                     const input = document.querySelector<HTMLInputElement>(
                       '#editor-informasi input[type="file"]',
@@ -481,7 +489,7 @@ export default function InformasiPondok({
               lain.
             </p>
             <div className="informasi-preview">
-              <small>Pratinjau kartu</small>
+              <h3>Pratinjau kartu</h3>
               <KartuInformasi
                 data={{
                   ...isian,
@@ -495,11 +503,12 @@ export default function InformasiPondok({
                 }}
               />
             </div>
+            {galatEditor && <p className="pesan-galat" role="alert">{galatEditor}</p>}
             <div className="informasi-aksi">
               <button
                 type="submit"
                 className="tombol"
-                disabled={menyimpan || !supabaseTerhubung()}
+                disabled={menyimpan || !!galatBerkas || !supabaseTerhubung()}
               >
                 {menyimpan && <Putaran />} {menyimpan ? "Menyimpan…" : "Simpan informasi"}
               </button>
@@ -562,6 +571,8 @@ export default function InformasiPondok({
                     setBerkas(null);
                     setGambarLama(b.gambar_url);
                     setTemplate("");
+                    setGalatEditor("");
+                    setGalatBerkas("");
                     setIsian({
                       sasaran: b.sasaran,
                       sasaran_peran: b.sasaran_peran,

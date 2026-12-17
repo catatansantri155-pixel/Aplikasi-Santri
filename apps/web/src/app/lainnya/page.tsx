@@ -1,4 +1,6 @@
 "use client";
+import ui from "../pendukung-ui.module.css";
+import { Ikon } from "@/components/Ikon";
 import { PenandaMuat } from "@/components/Muat";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -14,6 +16,7 @@ export default function Lainnya() {
     !supabaseTerhubung() ? "admin" : null,
   );
   const [galat, setGalat] = useState("");
+  const [cari, setCari] = useState("");
   useEffect(() => {
     let hidup = true;
     if (supabaseTerhubung())
@@ -52,17 +55,21 @@ export default function Lainnya() {
       })),
     },
   ];
+  const hasil = kelompok.map(k => ({...k, items:k.items.filter(f=>f.label.toLocaleLowerCase("id-ID").includes(cari.trim().toLocaleLowerCase("id-ID")))}));
   return (
     <PenjagaModul modul="menu">
+      <div className={`${ui.root} ${ui.menu}`}>
       <header className="master-modul-hero"><div><h1 className="judul-halaman">Lainnya</h1>
-      <p className="subjudul">Semua kebutuhan pondok, dalam satu tempat.</p></div></header>
+      <p className="subjudul">Temukan fitur yang tersedia untuk akun Anda.</p></div></header>
       {!peran &&
         (galat ? (
           <p role="status">{galat}</p>
         ) : (
           <PenandaMuat teks="Memuat akses akun…" />
         ))}
-      {kelompok.map((k) => (
+      {peran && <div className={ui.menuSearch}><label>Cari fitur<input type="search" placeholder="Nama fitur atau modul" value={cari} onChange={e=>setCari(e.target.value)} /></label>{cari && <button type="button" className="tombol tombol-sekunder" onClick={()=>setCari("")}>Reset</button>}</div>}
+      {peran && hasil.every(k=>!k.items.length) && <p className="informasi-kosong" role="status">Tidak ada fitur yang cocok.</p>}
+      {hasil.filter(k=>k.items.length>0).map((k) => (
         <section className="fitur-kelompok" key={k.judul}>
           <h2>{k.judul}</h2>
           <div className="fitur-bulat-kisi">
@@ -72,11 +79,13 @@ export default function Lainnya() {
                   <Image src={f.gambar} alt="" width={120} height={120} />
                 </span>
                 <strong>{f.label}</strong>
+                <Ikon nama="chevron-kanan" ukuran={15} />
               </Link>
             ))}
           </div>
         </section>
       ))}
+      </div>
     </PenjagaModul>
   );
 }

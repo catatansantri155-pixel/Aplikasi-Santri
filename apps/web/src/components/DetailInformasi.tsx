@@ -127,9 +127,10 @@ export default function DetailInformasi({ id }: { id: string }) {
               Anda.
             </p>
           )}
-          <KartuInformasi data={data} />
-          {data.untuk_saya && (
+          <KartuInformasi data={data} detail />
+          {data.untuk_saya && (data.wajib_konfirmasi || data.dibaca_pada) && (
             <div className="informasi-konfirmasi">
+              <h2>{data.wajib_konfirmasi ? "Konfirmasi pembacaan" : "Status pembacaan"}</h2>
               {data.wajib_konfirmasi ? (
                 data.dikonfirmasi_pada ? (
                   <p role="status">

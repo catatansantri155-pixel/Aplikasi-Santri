@@ -6,6 +6,7 @@ import type { InformasiPondok } from "@/lib/data/informasi";
 export default function KartuInformasi({
   data: b,
   ringkas = false,
+  detail = false,
   tautanDetail = false,
   onUbah,
   onHapus,
@@ -14,14 +15,15 @@ export default function KartuInformasi({
 }: {
   data: InformasiPondok;
   ringkas?: boolean;
+  detail?: boolean;
   tautanDetail?: boolean;
   onUbah?: () => void;
   onHapus?: () => void;
   onPulihkan?: () => void;
   sibuk?: boolean;
 }) {
-  const [gambarGagal, setGambarGagal] = useState(false);
-  const bergambar = Boolean(b.gambar_url) && !gambarGagal;
+  const [gambarGagal, setGambarGagal] = useState<string>();
+  const bergambar = Boolean(b.gambar_url) && gambarGagal !== b.gambar_url;
   return (
     <article
       id={`info-${b.id}`}
@@ -33,7 +35,7 @@ export default function KartuInformasi({
             src={b.gambar_url}
             alt={b.judul}
             loading="lazy"
-            onError={() => setGambarGagal(true)}
+            onError={() => setGambarGagal(b.gambar_url)}
           />
         </div>
       )}
@@ -62,7 +64,7 @@ export default function KartuInformasi({
             })}
           </p>
         )}
-        <h3>{b.judul}</h3>
+        {detail ? <h1 className="judul-halaman">{b.judul}</h1> : <h3>{b.judul}</h3>}
         {b.gambar_path && !bergambar && (
           <p className="catatan-kaki">
             Gambar belum tersedia. Muat ulang halaman untuk mencoba lagi.
@@ -88,6 +90,15 @@ export default function KartuInformasi({
                     : "Buka informasi"}
               <Ikon nama="chevron-kanan" ukuran={16} />
             </Link>
+          )}
+          {onUbah && (
+            <button
+              type="button"
+              className="tombol tombol-kecil tombol-sekunder"
+              onClick={onUbah}
+            >
+              Ubah informasi
+            </button>
           )}
           {onHapus && (
             <button
@@ -122,15 +133,7 @@ export default function KartuInformasi({
               Lihat gambar utuh
             </a>
           )}
-          {onUbah && (
-            <button
-              type="button"
-              className="tombol tombol-kecil tombol-sekunder"
-              onClick={onUbah}
-            >
-              Ubah informasi
-            </button>
-          )}
+
         </div>
       </div>
     </article>
