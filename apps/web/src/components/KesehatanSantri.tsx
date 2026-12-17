@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { kesehatanLaporan } from "@/lib/laporan-bagian";
+import { seluruhHalaman, labelPeriodeLaporan } from "@/lib/laporan-unduh";
 import ui from "@/app/kesantrian-ui.module.css";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -389,7 +392,8 @@ export default function KesehatanSantri() {
             <p>{supabaseTerhubung() ? "Catatan petugas tampil sesuai akses akun Anda." : "Catatan kesehatan tersedia setelah aplikasi terhubung ke server."}</p>
           </div>
         )}
-        {d && <p className={ui.recordCount} aria-live="polite">{d.jumlah} catatan ditemukan</p>}
+        {d && <><p className={ui.recordCount} aria-live="polite">{d.jumlah} catatan ditemukan</p>
+        <TombolLaporan saring laporan={{judul:"Catatan kesehatan santri",cakupan:labelPeriodeLaporan(periode)+" · "+(arsip?"Arsip":"Aktif"),bagian:[kesehatanLaporan(d.data)]}} muat={async()=>({judul:"Catatan kesehatan santri",cakupan:labelPeriodeLaporan(periode)+" · "+(arsip?"Arsip":"Aktif")+" · "+(status==="semua"?"Semua kondisi":STATUS_SEHAT[status as keyof typeof STATUS_SEHAT]??status)+(kata?" · Pencarian: "+kata:""),bagian:[kesehatanLaporan(await seluruhHalaman(h=>ambilSehat(periode,status,kata,arsip,h)))]})} nonaktif={muat||!profil||!d.jumlah||cari!==kata}/></>}
         <div className="pondok-daftar">
           {d?.data.map((x) => (
             <article className="pondok-kartu" key={x.id}>

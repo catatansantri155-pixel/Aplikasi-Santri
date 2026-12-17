@@ -1,0 +1,7 @@
+.root{border:1px solid var(--garis);border-radius:14px;padding:16px;background:var(--permukaan);margin:16px 0;min-width:0}
+.root h2{font-size:calc(18px * var(--skala-teks,1));font-weight:650;margin:0 0 6px;color:var(--teks)}
+.root p{font-size:calc(13px * var(--skala-teks,1));color:var(--teks-redup);line-height:1.55;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.grid label{display:grid;gap:6px;color:var(--teks);font-size:calc(12px * var(--skala-teks,1));font-weight:600;min-width:0}
+.grid select{font:inherit;width:100%;min-width:0;max-width:100%;min-height:44px;border:1px solid var(--garis);border-radius:9px;padding:8px;background:var(--permukaan);color:var(--teks)}
+.period{grid-column:1/-1;min-width:0}.count{margin:12px 0 0!important}

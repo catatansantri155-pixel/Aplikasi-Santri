@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { sesiOlahragaLaporan, hadirOlahragaLaporan } from "@/lib/laporan-bagian";
+import { labelPeriodeLaporan } from "@/lib/laporan-unduh";
 import ui from "../kesantrian-ui.module.css";
 import { Putaran } from "@/components/Muat";
 
@@ -466,6 +469,7 @@ function IsiHalamanOlahraga() {
       {/* ------------ Daftar sesi ------------ */}
       <section className="kartu olahraga-bagian" id="daftar-sesi">
         <h2>Sesi olahraga</h2>
+        <TombolLaporan laporan={{judul:"Daftar sesi olahraga",cakupan:labelPeriodeLaporan(filterPeriode),contoh:sumberContoh,bagian:[sesiOlahragaLaporan(sesiTerurut)]}} nonaktif={!!galatMuat||!sesiTerurut.length}/>
         <FilterPeriode
           nilai={filterPeriode}
           onUbah={(v) => {
@@ -560,6 +564,7 @@ function IsiHalamanOlahraga() {
       {sesiTerpilih && (
         <section className="kartu olahraga-bagian" id="kehadiran-sesi">
           <h2>Kehadiran — {sesiTerpilih.kegiatan}</h2>
+          <TombolLaporan saring laporan={{judul:"Kehadiran olahraga "+sesiTerpilih.kegiatan,cakupan:sesiTerpilih.tanggal+" · "+(filterKelas==="semua"?"Semua kelas berizin":"Kelas "+filterKelas),contoh:sumberContoh,bagian:[hadirOlahragaLaporan(Object.entries(pilihan).map(([santriId,status])=>({id:santriId,santriId,status})),santriTampil)]}} muat={async()=>{const h=await ambilKehadiranSesi(sesiTerpilih.id);return {judul:"Kehadiran olahraga "+sesiTerpilih.kegiatan,cakupan:sesiTerpilih.tanggal+" · "+(filterKelas==="semua"?"Semua kelas berizin":"Kelas "+filterKelas),contoh:h.sumberContoh,catatan:"Hanya kehadiran tersimpan.",bagian:[hadirOlahragaLaporan(h.data,santriTampil)]}}} nonaktif={memuatKehadiran||!!galatKehadiran}/>
           <p className={ui.meta}>{formatTanggalPanjang(sesiTerpilih.tanggal)}</p>
           {memuatKehadiran && <p role="status"><Putaran ukuran={14}/> Memuat kehadiran sesi…</p>}
           {galatKehadiran && <div className={ui.context}><p className="pesan-galat" role="alert">{galatKehadiran}</p><button className="tombol tombol-sekunder" onClick={() => void muatKehadiran(sesiTerpilih.id)}>Coba lagi</button></div>}

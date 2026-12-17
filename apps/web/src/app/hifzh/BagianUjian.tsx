@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { ujianHifzhLaporan } from "@/lib/laporan-bagian";
+
 import styles from "../akademik-ui.module.css";
 import { Ikon } from "@/components/Ikon";
 import { PenandaMuat, Putaran } from "@/components/Muat";
@@ -284,6 +287,25 @@ export default function BagianUjian({
         <p style={gayaPetunjuk}>Hasil per juz dihitung dari KB konversi bertahap (3 RG = 1 KK, 3 KK = 1 KB). Jumlah hafalan yang disetorkan sekali majelis adalah 2 lembar.</p>
       </details>
       {ringkasan && <p className={styles.meta}>{ringkasan}</p>}
+      {santriTerpilih && <TombolLaporan
+        laporan={{
+          judul: "Tes semester hifzh " + santriTerpilih.nama,
+          cakupan: semesters.find(s => s.id === semesterId)?.nama ?? "Semester terpilih",
+          contoh: sumber === "contoh",
+          bagian: [],
+        }}
+        muat={async () => {
+          const hasil = await ambilUjianSemester(santriTerpilih.id, semesterId);
+          return {
+            judul: "Tes semester hifzh " + santriTerpilih.nama,
+            cakupan: semesters.find(s => s.id === semesterId)?.nama ?? "Semester terpilih",
+            contoh: hasil.sumber === "contoh",
+            bagian: [ujianHifzhLaporan(hasil.data.filter(r => r.santriId === santriTerpilih.id &&
+              (!r.semesterId || r.semesterId === semesterId)), [santriTerpilih])],
+          };
+        }}
+        nonaktif={memuat || gagalMuat || !semesterId}
+      />}
       {!santriTerpilih ? (
         <div className={styles.empty}><Ikon nama="santri" ukuran={26} /><strong>Pilih santri</strong><p>Riwayat dan formulir tes per juz akan ditampilkan setelah santri dipilih.</p></div>
       ) : memuat ? (

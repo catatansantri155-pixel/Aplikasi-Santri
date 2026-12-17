@@ -15,6 +15,7 @@
  * Halaman TIDAK boleh mengakses tabel / gudang contoh secara langsung;
  * selalu lewat fungsi di file ini.
  */
+import { semuaBaris } from "@/lib/data/halaman";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung, type HasilSantri } from "@/lib/data/santri";
 import { JADWAL_CONTOH } from "@/lib/contoh/santri-contoh";
@@ -272,6 +273,7 @@ export async function ambilKehadiran(
 /** Riwayat kehadiran satu santri, terbaru dulu (untuk tab Kehadiran di detail santri). */
 export async function ambilRiwayatKehadiranSantri(
   santriId: string,
+  lengkap = false,
 ): Promise<HasilSantri<BarisKehadiran[]>> {
   if (!supabaseTerhubung()) {
     // MODE CONTOH: riwayat fiksi santri tsb dari gudang contoh.
@@ -282,18 +284,17 @@ export async function ambilRiwayatKehadiranSantri(
     return { data, sumberContoh: true };
   }
   const supabase = buatKlienBrowser();
-  const { data, error } = await supabase
+  const buat = () => supabase
     .from("kehadiran")
-    .select(PILIHAN_KEHADIRAN)
+    .select(PILIHAN_KEHADIRAN, {count:"exact"})
     .eq("santri_id", santriId)
     .in("sesi_jenis", ["hifzh", "diniyyah"])
-    .order("tanggal", { ascending: false })
-    .limit(60);
-  if (error) {
-    throw new Error(`Gagal membaca riwayat kehadiran: ${error.message}`);
-  }
+    .order("tanggal", { ascending: false }).order("id");
+  let baris:BarisKehadiranDb[];
+  if (lengkap) baris=await semuaBaris<BarisKehadiranDb>(buat);
+  else {const {data,error}=await buat().limit(60);if(error)throw Error(error.message);baris=(data??[]) as unknown as BarisKehadiranDb[];}
   return {
-    data: (data as unknown as BarisKehadiranDb[]).map(barisDbKeBaris),
+    data: baris.map(barisDbKeBaris),
     sumberContoh: false,
   };
 }

@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { rekapSantriLaporan, rekapKelasLaporan, grafikHifzhLaporan } from "@/lib/laporan-bagian";
+import { bagian } from "@/lib/laporan-unduh";
 import { RangkaKartu, RangkaGrafik } from "@/components/Muat";
 
 /**
@@ -612,6 +615,7 @@ export default function KontenRekap() {
           )}
         </div>
 
+        <TombolLaporan saring laporan={{judul:"Rekap kehadiran",cakupan:(modeRekap==="pekanan"?"Pekan mulai "+pekanTerpilih:daftarSemester.find(s=>s.id===semesterTerpilih)?.nama??"Semester terpilih")+" · "+(sesiKunci?LABEL_SESI[sesiKunci]:saringSesi==="semua"?"Semua sesi":LABEL_SESI[saringSesi]),contoh:sumberContoh,catatan:"Agregat seluruh santri yang dapat diakses akun; bukan data di luar hak akses.",bagian:[rekapSantriLaporan(barisAktif),rekapKelasLaporan(ringkasPerKelas(barisAktif)),bagian("Total cakupan",["Santri unik","Hadir","Sakit","Izin","Alpa","Total sesi"],[[new Set(barisAktif.map(b=>b.santriId)).size,barisAktif.reduce((n,b)=>n+b.jumlahHadir,0),barisAktif.reduce((n,b)=>n+b.jumlahSakit,0),barisAktif.reduce((n,b)=>n+b.jumlahIzin,0),barisAktif.reduce((n,b)=>n+b.jumlahAlpa,0),barisAktif.reduce((n,b)=>n+b.totalSesi,0)]]) ]}} nonaktif={!barisAktif.length||(!peran&&!sumberContoh)}/>
         <h3>Per santri</h3>
         <TabelSantri baris={barisAktif} />
         <h3>
@@ -627,6 +631,7 @@ export default function KontenRekap() {
       {tampilGrafikHifzh && (
       <section className="kartu laporan-bagian">
         <h2>Grafik perkembangan hifzh</h2>
+        <TombolLaporan laporan={{judul:"Perkembangan hifzh",cakupan:modeGrafik==="mingguan"?"Mingguan":"Bulanan",contoh:sumberContoh,bagian:[grafikHifzhLaporan(grafik[modeGrafik])]}} nonaktif={!grafik[modeGrafik].length||(!peran&&!sumberContoh)}/>
         <div style={{ marginBottom: 12 }}>
           <div className="segmen" role="group" aria-label="Mode grafik">
             <button

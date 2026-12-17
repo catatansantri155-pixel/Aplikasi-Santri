@@ -27,6 +27,7 @@ import {
  * Halaman TIDAK boleh mengakses tabel / gudang contoh secara langsung;
  * selalu lewat fungsi di file ini.
  */
+import { semuaBaris } from "@/lib/data/halaman";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung, type HasilSantri } from "@/lib/data/santri";
 import { SANTRI_CONTOH } from "@/lib/contoh/santri-contoh";
@@ -262,17 +263,14 @@ export async function ambilCatatanSantri(
     return { data, sumberContoh: true };
   }
   const supabase = buatKlienBrowser();
-  const { data, error } = await supabase
+  const data = await semuaBaris<BarisCatatanDb>(()=>supabase
     .from("catatan_musyrif")
-    .select(PILIHAN_CATATAN)
+    .select(PILIHAN_CATATAN, {count:"exact"})
     .eq("santri_id", santriId)
     .order("tanggal", { ascending: false })
-    .order("created_at", { ascending: false });
-  if (error) {
-    throw new Error(`Gagal membaca catatan santri: ${error.message}`);
-  }
+    .order("created_at", { ascending: false }).order("id"));
   return {
-    data: (data as unknown as BarisCatatanDb[]).map(barisDbKeCatatan),
+    data: data.map(barisDbKeCatatan),
     sumberContoh: false,
   };
 }

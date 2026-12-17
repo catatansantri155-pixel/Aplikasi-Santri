@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { nilaiHarianLaporan, nilaiUjianLaporan, ringkasanMapelLaporan } from "@/lib/laporan-bagian";
+
 import styles from "../akademik-ui.module.css";
 import { Putaran } from "@/components/Muat";
 
@@ -644,6 +647,8 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
         Nilai harian dan nilai ujian semester gasal dan genap beserta
         rata-ratanya.
       </p></div></header>
+      {santriTerpilih&&<TombolLaporan laporan={{judul:"Nilai diniyyah "+santriTerpilih.nama,cakupan:santriTerpilih.kelasNama+" · seluruh mata pelajaran",contoh:sumberContoh,catatan:"Rata-rata gabungan memakai rumus sementara.",bagian:[nilaiHarianLaporan(harian.filter(r=>r.santriId===santriId),[santriTerpilih]),nilaiUjianLaporan(ujian.filter(r=>r.santriId===santriId),[santriTerpilih])]}} muat={async()=>{const [h,u]=await Promise.all([ambilNilaiHarianSantri(santriTerpilih.id),ambilNilaiUjianSantri(santriTerpilih.id)]);return {judul:"Nilai diniyyah "+santriTerpilih.nama,cakupan:santriTerpilih.kelasNama+" · seluruh mata pelajaran",contoh:h.sumberContoh||u.sumberContoh,catatan:"Rata-rata gabungan memakai rumus sementara.",bagian:[nilaiHarianLaporan(h.data,[santriTerpilih]),nilaiUjianLaporan(u.data,[santriTerpilih]),ringkasanMapelLaporan(hitungRingkasanMapel(h.data,u.data,namaMapelAktif),santriTerpilih)]}}} nonaktif={!muatSelesai||!!galatMuat}/>}
+
 
       {galatMuat && (
         <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />

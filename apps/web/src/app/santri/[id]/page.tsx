@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { daftarSantriLaporan, kehadiranLaporan, setoranLaporan, ujianHifzhLaporan, nilaiHarianLaporan, nilaiUjianLaporan, ringkasanMapelLaporan, catatanLaporan } from "@/lib/laporan-bagian";
+
 import { RangkaKartu, RangkaDaftar } from "@/components/Muat";
 
 /**
@@ -460,6 +463,53 @@ export default function HalamanDetailSantri({
         </dl>
       </div>
 
+      <TombolLaporan
+        laporan={{
+          judul: "Perkembangan " + santri.nama,
+          cakupan: santri.kelasNama + " · seluruh bagian yang diizinkan",
+          bagian: [],
+        }}
+        muat={async () => {
+          if (santri.id !== id) throw Error("Muat ulang detail santri.");
+          if (!sumberContoh && (await ambilProfilLogin())?.peran !== peranSaya)
+            throw Error("Sesi akun berubah. Muat ulang detail santri.");
+          const [h, z, u, n, t, c] = await Promise.all([
+            ambilRiwayatKehadiranSantri(id, true),
+            lihatHifzh ? ambilSetoranSantri(id, null) : null,
+            lihatHifzh ? ambilUjianSemester(id) : null,
+            lihatDiniyyah ? ambilNilaiHarianSantri(id) : null,
+            lihatDiniyyah ? ambilNilaiUjianSantri(id) : null,
+            ambilCatatanSantri(id),
+          ]);
+          const bagian = [
+            daftarSantriLaporan([santri]),
+            kehadiranLaporan(h.data.filter(b => b.santriId === id &&
+              (!peranSaya || sesiBolehDilihat(peranSaya, b.sesiJenis))), [santri]),
+            ...(z && u ? [
+              setoranLaporan(z.data.filter(b => b.santriId === id), [santri]),
+              ujianHifzhLaporan(u.data.filter(b => b.santriId === id), [santri]),
+            ] : []),
+            ...(n && t ? [
+              nilaiHarianLaporan(n.data.filter(b => b.santriId === id), [santri]),
+              nilaiUjianLaporan(t.data.filter(b => b.santriId === id), [santri]),
+              ringkasanMapelLaporan(hitungRingkasanMapel(
+                n.data.filter(b => b.santriId === id), t.data.filter(b => b.santriId === id), namaMapel,
+              ), santri),
+            ] : []),
+            catatanLaporan(c.data.filter(b => b.santriId === id), [santri]),
+          ];
+          if (bagian.reduce((jumlah, b) => jumlah + b.baris.length, 0) > 5000)
+            throw Error("Laporan melebihi 5.000 baris. Pilih periode di Laporan → Unduh data.");
+          return {
+            judul: "Perkembangan " + santri.nama,
+            cakupan: santri.kelasNama + " · seluruh riwayat yang diizinkan",
+            contoh: sumberContoh || sumberHifzhContoh || h.sumberContoh || c.sumberContoh,
+            catatan: "Tes hifzh semester aktif. Rata-rata diniyyah menggunakan rumus sementara.",
+            bagian,
+          };
+        }}
+        nonaktif={(!peranDiketahui && !sumberContoh) || santri.id !== id}
+      />
       <div role="tablist" aria-label="Bagian data santri" className={gaya.tabs}>
         {tabTerlihat.map((t, i) => {
           const aktifTab = tabEfektif === t.kunci;

@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { catatanLaporan } from "@/lib/laporan-bagian";
+import { labelPeriodeLaporan } from "@/lib/laporan-unduh";
 import ui from "../kesantrian-ui.module.css";
 import { Putaran } from "@/components/Muat";
 
@@ -479,6 +482,7 @@ function IsiHalamanCatatan() {
       {/* ------------ Riwayat catatan ------------ */}
       <section className="kartu catatan-riwayat" id="riwayat-catatan">
         <h2>Riwayat catatan</h2>
+        <TombolLaporan saring laporan={{judul:"Catatan Musyrif",cakupan:labelPeriodeLaporan(filterPeriode)+" · sesuai filter santri dan kategori",contoh:sumberContoh,catatan:"Catatan yang telah dimuat sesuai batas halaman.",bagian:[catatanLaporan(catatanTampil,semuaSantri)]}} nonaktif={!!galatMuat||!catatanTampil.length}/>
         {pesanAksi && (
           <p className="catatan-kaki" role="status">
             {pesanAksi}

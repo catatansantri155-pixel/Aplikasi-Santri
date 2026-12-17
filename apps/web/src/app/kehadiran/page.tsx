@@ -1,4 +1,7 @@
 "use client";
+import TombolLaporan from "@/components/TombolLaporan";
+import { kehadiranLaporan } from "@/lib/laporan-bagian";
+
 import styles from "../akademik-ui.module.css";
 import { Ikon } from "@/components/Ikon";
 import { Putaran, RangkaKartu } from "@/components/Muat";
@@ -543,6 +546,7 @@ function IsiHalamanKehadiran() {
             : ""}{" "}
 
         </p>
+        <TombolLaporan saring laporan={{judul:"Kehadiran kelas "+tingkat,cakupan:tanggal+" · "+LABEL_SESI[sesiEfektif]+(jadwalTerpilih?" · "+jadwalTerpilih.jamLabel:""),contoh:sumberContoh,catatan:"Hanya status yang tersimpan di database; perubahan formulir belum disimpan tidak ikut.",bagian:[kehadiranLaporan(barisTersimpan.filter(b=>santriKelas.some(s=>s.id===b.santriId)&&b.tanggal===tanggal&&b.sesiJenis===sesiEfektif&&(!jadwalId||b.jadwalId===jadwalId)),santriKelas)]}} muat={async()=>{const hasil=await ambilKehadiran(tanggal,sesiEfektif,jadwalId??undefined);return {judul:"Kehadiran kelas "+tingkat,cakupan:tanggal+" · "+LABEL_SESI[sesiEfektif]+(jadwalTerpilih?" · "+jadwalTerpilih.jamLabel:""),contoh:hasil.sumberContoh,catatan:"Hanya status tersimpan.",bagian:[kehadiranLaporan(hasil.data.filter(b=>santriKelas.some(s=>s.id===b.santriId)),santriKelas)]}}} nonaktif={!profilDimuat||!!galatMuat||!santriKelas.length}/>
         <div className={styles.progressHead}><strong>{jumlahTerisi} dari {santriKelas.length} santri terisi</strong><span>{jumlahBelumDiisi} belum diisi</span></div>
         <progress className={styles.progress} aria-label="Progres pencatatan kelas" value={jumlahTerisi} max={santriKelas.length || 1} />
         {pantauanAdmin && (

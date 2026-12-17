@@ -25,8 +25,9 @@ import ui from "@/app/keuangan-laporan-ui.module.css";
 import PenjagaModul from "@/components/PenjagaModul";
 import KontenGrafik from "@/components/KontenGrafik";
 import KontenRekap from "@/components/KontenRekap";
+import PusatUnduhLaporan from "@/components/PusatUnduhLaporan";
 
-type TabLaporan = "visual" | "tabel";
+type TabLaporan = "visual" | "tabel" | "unduh";
 
 const DAFTAR_TAB: {
   kunci: TabLaporan;
@@ -35,6 +36,7 @@ const DAFTAR_TAB: {
 }[] = [
   { kunci: "visual", label: "Ringkasan visual", href: "/laporan" },
   { kunci: "tabel", label: "Rincian tabel", href: "/laporan?tab=tabel" },
+  { kunci: "unduh", label: "Unduh data", href: "/laporan?tab=unduh" },
 ];
 
 export default async function HalamanLaporan({
@@ -43,7 +45,7 @@ export default async function HalamanLaporan({
   searchParams: Promise<{ tab?: string | string[] }>;
 }) {
   const { tab: tabMentah } = await searchParams;
-  const tab: TabLaporan = tabMentah === "tabel" ? "tabel" : "visual";
+  const tab: TabLaporan = tabMentah === "tabel" || tabMentah === "unduh" ? tabMentah : "visual";
 
   return (
     <PenjagaModul modul="laporan">
@@ -67,7 +69,7 @@ export default async function HalamanLaporan({
               aria-controls={`panel-laporan-${t.kunci}`}
               href={t.href}
             >
-              <Ikon nama={t.kunci === "visual" ? "grafik" : "rekap"} ukuran={18} />
+              <Ikon nama={t.kunci === "visual" ? "grafik" : t.kunci === "unduh" ? "catatan" : "rekap"} ukuran={18} />
               <span>{t.label}</span>
             </Link>
           );
@@ -79,7 +81,7 @@ export default async function HalamanLaporan({
         id={`panel-laporan-${tab}`}
         aria-labelledby={`tab-laporan-${tab}`}
       >
-        {tab === "visual" ? <KontenGrafik /> : <KontenRekap />}
+        {tab === "visual" ? <KontenGrafik /> : tab === "tabel" ? <KontenRekap /> : <PusatUnduhLaporan />}
       </div>
       </div>
     </PenjagaModul>
