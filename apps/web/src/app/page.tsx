@@ -1,11 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import BerandaMonitoring from "@/components/BerandaMonitoring";
-import AvatarInisial from "@/components/AvatarInisial";
-import { Ikon } from "@/components/Ikon";
-import { RangkaDaftar } from "@/components/Muat";
 import {
   ambilDaftarSantri,
   supabaseTerhubung,
@@ -14,7 +10,8 @@ import {
 import { ambilProfilLogin, type ProfilLogin } from "@/lib/sesi";
 
 /** Beranda adalah pintu masuk modul, bukan tempat riwayat aktivitas.
- * Daftar santri digunakan untuk pencarian dan tautan anak wali (RLS tetap berlaku).
+ * Daftar santri hanya digunakan untuk pencarian eksplisit (RLS tetap berlaku).
+ * Wali membuka data pribadi anak melalui modul Santri atau navigasi bawah.
  * Detail setoran, kehadiran, catatan, dan riwayat lainnya tetap di modul asal.
  */
 export default function HalamanBeranda() {
@@ -61,7 +58,6 @@ export default function HalamanBeranda() {
   const identitas = modeContoh
     ? { nama: "Pengguna Contoh", peran: "admin" as const }
     : profil;
-  const wali = identitas?.peran === "wali";
   const sedangMemuatSantri = memuatProfil || (!!identitas && memuatData);
   const ulangi = () => setPercobaan((n) => n + 1);
 
@@ -74,42 +70,6 @@ export default function HalamanBeranda() {
       santri={santri}
       galat={galat}
       onMuatUlang={ulangi}
-    >
-      {wali && (
-        <section aria-labelledby="judul-anak-beranda">
-          <div className="beranda-kepala-seksi">
-            <h2 id="judul-anak-beranda">Anak Saya</h2>
-          </div>
-          {sedangMemuatSantri ? (
-            <RangkaDaftar jumlah={1} />
-          ) : galat ? (
-            <div className="kartu" role="alert">
-              <p>Daftar anak belum berhasil dimuat.</p>
-              <button type="button" className="tombol tombol-sekunder" onClick={ulangi}>
-                Coba lagi
-              </button>
-            </div>
-          ) : santri.length === 0 ? (
-            <div className="kartu">
-              <h2>Belum ada anak tertaut</h2>
-              <p>Hubungi admin pondok untuk menautkan akun ini ke data anak Anda.</p>
-            </div>
-          ) : (
-            <div className="beranda-daftar-anak">
-              {santri.map((s) => (
-                <Link className="baris-daftar" key={s.id} href={`/santri/${s.id}`}>
-                  <AvatarInisial nama={s.nama} ukuran="kecil" />
-                  <span className="baris-teks">
-                    <strong className="baris-judul">{s.nama}</strong>
-                    <span className="baris-ket">{s.kelasNama}</span>
-                  </span>
-                  <Ikon nama="chevron-kanan" ukuran={17} />
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-    </BerandaMonitoring>
+    />
   );
 }

@@ -2,7 +2,7 @@
 import { Putaran } from "@/components/Muat";
 import PanduanAplikasi from "@/components/PanduanAplikasi";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import BannerMotivasi from "@/components/BannerMotivasi";
 import InformasiPondok from "@/components/InformasiPondok";
@@ -27,7 +27,6 @@ interface Props {
   santri: Santri[];
   galat: boolean;
   onMuatUlang: () => void;
-  children?: ReactNode;
 }
 
 
@@ -39,7 +38,6 @@ export default function BerandaMonitoring({
   santri,
   galat,
   onMuatUlang,
-  children,
 }: Props) {
   const [pencarian, setPencarian] = useState("");
   const modul = useMemo(
@@ -265,7 +263,6 @@ export default function BerandaMonitoring({
 
         <BannerMotivasi admin={profil?.peran === "admin"} />
         {profil && <InformasiPondok ringkas peran={profil.peran} />}
-        {children && <div className="beranda-pelengkap">{children}</div>}
       </div>
     </div>
   );

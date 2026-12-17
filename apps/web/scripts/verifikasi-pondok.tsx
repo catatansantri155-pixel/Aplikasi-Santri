@@ -79,9 +79,7 @@ const home = render(
     santri={[]}
     galat={false}
     onMuatUlang={() => {}}
-  >
-    <div>ANAK-PADA-PELENGKAP</div>
-  </Beranda>,
+  />,
 );
 assert.ok(
   home.includes('href="/lainnya"') &&
@@ -94,8 +92,8 @@ assert.ok(
   home.indexOf("banner-gambar") > home.indexOf('id="judul-menu-beranda"'),
 );
 assert.ok(
-  home.indexOf("ANAK-PADA-PELENGKAP") > home.indexOf("Informasi Terbaru dari Pondok"),
-  "Konten peran tampil setelah informasi",
+  !home.includes("beranda-pelengkap") && !home.includes("beranda-daftar-anak"),
+  "Beranda tidak menampilkan pelengkap data pribadi",
 );
 assert.ok(home.includes("beranda-menu-lingkaran"));
 assert.ok(!home.includes("beranda-aktivitas-terakhir"), "Ringkasan lama tidak dikembalikan");

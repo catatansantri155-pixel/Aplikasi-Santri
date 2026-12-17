@@ -20,9 +20,12 @@ async function main() {
   assert.ok(render(<RangkaHalaman />).includes("rangka-halaman"));
   // Pastikan Beranda tidak lagi membaca sumber riwayat modul.
   const homeRoute = readFileSync("src/app/page.tsx", "utf8");
-  for (const name of ["ambilSetoranTerakhir", "ambilCatatanTerbaru", "ambilRiwayatKehadiranSantri", "ambilDaftarSesi", "ambilStatistikBeranda", "Setoran Terakhir", "beranda-catatan-anak"])
+  for (const name of ["ambilSetoranTerakhir", "ambilCatatanTerbaru", "ambilRiwayatKehadiranSantri", "ambilDaftarSesi", "ambilStatistikBeranda", "Setoran Terakhir", "beranda-catatan-anak", "judul-anak-beranda", "beranda-daftar-anak", "Anak Saya", "Belum ada anak tertaut"])
     assert.ok(!homeRoute.includes(name), "Riwayat tidak dimuat di Beranda: " + name);
-  assert.ok(homeRoute.includes("ambilDaftarSantri") && homeRoute.includes("Anak Saya"));
+  assert.ok(homeRoute.includes("ambilDaftarSantri"), "Pencarian eksplisit tetap tersedia");
+  const daftarSantri = readFileSync("src/app/santri/page.tsx", "utf8");
+  const navigasi = readFileSync("src/components/NavBawah.tsx", "utf8");
+  assert.ok(daftarSantri.includes("Anak Saya") && navigasi.includes('label: "Anak Saya"'), "Modul dan navigasi Anak Saya tetap tersedia");
   assert.equal(jendelaAplikasi(false, false, false), false);
   assert.equal(jendelaAplikasi(true, false), true);
   assert.equal(jendelaAplikasi(false, false, true), true);
@@ -38,6 +41,7 @@ async function main() {
     assert.ok(!l.some((x) => x.target === "aktivitas"));
     assert.ok(l.every((x) => x.ikon && x.isi.trim()));
     const html = render(<Beranda profil={{ id: r, nama: "Akun Uji", peran: r }} memuatProfil={false} memuatData={false} modeContoh={false} santri={[]} galat={false} onMuatUlang={() => {}} />);
+    assert.ok(!html.includes("beranda-pelengkap") && !html.includes("judul-anak-beranda") && !html.includes("beranda-daftar-anak"), `${r}: Beranda tanpa daftar anak`);
     for (const target of [...targetMenu, "lainnya", "informasi"])
       assert.ok(html.includes(`data-panduan="${target}"`), `${r}: target ${target} benar-benar ada`);
   }
