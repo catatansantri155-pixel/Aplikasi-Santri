@@ -1,4 +1,5 @@
 "use client";
+import ui from "../akun-admin-ui.module.css";
 import { RangkaKartu, Putaran } from "@/components/Muat";
 
 /**
@@ -76,7 +77,7 @@ function BagianPengaturan() {
       <h2 className="judul-bagian">Tampilan</h2>
       <section className="akun-pengaturan-v2">
         <div className="baris-atur">
-          <span className="atur-label">Mode</span>
+          <span className="atur-label"><Ikon nama="matahari" ukuran={18} /> Mode tampilan</span>
           <span
             className="segmen segmen--kecil"
             role="group"
@@ -87,14 +88,14 @@ function BagianPengaturan() {
               aria-pressed={tampilan.tema === "terang"}
               onClick={() => ubah({ tema: "terang" })}
             >
-              Terang
+              <Ikon nama="matahari" ukuran={16} /> Terang
             </button>
             <button
               type="button"
               aria-pressed={tampilan.tema === "gelap"}
               onClick={() => ubah({ tema: "gelap" })}
             >
-              Gelap
+              <Ikon nama="bulan" ukuran={16} /> Gelap
             </button>
           </span>
         </div>
@@ -123,6 +124,7 @@ function BagianPengaturan() {
             ))}
           </span>
         </div>
+        <p className={ui.caption}>Preferensi tersimpan pada perangkat ini.</p>
       </section>
     </>
   );
@@ -135,13 +137,13 @@ function BagianLainnya() {
       <h2 className="judul-bagian">Lainnya</h2>
       <section className="akun-pengaturan-v2">
         <Link href="/?panduan=ulang" className="tautan-baris">
-          Panduan penggunaan
+          <span className={ui.rowLabel}><Ikon nama="catatan" ukuran={19} /> Panduan penggunaan</span>
           <span className="baris-kanan">
             <Ikon nama="chevron-kanan" ukuran={16} />
           </span>
         </Link>
         <Link href="/sambutan" className="tautan-baris">
-          Lihat perkenalan aplikasi
+          <span className={ui.rowLabel}><Ikon nama="lapisan" ukuran={19} /> Lihat perkenalan aplikasi</span>
           <span className="baris-kanan">
             <Ikon nama="chevron-kanan" ukuran={16} />
           </span>
@@ -231,7 +233,7 @@ function IsiAkun() {
 
   if (modeContoh) {
     return (
-      <div className="akun-editorial">
+      <div className={`akun-editorial ${ui.root} ${ui.account}`}>
         <PenandaTahap />
         <header className="master-modul-hero"><div><h1 className="judul-halaman">Akun</h1>
         <p className="subjudul">Profil pengguna yang masuk.</p></div></header>
@@ -254,7 +256,7 @@ function IsiAkun() {
   }
 
   return (
-    <div className="akun-editorial">
+    <div className={`akun-editorial ${ui.root} ${ui.account}`}>
       <header className="master-modul-hero"><div><h1 className="judul-halaman">Akun</h1><p className="subjudul">Kelola profil dan pengaturan aplikasi.</p></div></header>
 
       {memuat && <RangkaKartu />}
@@ -271,48 +273,20 @@ function IsiAkun() {
           {/* Kartu profil prototipe: baris avatar 48px + nama tebal
               + peran redup (+ surel kecil). */}
           <section className="akun-profil-v2">
-            <AvatarProfil id={profil.id} nama={profil.nama} ukuran="sedang" />
-            <div style={{ minWidth: 0 }}>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: "calc(14px * var(--skala-teks, 1))",
-                  fontWeight: 600,
-                  lineHeight: 1.3,
-                }}
-              >
-                {profil.nama}
-              </p>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: "calc(13px * var(--skala-teks, 1))",
-                  color: "var(--teks-redup)",
-                }}
-              >
-                {LABEL_PERAN[profil.peran]}
-              </p>
-              {profil.email && (
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: "calc(12px * var(--skala-teks, 1))",
-                    color: "var(--teks-redup)",
-                    overflowWrap: "anywhere",
-                  }}
-                >
-                  {profil.email}
-                </p>
-              )}
+            <AvatarProfil id={profil.id} nama={profil.nama} ukuran="besar" />
+            <div className={ui.profileIdentity}>
+              <h2>{profil.nama}</h2>
+              <span className={ui.role}>{LABEL_PERAN[profil.peran]}</span>
+              {profil.email && <p className={ui.caption}>{profil.email}</p>}
             </div>
           </section>
 
           <BagianPengaturan />
           <h2 className="judul-bagian">Pengaturan akun</h2>
-          <details className="akun-detail-v3"><summary>Ubah foto profil <Ikon nama="chevron-kanan" ukuran={16} /></summary><FotoProfil id={profil.id} nama={profil.nama} /></details>
+          <details className="akun-detail-v3"><summary><span className={ui.rowLabel}><Ikon nama="gambar" ukuran={19} /> Ubah foto profil</span><Ikon nama="chevron-kanan" ukuran={16} /></summary><FotoProfil id={profil.id} nama={profil.nama} /></details>
 
           <details className="akun-detail-v3">
-            <summary>Hak akses Anda <Ikon nama="chevron-kanan" ukuran={16} /></summary>
+            <summary><span className={ui.rowLabel}><Ikon nama="perisai" ukuran={19} /> Hak akses Anda</span><Ikon nama="chevron-kanan" ukuran={16} /></summary>
             <p>{RINGKASAN_PERAN[profil.peran]}</p>
             <p className="catatan-kaki">
               Menu dan tombol yang tampil di aplikasi mengikuti hak akses ini;
@@ -322,10 +296,9 @@ function IsiAkun() {
           </details>
 
           <details className="akun-detail-v3">
-            <summary>Ubah kata sandi <Ikon nama="chevron-kanan" ukuran={16} /></summary>
+            <summary><span className={ui.rowLabel}><Ikon nama="gembok" ukuran={19} /> Ubah kata sandi</span><Ikon nama="chevron-kanan" ukuran={16} /></summary>
             <p>
-              Ganti kata sandi akun Anda. Kata sandi baru berlaku untuk masuk
-              berikutnya di semua perangkat.
+              Gunakan minimal 10 karakter. Kata sandi baru berlaku untuk masuk berikutnya di semua perangkat.
             </p>
             <form className="formulir" onSubmit={tanganiUbahSandi}>
               <KolomSandi
@@ -350,13 +323,24 @@ function IsiAkun() {
                   {pesanSandi}
                 </p>
               )}
-              <button type="submit" className="tombol" disabled={prosesSandi}>
+              <button type="submit" className="tombol" disabled={prosesSandi || !sandiBaru || !konfirmasiBaru}>
                 {prosesSandi && <Putaran />}{" "}
                 {prosesSandi ? "Menyimpan…" : "Simpan kata sandi baru"}
               </button>
             </form>
           </details>
 
+          {profil.peran === "admin" && (
+            <>
+              <h2 className="judul-bagian">Administrasi</h2>
+              <section className="akun-pengaturan-v2">
+                <Link href="/admin" className="tautan-baris">
+                  <span className={ui.rowLabel}><Ikon nama="perisai" ukuran={19} /> Panel Admin</span>
+                  <Ikon nama="chevron-kanan" ukuran={16} />
+                </Link>
+              </section>
+            </>
+          )}
           <BagianLainnya />
 
           <button
@@ -365,7 +349,7 @@ function IsiAkun() {
             onClick={tanganiKeluar}
             disabled={prosesKeluar}
           >
-            {prosesKeluar && <Putaran />}{" "}
+            {prosesKeluar ? <Putaran /> : <Ikon nama="keluar" ukuran={18} />}{" "}
             {prosesKeluar ? "Memproses…" : "Keluar"}
           </button>
         </>
