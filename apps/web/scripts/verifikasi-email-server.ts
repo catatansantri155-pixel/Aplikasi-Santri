@@ -40,6 +40,10 @@ async function main() {
     400,
   );
   assert.equal(calls, 0);
+  const invalid = await POST(request(null));
+  assert.equal(invalid.status, 400);
+  assert.equal(invalid.headers.get("Cache-Control"), "no-store");
+  assert.equal(calls, 0);
   const recovery = await POST(
     request({
       token_hash: "recovery-1",

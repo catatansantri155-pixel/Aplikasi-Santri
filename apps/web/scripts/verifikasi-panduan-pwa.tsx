@@ -266,7 +266,7 @@ async function main() {
             assert.equal(r.options.credentials, "omit");
             writes.push(r.url);
           },
-          match: async () => offline,
+          match: async () => offline.clone(),
         }),
         keys: async () => keys,
         delete: async (k: string) => {
@@ -318,6 +318,18 @@ async function main() {
     respondWith: (p: any) => (response = p),
   });
   assert.equal(await (await response).text(), "offline");
+  assert.equal(writes.length, 3);
+  handlers.fetch({
+    request: { method: "GET", mode: "no-cors", url: "https://pondok.test/brand/logo-192.png" },
+    respondWith: (p: any) => (response = p),
+  });
+  assert.equal(await (await response).text(), "offline");
+  called = false;
+  handlers.fetch({
+    request: { method: "GET", mode: "cors", url: "https://pondok.test/brand/logo-192.png?private=1" },
+    respondWith: () => (called = true),
+  });
+  assert.equal(called, false);
   assert.equal(writes.length, 3);
   console.log(
     "Lulus: panduan per akun/ulang manual, gerbang PWA tanpa lewati, pemasangan sekali per event, reset sandi, cache publik saja, dan aksi beranda bersih.",

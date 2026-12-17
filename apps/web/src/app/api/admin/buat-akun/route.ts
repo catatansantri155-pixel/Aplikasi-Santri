@@ -25,7 +25,8 @@
  *    dan respons membawa arsipTercatat:false agar UI memperingatkan
  *    admin untuk menyalin kredensial saat itu juga.
  */
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest } from "next/server";
+import { bacaObjekJson, jsonPrivat } from "@/lib/server/permintaan-json";
 import { createClient } from "@supabase/supabase-js";
 
 const PERAN_BOLEH_DIBUAT = [
@@ -69,155 +70,171 @@ export async function POST(request: NextRequest) {
   const kunciLayanan = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!url || !kunciLayanan) {
-    return NextResponse.json(
+    return jsonPrivat(
       {
         error: "belum dikonfigurasi",
         pesan:
           "Kunci layanan Supabase (SUPABASE_SERVICE_ROLE_KEY) belum dipasang di server.",
       },
-      { status: 501 },
+      501,
     );
   }
   if (!kunciAnon) {
-    return NextResponse.json(
+    return jsonPrivat(
       { error: "konfigurasi tidak lengkap" },
-      { status: 500 },
+      500,
     );
   }
 
-  // 1) Verifikasi pemanggil dari token sesi.
-  const otorisasi = request.headers.get("authorization") ?? "";
-  const token = otorisasi.replace(/^Bearer\s+/i, "").trim();
-  if (!token) {
-    return NextResponse.json(
-      { error: "Token sesi tidak ditemukan. Masuk kembali, lalu coba lagi." },
-      { status: 401 },
-    );
-  }
-  const klienAnon = createClient(url, kunciAnon, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const {
-    data: { user: pemanggil },
-    error: galatPemanggil,
-  } = await klienAnon.auth.getUser(token);
-  if (galatPemanggil || !pemanggil) {
-    return NextResponse.json(
-      { error: "Sesi tidak valid atau sudah berakhir." },
-      { status: 401 },
-    );
-  }
-
-  // 2) Peran pemanggil wajib admin (dibaca dengan klien layanan).
-  const klienLayanan = createClient(url, kunciLayanan, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: profilPemanggil, error: galatProfil } = await klienLayanan
-    .from("profiles")
-    .select("peran")
-    .eq("id", pemanggil.id)
-    .maybeSingle();
-  if (galatProfil) {
-    return NextResponse.json(
-      { error: "Gagal memeriksa peran pemanggil." },
-      { status: 500 },
-    );
-  }
-  if (!profilPemanggil || profilPemanggil.peran !== "admin") {
-    return NextResponse.json(
-      { error: "Hanya Admin Utama yang dapat membuat akun." },
-      { status: 403 },
-    );
-  }
-
-  // 3) Validasi isi permintaan.
-  let isi: { nama?: unknown; email?: unknown; peran?: unknown };
   try {
-    isi = (await request.json()) as typeof isi;
+    // 1) Verifikasi pemanggil dari token sesi.
+    const otorisasi = request.headers.get("authorization") ?? "";
+    const token = /^Bearer[ \t]+([^\s,]+)$/i.exec(otorisasi)?.[1];
+    if (!token) {
+      return jsonPrivat(
+        { error: "Token sesi tidak ditemukan. Masuk kembali, lalu coba lagi." },
+        401,
+      );
+    }
+    const klienAnon = createClient(url, kunciAnon, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const {
+      data: { user: pemanggil },
+      error: galatPemanggil,
+    } = await klienAnon.auth.getUser(token);
+    if (galatPemanggil || !pemanggil) {
+      return jsonPrivat(
+        { error: "Sesi tidak valid atau sudah berakhir." },
+        401,
+      );
+    }
+
+    // 2) Peran pemanggil wajib admin (dibaca dengan klien layanan).
+    const klienLayanan = createClient(url, kunciLayanan, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: profilPemanggil, error: galatProfil } = await klienLayanan
+      .from("profiles")
+      .select("peran")
+      .eq("id", pemanggil.id)
+      .maybeSingle();
+    if (galatProfil) {
+      return jsonPrivat(
+        { error: "Gagal memeriksa peran pemanggil." },
+        500,
+      );
+    }
+    if (!profilPemanggil || profilPemanggil.peran !== "admin") {
+      return jsonPrivat(
+        { error: "Hanya Admin Utama yang dapat membuat akun." },
+        403,
+      );
+    }
+
+    // 3) Validasi isi permintaan.
+    let isi: Record<string, unknown>;
+    try {
+      isi = await bacaObjekJson(request, 8192);
+    } catch {
+      return jsonPrivat(
+        { error: "Isi permintaan tidak valid." },
+        400,
+      );
+    }
+    const nama = typeof isi.nama === "string" ? isi.nama.trim() : "";
+    const email = typeof isi.email === "string" ? isi.email.trim() : "";
+    const peran = isi.peran as PeranBolehDibuat;
+    if (nama.length === 0 || nama.length > 200) {
+      return jsonPrivat(
+        { error: "Nama pemilik akun wajib diisi (maksimal 200 karakter)." },
+        400,
+      );
+    }
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return jsonPrivat(
+        { error: "Alamat surel tidak valid." },
+        400,
+      );
+    }
+    if (!PERAN_BOLEH_DIBUAT.includes(peran)) {
+      return jsonPrivat(
+        {
+          error:
+            "Peran tidak dikenal. Peran yang dapat dibuat: pengajar hifzh, pengajar diniyyah, musyrif, atau wali.",
+        },
+        400,
+      );
+    }
+
+    // 4) Buat akun auth + profil; rollback akun bila profil gagal.
+    const kataSandiSementara = buatKataSandiSementara();
+    const { data: dibuat, error: galatBuat } =
+      await klienLayanan.auth.admin.createUser({
+        email,
+        password: kataSandiSementara,
+        email_confirm: true,
+        user_metadata: { nama },
+        app_metadata: { profil_dikelola_admin: true },
+      });
+    if (galatBuat || !dibuat?.user) {
+      return jsonPrivat(
+        {
+          error: galatBuat?.message?.includes("already")
+            ? "Surel ini sudah terdaftar sebagai akun."
+            : "Gagal membuat akun di layanan autentikasi.",
+        },
+        400,
+      );
+    }
+    const { error: galatSisip } = await klienLayanan
+      .from("profiles")
+      .insert({ id: dibuat.user.id, nama, peran });
+    if (galatSisip) {
+      let dibatalkan = false;
+      try {
+        const { error } = await klienLayanan.auth.admin.deleteUser(dibuat.user.id);
+        dibatalkan = !error;
+      } catch {
+        // Jangan mengklaim rollback berhasil bila layanan tidak merespons.
+      }
+      return jsonPrivat(
+        {
+          error: dibatalkan
+            ? "Akun dibuat tetapi profil gagal disimpan, jadi akun dibatalkan. Coba lagi; bila berulang, hubungi pengelola teknis."
+            : "Profil gagal disimpan dan pembatalan akun belum terkonfirmasi. Hubungi pengelola teknis sebelum mencoba lagi.",
+        },
+        500,
+      );
+    }
+
+    // 5) Catat kredensial awal ke arsip (khusus admin, RLS). Kegagalan
+    //    pencatatan TIDAK membatalkan akun — admin cukup diberi tahu
+    //    lewat arsipTercatat:false pada respons sukses.
+    let arsipTercatat = true;
+    try {
+      const { error: galatArsip } = await klienLayanan
+        .from("arsip_kredensial")
+        .insert({
+          profile_id: dibuat.user.id,
+          nama,
+          email,
+          sandi: kataSandiSementara,
+          peran,
+        });
+      arsipTercatat = !galatArsip;
+    } catch {
+      arsipTercatat = false;
+    }
+
+    return jsonPrivat(
+      { email, kataSandiSementara, arsipTercatat },
+      201,
+    );
   } catch {
-    return NextResponse.json(
-      { error: "Isi permintaan tidak valid." },
-      { status: 400 },
+    return jsonPrivat(
+      { error: "Layanan akun belum merespons. Periksa status akun sebelum mencoba lagi." },
+      503,
     );
   }
-  const nama = typeof isi.nama === "string" ? isi.nama.trim() : "";
-  const email = typeof isi.email === "string" ? isi.email.trim() : "";
-  const peran = isi.peran as PeranBolehDibuat;
-  if (nama.length === 0) {
-    return NextResponse.json(
-      { error: "Nama pemilik akun wajib diisi." },
-      { status: 400 },
-    );
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return NextResponse.json(
-      { error: "Alamat surel tidak valid." },
-      { status: 400 },
-    );
-  }
-  if (!PERAN_BOLEH_DIBUAT.includes(peran)) {
-    return NextResponse.json(
-      {
-        error:
-          "Peran tidak dikenal. Peran yang dapat dibuat: pengajar hifzh, pengajar diniyyah, musyrif, atau wali.",
-      },
-      { status: 400 },
-    );
-  }
-
-  // 4) Buat akun auth + profil; rollback akun bila profil gagal.
-  const kataSandiSementara = buatKataSandiSementara();
-  const { data: dibuat, error: galatBuat } =
-    await klienLayanan.auth.admin.createUser({
-      email,
-      password: kataSandiSementara,
-      email_confirm: true,
-      user_metadata: { nama },
-      app_metadata: { profil_dikelola_admin: true },
-    });
-  if (galatBuat || !dibuat?.user) {
-    return NextResponse.json(
-      {
-        error: galatBuat?.message?.includes("already")
-          ? "Surel ini sudah terdaftar sebagai akun."
-          : "Gagal membuat akun di layanan autentikasi.",
-      },
-      { status: 400 },
-    );
-  }
-  const { error: galatSisip } = await klienLayanan
-    .from("profiles")
-    .insert({ id: dibuat.user.id, nama, peran });
-  if (galatSisip) {
-    await klienLayanan.auth.admin.deleteUser(dibuat.user.id);
-    return NextResponse.json(
-      {
-        error:
-          "Akun dibuat tetapi profil gagal disimpan, jadi akun dibatalkan. Coba lagi; bila berulang, hubungi pengelola teknis.",
-      },
-      { status: 500 },
-    );
-  }
-
-  // 5) Catat kredensial awal ke arsip (khusus admin, RLS). Kegagalan
-  //    pencatatan TIDAK membatalkan akun — admin cukup diberi tahu
-  //    lewat arsipTercatat:false pada respons sukses.
-  let arsipTercatat = true;
-  const { error: galatArsip } = await klienLayanan
-    .from("arsip_kredensial")
-    .insert({
-      profile_id: dibuat.user.id,
-      nama,
-      email,
-      sandi: kataSandiSementara,
-      peran,
-    });
-  if (galatArsip) {
-    arsipTercatat = false;
-  }
-
-  return NextResponse.json(
-    { email, kataSandiSementara, arsipTercatat },
-    { status: 201 },
-  );
 }
