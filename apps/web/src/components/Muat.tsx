@@ -23,10 +23,22 @@ export function Putaran({ ukuran = 18 }: { ukuran?: number }) {
 
 export function PenandaMuat({ teks }: { teks: string }) {
   return (
-    <div className="penanda-muat" role="status">
+    <div className="penanda-muat" role="status" aria-live="polite">
       <Putaran ukuran={20} />
       <span>{teks}</span>
     </div>
+  );
+}
+
+/** Loading sebelum halaman sesi tampil — tanpa logo/branding berulang. */
+export function LayarMuatAkses({ teks = "Menyiapkan aplikasi…" }: { teks?: string }) {
+  return (
+    <main className="layar-muat-akses" role="status" aria-live="polite" aria-busy="true">
+      <div className="layar-muat-kartu">
+        <span className="layar-muat-indikator"><Putaran ukuran={32} /></span>
+        <span>{teks}</span>
+      </div>
+    </main>
   );
 }
 
@@ -86,7 +98,7 @@ export function RangkaHalaman({
   daftar?: boolean;
 }) {
   return (
-    <div role="status" aria-label="Memuat halaman">
+    <div className="rangka-halaman" role="status" aria-label="Memuat halaman" aria-busy="true">
       <Blok style={{ height: 22, width: "50%", marginBottom: 8 }} />
       <Blok style={{ height: 13, width: "75%", marginBottom: 20 }} />
       {daftar ? (

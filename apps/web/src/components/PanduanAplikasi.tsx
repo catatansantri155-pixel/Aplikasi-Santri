@@ -16,6 +16,7 @@ type Sorot = {
   width: number;
   height: number;
   atas: boolean;
+  ruang: number;
 };
 export default function PanduanAplikasi({
   profil,
@@ -118,14 +119,16 @@ export default function PanduanAplikasi({
               left,
               width: right - left,
               height: bottom - top,
-              atas: (top + bottom) / 2 > innerHeight / 2,
+              atas: top > innerHeight - bottom,
+              ruang: Math.max(200, Math.max(top, innerHeight - bottom) - 28),
             }
           : null,
       );
     };
     el?.scrollIntoView({
       behavior: "instant",
-      block: "center",
+      // Di HP, dekatkan target ke atas agar isi panduan mendapat ruang.
+      block: innerWidth <= 420 ? "start" : "center",
       inline: "nearest",
     });
     const frame = requestAnimationFrame(posisi);
@@ -167,31 +170,36 @@ export default function PanduanAplikasi({
         style={
           {
             "--kemajuan-panduan": `${((indeks + 1) / langkah.length) * 100}%`,
+            "--ruang-panduan": sorot ? `${sorot.ruang}px` : "460px",
           } as CSSProperties
         }
       >
         <div className="panduan-atasan">
           <span>
-            <Ikon nama="bintang" ukuran={16} /> Kenali aplikasi
+            Panduan penggunaan
           </span>
           <span>
             {indeks + 1} / {langkah.length}
           </span>
         </div>
-        <h2 id="panduan-judul" ref={judul} tabIndex={-1}>
-          {langkah[indeks].judul}
-        </h2>
-        <p id="panduan-isi">{langkah[indeks].isi}</p>
-        <div className="panduan-progres" aria-hidden="true">
-          <span />
+        <div className="panduan-progres" aria-hidden="true"><span /></div>
+        <div className="panduan-isi-scroll" key={indeks}>
+          <div className="panduan-langkah-judul">
+            <span className="panduan-ikon"><Ikon nama={langkah[indeks]?.ikon ?? "bintang"} ukuran={21} /></span>
+            <h2 id="panduan-judul" ref={judul} tabIndex={-1}>
+              {langkah[indeks]?.judul}
+            </h2>
+          </div>
+          <p id="panduan-isi">{langkah[indeks]?.isi}</p>
         </div>
         <div className="panduan-aksi">
-          <button className="panduan-lewati" onClick={() => setBuka(false)}>
-            Lewati panduan
+          <button type="button" className="panduan-lewati" aria-label="Lewati panduan" onClick={() => setBuka(false)}>
+            Lewati
           </button>
           <div>
             {indeks > 0 && (
               <button
+                type="button"
                 className="tombol tombol-sekunder"
                 onClick={() => setIndeks((i) => i - 1)}
               >
@@ -199,6 +207,7 @@ export default function PanduanAplikasi({
               </button>
             )}
             <button
+              type="button"
               className="tombol"
               onClick={() =>
                 indeks === langkah.length - 1

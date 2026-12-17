@@ -5,6 +5,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import AksesPwa from "../src/components/AksesPwa";
+import { LayarMuatAkses, RangkaHalaman } from "../src/components/Muat";
 import Panduan from "../src/components/PanduanAplikasi";
 import Beranda from "../src/components/BerandaMonitoring";
 import { jendelaAplikasi, petunjukPemasangan } from "../src/lib/pwa";
@@ -13,6 +14,15 @@ import { menuTampilBeranda } from "../src/lib/beranda";
 import { SEMUA_PERAN } from "../src/lib/peran";
 import manifest from "../src/app/manifest";
 async function main() {
+  const loading = render(<LayarMuatAkses />);
+  assert.ok(loading.includes('role="status"') && loading.includes("Menyiapkan aplikasi"));
+  assert.ok(!loading.includes("<img"), "Loading tanpa logo header");
+  assert.ok(render(<RangkaHalaman />).includes("rangka-halaman"));
+  // Pastikan Beranda tidak lagi membaca sumber riwayat modul.
+  const homeRoute = readFileSync("src/app/page.tsx", "utf8");
+  for (const name of ["ambilSetoranTerakhir", "ambilCatatanTerbaru", "ambilRiwayatKehadiranSantri", "ambilDaftarSesi", "ambilStatistikBeranda", "Setoran Terakhir", "beranda-catatan-anak"])
+    assert.ok(!homeRoute.includes(name), "Riwayat tidak dimuat di Beranda: " + name);
+  assert.ok(homeRoute.includes("ambilDaftarSantri") && homeRoute.includes("Anak Saya"));
   assert.equal(jendelaAplikasi(false, false, false), false);
   assert.equal(jendelaAplikasi(true, false), true);
   assert.equal(jendelaAplikasi(false, false, true), true);
@@ -26,7 +36,8 @@ async function main() {
     for (const target of ["lainnya", "informasi", "notifikasi", "navigasi"])
       assert.equal(l.filter((x) => x.target === target).length, 1);
     assert.ok(!l.some((x) => x.target === "aktivitas"));
-    const html = render(<Beranda profil={{ id: r, nama: "Akun Uji", peran: r }} memuatProfil={false} memuatData={false} modeContoh={false} statistik={null} santri={[]} galat={false} onMuatUlang={() => {}} />);
+    assert.ok(l.every((x) => x.ikon && x.isi.trim()));
+    const html = render(<Beranda profil={{ id: r, nama: "Akun Uji", peran: r }} memuatProfil={false} memuatData={false} modeContoh={false} santri={[]} galat={false} onMuatUlang={() => {}} />);
     for (const target of [...targetMenu, "lainnya", "informasi"])
       assert.ok(html.includes(`data-panduan="${target}"`), `${r}: target ${target} benar-benar ada`);
   }
@@ -42,13 +53,6 @@ async function main() {
       memuatProfil={false}
       memuatData={false}
       modeContoh={false}
-      statistik={{
-        santri: 1,
-        setoran: 0,
-        kehadiran: 0,
-        catatan: 0,
-        olahraga: 0,
-      }}
       santri={[]}
       galat={false}
       onMuatUlang={() => {}}
@@ -120,6 +124,8 @@ async function main() {
     );
   });
   assert.ok(document.querySelector(".pwa-gerbang"));
+  assert.equal(document.querySelector(".pwa-identitas"), null);
+  assert.equal(document.querySelector("#pwa-judul")?.textContent, "Pasang aplikasi");
   assert.equal(document.querySelector("#contenu"), null);
   assert.equal(enregistre, 1);
   assert.equal(

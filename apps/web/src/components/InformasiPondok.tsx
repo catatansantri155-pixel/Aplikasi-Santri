@@ -209,9 +209,8 @@ export default function InformasiPondok({
     <section
       className={`informasi-pondok${ringkas ? " informasi-ringkas" : ""}`}
       aria-label="Informasi terbaru dari pondok"
-      data-panduan="informasi"
     >
-      <div className="beranda-kepala-seksi">
+      <div className="beranda-kepala-seksi" data-panduan="informasi">
         <h2>
           {ringkas ? "Informasi Terbaru dari Pondok" : "Daftar informasi"}
         </h2>
