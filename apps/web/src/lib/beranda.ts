@@ -117,6 +117,11 @@ export function menuUtamaBeranda(peran: Peran | null): InfoModul[] {
   }
   return hasil;
 }
+/** Tujuh pintu yang benar-benar tampil; tombol Lainnya terpisah. */
+export function menuTampilBeranda(peran: Peran | null): InfoModul[] {
+  return menuUtamaBeranda(peran).filter((m) => m.href !== "/lainnya").slice(0, 7);
+}
+
 export function gambarMenu(m: InfoModul) {
   return (
     m.gambar ?? `/images/menu/${m.modul === "laporan" ? "rekap" : m.modul}.webp`

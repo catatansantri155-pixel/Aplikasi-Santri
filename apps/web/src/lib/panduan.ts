@@ -1,4 +1,4 @@
-import { menuUtamaBeranda } from "@/lib/beranda";
+import { menuTampilBeranda } from "@/lib/beranda";
 import type { Peran } from "@/lib/peran";
 export interface LangkahPanduan {
   judul: string;
@@ -11,7 +11,7 @@ export function langkahPanduan(peran: Peran): LangkahPanduan[] {
       judul: "Selamat datang di ruang Anda",
       isi: "Mari kenali tombol yang akan Anda gunakan. Panduan otomatis ini muncul sekali untuk akun Anda. Buka lagi melalui Akun → Panduan penggunaan.",
     },
-    ...menuUtamaBeranda(peran).map((m) => ({
+    ...menuTampilBeranda(peran).map((m) => ({
       judul: m.label,
       isi:
         m.href === "/santri" && peran === "wali"
@@ -21,12 +21,15 @@ export function langkahPanduan(peran: Peran): LangkahPanduan[] {
     })),
     {
       judul: "Layanan lainnya",
-      isi: "Kumpulan layanan tambahan: perizinan, keuangan/SPP, informasi, dan pengaturan sesuai akses akun. Admin juga mengelola banner di sini.",
+      isi: peran === "admin"
+        ? "Kumpulan layanan tambahan: perizinan, keuangan/SPP, informasi, pengaturan, dan pengelolaan banner."
+        : "Kumpulan layanan tambahan dan pengaturan sesuai hak akses Anda.",
       target: "lainnya",
     },
     {
       judul: "Kabar dari pondok",
-      isi: "Pilih Baca selengkapnya untuk membaca informasi. Lihat gambar utuh membuka poster tanpa pemotongan. Konfirmasikan pembacaan pada halaman detail jika diminta. Admin membuka Kelola untuk membuat, menyunting, dan menghapus informasi.",
+      isi: "Pilih Baca selengkapnya untuk membaca informasi. Lihat gambar utuh membuka poster tanpa pemotongan. Konfirmasikan pembacaan pada halaman detail jika diminta." +
+        (peran === "admin" ? " Buka Kelola untuk membuat, menyunting, dan mengarsipkan informasi." : ""),
       target: "informasi",
     },
     {

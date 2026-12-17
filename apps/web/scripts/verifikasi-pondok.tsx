@@ -81,7 +81,7 @@ const home = render(
     galat={false}
     onMuatUlang={() => {}}
   >
-    <div>ANAK-SEBELUM-RINCIAN</div>
+    <div>ANAK-PADA-PELENGKAP</div>
   </Beranda>,
 );
 assert.ok(
@@ -95,13 +95,13 @@ assert.ok(
   home.indexOf("banner-gambar") > home.indexOf('id="judul-menu-beranda"'),
 );
 assert.ok(
-  home.indexOf("ANAK-SEBELUM-RINCIAN") <
-    home.indexOf("beranda-aktivitas-terakhir"),
+  home.indexOf("ANAK-PADA-PELENGKAP") > home.indexOf("Informasi Terbaru dari Pondok"),
+  "Konten peran tampil setelah informasi",
 );
 assert.ok(home.includes("beranda-menu-lingkaran"));
-assert.ok(!home.includes("<details") && home.includes("Rincian aktivitas"));
+assert.ok(!home.includes("beranda-aktivitas-terakhir"), "Ringkasan lama tidak dikembalikan");
 console.log(
-  "Lulus: periode/tahun kabisat, validasi informasi, 7 aset dan kontrol banner, form admin, urutan beranda dan rincian terbawah.",
+  "Lulus: periode/tahun kabisat, validasi informasi, 7 aset dan kontrol banner, form admin, urutan beranda dan konten peran.",
 );
 
 const gambar =
@@ -148,7 +148,9 @@ const kartu = render(
   />,
 );
 assert.ok(
-  kartu.includes("informasi-sampul-judul") &&
+  kartu.includes('class="informasi-sampul"') &&
+    kartu.includes('src="https://example.com/poster.png"') &&
+    kartu.includes('alt=" Judul informasi "') &&
     kartu.includes("informasi-tema-biru") &&
     kartu.includes("Lihat gambar utuh"),
 );
