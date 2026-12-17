@@ -1,5 +1,6 @@
 "use client";
-import { Putaran } from "@/components/Muat";
+import ui from "../akun-admin-ui.module.css";
+import { RangkaKartu, Putaran } from "@/components/Muat";
 
 /**
  * Isi Panel Admin (komponen klien) — kelola data induk, KHUSUS
@@ -42,7 +43,7 @@ import Link from "next/link";
 import PenandaTahap from "@/components/PenandaTahap";
 import KartuGalat from "@/components/KartuGalat";
 import AvatarInisial from "@/components/AvatarInisial";
-import { Ikon, LingkaranIkon } from "@/components/Ikon";
+import { Ikon, LingkaranIkon, type NamaIkon } from "@/components/Ikon";
 import { LABEL_PERAN } from "@/lib/peran";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung } from "@/lib/data/santri";
@@ -106,18 +107,22 @@ function formatTanggalWaktu(iso: string): string {
  */
 function TombolSalin({ teks, label }: { teks: string; label: string }) {
   const [tersalin, setTersalin] = useState(false);
+  const [gagal, setGagal] = useState(false);
   async function salin() {
     try {
       await navigator.clipboard.writeText(teks);
+      setGagal(false);
       setTersalin(true);
       window.setTimeout(() => setTersalin(false), 1600);
     } catch {
       // Papan klip tidak tersedia (izin/konteks) — teks tetap terlihat
       // di layar untuk disalin manual; jangan tampilkan galat.
       setTersalin(false);
+      setGagal(true);
     }
   }
   return (
+    <span className={ui.copyControl}>
     <button
       type="button"
       className="tombol tombol-kecil tombol-sekunder"
@@ -126,16 +131,37 @@ function TombolSalin({ teks, label }: { teks: string; label: string }) {
     >
       {tersalin ? "Tersalin" : "Salin"}
     </button>
+    {gagal && <small role="status">Gagal menyalin. Salin manual setelah menampilkan teks.</small>}
+    </span>
+  );
+}
+
+/** Kata sandi awal tidak ditampilkan sebelum admin meminta. */
+function KredensialSandi({ sandi, label }: { sandi: string; label: string }) {
+  const [terlihat, setTerlihat] = useState(false);
+  return (
+    <div className={ui.credential}>
+      <div className={ui.credentialValue}>
+        <small>{label}</small>
+        <strong>{terlihat ? sandi : "••••••••••••"}</strong>
+      </div>
+      <div className={ui.actions}>
+        <button type="button" className="tombol tombol-sekunder" aria-pressed={terlihat} onClick={() => setTerlihat(v => !v)}>
+          <Ikon nama={terlihat ? "mata-silang" : "mata"} ukuran={17} /> {terlihat ? "Sembunyikan" : "Tampilkan"}
+        </button>
+        <TombolSalin teks={sandi} label={label.toLowerCase()} />
+      </div>
+    </div>
   );
 }
 
 export type TabAdmin = "santri" | "semester" | "wali" | "akun";
 
-const DAFTAR_TAB_ADMIN: { kunci: TabAdmin; label: string; href: string }[] = [
-  { kunci: "santri", label: "Santri", href: "/admin" },
-  { kunci: "semester", label: "Semester", href: "/admin?tab=semester" },
-  { kunci: "wali", label: "Wali", href: "/admin?tab=wali" },
-  { kunci: "akun", label: "Akun", href: "/admin?tab=akun" },
+const DAFTAR_TAB_ADMIN: { kunci: TabAdmin; label: string; href: string; ikon: NamaIkon }[] = [
+  { kunci: "santri", label: "Santri", href: "/admin", ikon: "santri" },
+  { kunci: "semester", label: "Semester", href: "/admin?tab=semester", ikon: "kalender" },
+  { kunci: "wali", label: "Wali", href: "/admin?tab=wali", ikon: "akun" },
+  { kunci: "akun", label: "Akun", href: "/admin?tab=akun", ikon: "gembok" },
 ];
 
 /** Peran yang dapat dibuatkan akun oleh admin dari tab Akun. */
@@ -156,6 +182,13 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
   const [daftarTautan, setDaftarTautan] = useState<TautanWali[]>([]);
   const [sumberContoh, setSumberContoh] = useState(false);
   const [galatMuat, setGalatMuat] = useState<string | null>(null);
+  const [memuat, setMemuat] = useState(true);
+  const [cariSantri, setCariSantri] = useState("");
+  const [filterKelas, setFilterKelas] = useState("semua");
+  const [filterStatus, setFilterStatus] = useState("semua");
+  const [cariWali, setCariWali] = useState("");
+  const [cariArsip, setCariArsip] = useState("");
+  const [memuatArsip, setMemuatArsip] = useState(true);
 
   // Formulir tambah santri
   const [namaBaru, setNamaBaru] = useState("");
@@ -215,6 +248,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
   const [pesanArsip, setPesanArsip] = useState<string | null>(null);
 
   const muatArsip = useCallback(async () => {
+    setMemuatArsip(true);
     try {
       const hasil = await ambilArsipKredensial();
       setDaftarArsip(hasil.data);
@@ -226,6 +260,8 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
           ? e.message
           : "Arsip kredensial belum dapat dimuat.",
       );
+    } finally {
+      setMemuatArsip(false);
     }
   }, []);
 
@@ -259,7 +295,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
   /* Muat profil + semua data panel; juga target tombol coba lagi. */
   const muatAwal = useCallback(async () => {
     setGalatMuat(null);
-    void muatArsip();
+    setMemuat(true);
     try {
       const [profilHasil] = await Promise.all([
         ambilProfilSaya(),
@@ -270,20 +306,34 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       setGalatMuat(
         e instanceof Error ? e.message : "Gagal memuat data panel admin.",
       );
+    } finally {
+      setMemuat(false);
     }
-  }, [muatSemua, muatArsip]);
+  }, [muatSemua]);
 
   useEffect(() => {
     void muatAwal();
   }, [muatAwal]);
+  useEffect(() => {
+    if (tab === "akun") void muatArsip();
+  }, [tab, muatArsip]);
 
   /* Kelompok santri per kelas, mengikuti urutan tingkat kelas. */
+  const santriTersaring = useMemo(() => {
+    const kata = cariSantri.trim().toLocaleLowerCase("id-ID");
+    return semuaSantri.filter(s => (
+      (filterStatus === "semua" || (filterStatus === "aktif") === s.statusAktif) &&
+      (filterKelas === "semua" || filterKelas === s.kelasId ||
+        (filterKelas === "tanpa-kelas" && !daftarKelas.some(k => k.id === s.kelasId))) &&
+      (!kata || `${s.nama} ${s.namaAyahWali} ${s.nis ?? ""}`.toLocaleLowerCase("id-ID").includes(kata))
+    ));
+  }, [semuaSantri, daftarKelas, cariSantri, filterKelas, filterStatus]);
   const kelompokSantri = useMemo(() => {
     const kelompok = daftarKelas.map((kelas) => ({
       kelas,
-      santri: semuaSantri.filter((s) => s.kelasId === kelas.id),
+      santri: santriTersaring.filter((s) => s.kelasId === kelas.id),
     }));
-    const tanpaKelas = semuaSantri.filter(
+    const tanpaKelas = santriTersaring.filter(
       (s) => !daftarKelas.some((k) => k.id === s.kelasId),
     );
     if (tanpaKelas.length > 0) {
@@ -292,8 +342,8 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
         santri: tanpaKelas,
       });
     }
-    return kelompok;
-  }, [daftarKelas, semuaSantri]);
+    return kelompok.filter(k => k.santri.length > 0);
+  }, [daftarKelas, santriTersaring]);
 
   const santriDariId = useCallback(
     (id: string) => semuaSantri.find((s) => s.id === id) ?? null,
@@ -305,10 +355,14 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
   const santriUntukTautan = santriPilih ? santriDariId(santriPilih) : null;
 
   const jumlahAktif = semuaSantri.filter((s) => s.statusAktif).length;
+  const waliTersaring = daftarWali.filter(w => w.nama.toLocaleLowerCase("id-ID").includes(cariWali.trim().toLocaleLowerCase("id-ID")));
+  const arsipTersaring = daftarArsip.filter(a => `${a.nama} ${a.email}`.toLocaleLowerCase("id-ID").includes(cariArsip.trim().toLocaleLowerCase("id-ID")));
+
 
   /* ---------------- Santri: tambah / ubah / status ---------------- */
 
   async function tanganiTambahSantri() {
+    if (sedangSimpanSantri) return;
     setPesanSantri(null);
     setSedangSimpanSantri(true);
     try {
@@ -344,7 +398,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
   }
 
   async function tanganiSimpanUbah() {
-    if (!editId) return;
+    if (!editId || sedangSimpanSantri) return;
     setPesanSantri(null);
     setSedangSimpanSantri(true);
     try {
@@ -366,6 +420,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
   }
 
   async function tanganiAturStatus(santri: Santri) {
+    if (sedangSimpanSantri) return;
     // Menonaktifkan menghilangkan santri dari daftar modul lain —
     // minta konfirmasi yang menyebut nama dan akibatnya (audit
     // Fase 3). Mengaktifkan kembali tidak memerlukan konfirmasi.
@@ -378,6 +433,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       return;
     }
     setPesanSantri(null);
+    setSedangSimpanSantri(true);
     try {
       const hasil = await aturStatusAktifSantriAdmin(
         santri.id,
@@ -394,6 +450,8 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       setPesanSantri(
         e instanceof Error ? e.message : "Gagal mengubah status santri.",
       );
+    } finally {
+      setSedangSimpanSantri(false);
     }
   }
 
@@ -642,7 +700,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
   }
 
   return (
-    <>
+    <div className={`${ui.root} ${ui.admin}`}>
       {sumberContoh && (
         <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />
       )}
@@ -669,7 +727,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
               aria-controls={`panel-admin-${t.kunci}`}
               href={t.href}
             >
-              {t.label}
+              <Ikon nama={t.ikon} ukuran={19} /> <span>{t.label}</span>
             </Link>
           );
         })}
@@ -680,16 +738,19 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
         id={`panel-admin-${tab}`}
         aria-labelledby={`tab-admin-${tab}`}
       >
+      {memuat ? <RangkaKartu /> : galatMuat ? null : <>
       {/* ------------ 1) Kelola santri ------------ */}
       {tab === "santri" && (
       <section className="admin-bagian admin-panel-v2">
         <h2>Kelola santri</h2>
-        <p>
-          {semuaSantri.length} santri terdaftar, {jumlahAktif} di antaranya
-          aktif. Santri nonaktif tidak tampil di daftar santri modul lain,
-          tetapi seluruh datanya tetap tersimpan.
-        </p>
-        <h3 style={{ margin: "14px 0 8px" }}>Tambah santri</h3>
+        <div className={ui.stats} aria-label="Ringkasan santri">
+          <div><small>Terdaftar</small><strong>{semuaSantri.length}</strong></div>
+          <div><small>Aktif</small><strong>{jumlahAktif}</strong></div>
+          <div><small>Nonaktif</small><strong>{semuaSantri.length - jumlahAktif}</strong></div>
+        </div>
+        <p className={ui.caption}>Data santri nonaktif tetap tersimpan, tetapi tidak tampil di daftar modul lain.</p>
+        <details className={ui.editor} id="tambah-santri">
+          <summary><span><Ikon nama="santri" ukuran={18} /> Tambah santri</span><Ikon nama="chevron-kanan" ukuran={17} /></summary>
         <div className="formulir" style={{ maxWidth: "100%" }}>
           <label>
             Nama santri
@@ -729,18 +790,26 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
             type="button"
             className="tombol"
             onClick={tanganiTambahSantri}
-            disabled={sedangSimpanSantri}
+            disabled={sedangSimpanSantri || !namaBaru.trim() || !ayahBaru.trim() || !kelasBaruId}
           >
             {sedangSimpanSantri && <Putaran />} {sedangSimpanSantri ? "Menyimpan…" : "Tambah santri"}
           </button>
         </div>
-        {pesanSantri && (
-          <p className="catatan-kaki" role="status" style={{ marginTop: 10 }}>
-            {pesanSantri}
-          </p>
-        )}
-
-
+        </details>
+        {pesanSantri && !editId && <p className={ui.feedback} role="status">{pesanSantri}</p>}
+        <div className={ui.listHeading}><h3>Daftar santri</h3><span role="status">{santriTersaring.length} dari {semuaSantri.length}</span></div>
+        <div className={ui.filters}>
+          <label className={ui.search}>Cari santri<input type="search" value={cariSantri} onChange={e => setCariSantri(e.target.value)} placeholder="Nama, wali, atau NIS" /></label>
+          <label>Kelas<select aria-label="Filter kelas" value={filterKelas} onChange={e => setFilterKelas(e.target.value)}>
+            <option value="semua">Semua kelas</option>{daftarKelas.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}
+            {semuaSantri.some(s => !daftarKelas.some(k => k.id === s.kelasId)) && <option value="tanpa-kelas">Tanpa kelas</option>}
+          </select></label>
+          <label>Status<select aria-label="Filter status" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+            <option value="semua">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option>
+          </select></label>
+          {(cariSantri || filterKelas !== "semua" || filterStatus !== "semua") && <button type="button" className="tombol tombol-sekunder" onClick={() => {setCariSantri("");setFilterKelas("semua");setFilterStatus("semua");}}>Reset filter</button>}
+        </div>
+        {santriTersaring.length === 0 && <p className={ui.empty}>Tidak ada santri pada pilihan ini.</p>}
         {kelompokSantri.map(({ kelas, santri: isiKelas }) => (
           <div key={kelas.id} style={{ marginTop: 12 }}>
             <h3 style={{ margin: "0 0 8px" }}>
@@ -753,31 +822,14 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                 {isiKelas.map((s) => (
                   <div
                     key={s.id}
-                    style={{
-                      paddingBottom: 12,
-                      borderBottom: "1px solid var(--garis)",
-                    }}
+                    className={ui.listCard}
                   >
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
-                        flexWrap: "wrap",
-                      }}
-                    >
+                    <div className={ui.personRow}>
                       <AvatarInisial nama={s.nama} ukuran="kecil" />
                       <div style={{ flex: "1 1 140px", minWidth: 0 }}>
                         <div className="admin-nama-v2">
                           {s.nama}
-                          {!s.statusAktif && (
-                            <>
-                              {" "}
-                              <span className="lencana lencana--netral">
-                                Nonaktif
-                              </span>
-                            </>
-                          )}
+                          <span className={`lencana ${s.statusAktif ? "lencana--hadir" : "lencana--netral"}`}>{s.statusAktif ? "Aktif" : "Nonaktif"}</span>
                         </div>
                         <div
                           style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}
@@ -786,10 +838,12 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                           {s.nis ? ` · NIS ${s.nis}` : ""}
                         </div>
                       </div>
-                      <div style={{ display: "flex", gap: 6 }}>
+                      <div className={ui.actions}>
                         <button
                           type="button"
                           className="tombol tombol-kecil tombol-sekunder"
+                          disabled={sedangSimpanSantri}
+                          aria-expanded={editId === s.id}
                           onClick={() =>
                             editId === s.id ? setEditId(null) : mulaiUbah(s)
                           }
@@ -799,6 +853,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                         <button
                           type="button"
                           className="tombol tombol-kecil tombol-sekunder"
+                          disabled={sedangSimpanSantri}
                           onClick={() => tanganiAturStatus(s)}
                         >
                           {s.statusAktif ? "Nonaktifkan" : "Aktifkan"}
@@ -843,7 +898,8 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                             ))}
                           </select>
                         </label>
-                        <div style={{ display: "flex", gap: 6 }}>
+                        {pesanSantri && <p className={ui.feedback} role="status">{pesanSantri}</p>}
+                        <div className={ui.actions}>
                           <button
                             type="button"
                             className="tombol"
@@ -884,7 +940,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
           rekap semesteran. Semester yang sudah dipakai nilai ujian tidak
           dapat dihapus, agar riwayat nilai tetap utuh.
         </p>
-        <h3 style={{ margin: "14px 0 8px" }}>Buat semester baru</h3>
+        <details className={ui.editor} id="tambah-semester"><summary><span><Ikon nama="kalender" ukuran={18} /> Buat semester baru</span><Ikon nama="chevron-kanan" ukuran={17} /></summary>
         <div className="formulir" style={{ maxWidth: "100%" }}>
           <label>
             Nama semester
@@ -944,16 +1000,14 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
             {sedangSimpanSemester && <Putaran />} {sedangSimpanSemester ? "Menyimpan…" : "Buat semester"}
           </button>
         </div>
-        {pesanSemester && (
-          <p className="catatan-kaki" role="status" style={{ marginTop: 10 }}>
-            {pesanSemester}
-          </p>
-        )}
+        </details>
+        {pesanSemester && !editSemesterId && <p className={ui.feedback} role="status">{pesanSemester}</p>}
         <p className="catatan-kaki">
           Satu tahun ajaran hanya boleh punya satu semester gasal dan
           satu semester genap.
         </p>
 
+        <div className={ui.listHeading}><h3>Daftar semester</h3><span>{daftarSemester.length} semester</span></div>
         {daftarSemester.length === 0 ? (
           <p>
             Belum ada semester. Buat semester pertama lewat formulir di
@@ -964,7 +1018,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
             {daftarSemester.map((sem) => {
               const status = statusSemester(sem);
               return (
-                <div key={sem.id}>
+                <div key={sem.id} className={ui.listCard}>
                   <div className="baris-daftar semester-baris">
                     <LingkaranIkon nama="kalender" warna="biru" />
                     <span className="baris-teks">
@@ -1002,7 +1056,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                               : mulaiUbahSemester(sem)
                           }
                         >
-                          <Ikon nama={editSemesterId === sem.id ? "tutup" : "pena"} ukuran={18} />
+                          <Ikon nama={editSemesterId === sem.id ? "tutup" : "pena"} ukuran={18} /> <span>{editSemesterId === sem.id ? "Tutup" : "Ubah"}</span>
                         </button>
                         <button
                           type="button"
@@ -1011,7 +1065,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                           title="Hapus semester"
                           onClick={() => void tanganiHapusSemester(sem)}
                         >
-                          <Ikon nama="hapus" ukuran={18} />
+                          <Ikon nama="hapus" ukuran={18} /> <span>Hapus</span>
                         </button>
                       </span>
                     </div>
@@ -1074,7 +1128,8 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                           }
                         />
                       </label>
-                      <div style={{ display: "flex", gap: 6 }}>
+                      {pesanSemester && <p className={ui.feedback} role="status">{pesanSemester}</p>}
+                      <div className={ui.actions}>
                         <button
                           type="button"
                           className="tombol"
@@ -1119,83 +1174,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
           tautkan akunnya ke anaknya di sini.
         </p>
 
-        {daftarWali.length === 0 ? (
-          <p>
-            Belum ada akun berperan wali di tabel profiles. Buat akunnya
-            lewat tab Akun terlebih dahulu, atau minta wali mendaftar
-            sendiri di halaman Daftar.
-          </p>
-        ) : (
-          <div style={{ display: "grid", gap: 14 }}>
-            {daftarWali.map((wali) => {
-              const tautanWali = daftarTautan.filter(
-                (t) => t.profileId === wali.id,
-              );
-              return (
-                <div
-                  key={wali.id}
-                  style={{
-                    paddingBottom: 12,
-                    borderBottom: "1px solid var(--garis)",
-                  }}
-                >
-                  <div
-                    style={{ display: "flex", alignItems: "center", gap: 10 }}
-                  >
-                    <AvatarInisial nama={wali.nama} ukuran="kecil" />
-                    <div className="admin-nama-v2">{wali.nama}</div>
-                  </div>
-                  {tautanWali.length === 0 ? (
-                    <p className="catatan-kaki" style={{ marginTop: 6 }}>
-                      Belum tertaut ke santri mana pun — wali ini belum
-                      dapat melihat data santri apa pun.
-                    </p>
-                  ) : (
-                    <div
-                      style={{ display: "grid", gap: 8, marginTop: 8 }}
-                      aria-label={`Santri tertaut untuk ${wali.nama}`}
-                    >
-                      {tautanWali.map((t) => {
-                        const santri = santriDariId(t.santriId);
-                        return (
-                          <div
-                            key={t.santriId}
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 10,
-                              flexWrap: "wrap",
-                            }}
-                          >
-                            <span
-                              style={{ flex: "1 1 160px", fontWeight: 600 }}
-                            >
-                              {santri
-                                ? `${santri.nama} · ${santri.kelasNama}`
-                                : t.santriId}
-                            </span>
-                            <button
-                              type="button"
-                              className="tombol tombol-kecil tombol-sekunder"
-                              aria-label={`Lepas tautan ${wali.nama} dari ${santri?.nama ?? "santri ini"}`}
-                              onClick={() =>
-                                tanganiLepasTautan(wali.id, t.santriId)
-                              }
-                            >
-                              Lepas
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        <h3 style={{ margin: "18px 0 8px" }}>Tambah tautan</h3>
+        <details className={ui.editor} id="tambah-tautan"><summary><span><Ikon nama="akun" ukuran={18} /> Tambah tautan</span><Ikon nama="chevron-kanan" ukuran={17} /></summary>
         <div className="formulir" style={{ maxWidth: "100%" }}>
           <label>
             Akun wali
@@ -1255,11 +1234,89 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
             {sedangSimpanTautan && <Putaran />} {sedangSimpanTautan ? "Menyimpan…" : "Tautkan"}
           </button>
         </div>
+        </details>
         {pesanTautan && (
-          <p className="catatan-kaki" role="status" style={{ marginTop: 10 }}>
+          <p className={ui.feedback} role="status" style={{ marginTop: 10 }}>
             {pesanTautan}
           </p>
         )}
+        <div className={ui.listHeading}><h3>Daftar wali</h3><span>{waliTersaring.length} dari {daftarWali.length}</span></div>
+        <label>Cari akun wali<input type="search" value={cariWali} onChange={e=>setCariWali(e.target.value)} placeholder="Nama wali" /></label>
+        {cariWali && <button type="button" className="tombol tombol-sekunder" onClick={()=>setCariWali("")}>Reset pencarian</button>}
+        {daftarWali.length === 0 ? (
+          <p>
+            Belum ada akun berperan wali di tabel profiles. Buat akunnya
+            lewat tab Akun terlebih dahulu, atau minta wali mendaftar
+            sendiri di halaman Daftar.
+          </p>
+        ) : (
+          <div className={ui.list}>
+            {waliTersaring.length === 0 && <p className={ui.empty}>Tidak ada wali yang cocok.</p>}
+            {waliTersaring.map((wali) => {
+              const tautanWali = daftarTautan.filter(
+                (t) => t.profileId === wali.id,
+              );
+              return (
+                <div
+                  key={wali.id}
+                  className={ui.listCard}
+                >
+                  <div
+                    style={{ display: "flex", alignItems: "center", gap: 10 }}
+                  >
+                    <AvatarInisial nama={wali.nama} ukuran="kecil" />
+                    <div className="admin-nama-v2">{wali.nama}<small className={ui.caption}>{tautanWali.length} santri tertaut</small></div>
+                  </div>
+                  {tautanWali.length === 0 ? (
+                    <p className="catatan-kaki" style={{ marginTop: 6 }}>
+                      Belum tertaut ke santri mana pun — wali ini belum
+                      dapat melihat data santri apa pun.
+                    </p>
+                  ) : (
+                    <div
+                      style={{ display: "grid", gap: 8, marginTop: 8 }}
+                      aria-label={`Santri tertaut untuk ${wali.nama}`}
+                    >
+                      {tautanWali.map((t) => {
+                        const santri = santriDariId(t.santriId);
+                        return (
+                          <div
+                            key={t.santriId}
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 10,
+                              flexWrap: "wrap",
+                            }}
+                          >
+                            <span
+                              style={{ flex: "1 1 160px", fontWeight: 600 }}
+                            >
+                              {santri
+                                ? `${santri.nama} · ${santri.kelasNama}`
+                                : t.santriId}
+                            </span>
+                            <button
+                              type="button"
+                              className="tombol tombol-kecil tombol-sekunder"
+                              aria-label={`Lepas tautan ${wali.nama} dari ${santri?.nama ?? "santri ini"}`}
+                              onClick={() =>
+                                tanganiLepasTautan(wali.id, t.santriId)
+                              }
+                            >
+                              Lepas
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
       </section>
       )}
 
@@ -1333,7 +1390,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
           </p>
         )}
         {hasilAkun && (
-          <div style={{ marginTop: 12 }}>
+          <div className={ui.credentialResult}>
             <p className="pesan-sukses" role="status">
               Akun dibuat untuk <strong>{hasilAkun.email}</strong>.
             </p>
@@ -1351,23 +1408,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                 </span>
                 <TombolSalin teks={hasilAkun.email} label="surel" />
               </div>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  flexWrap: "wrap",
-                }}
-              >
-                <span style={{ flex: "1 1 200px" }}>
-                  Kata sandi sementara:{" "}
-                  <strong>{hasilAkun.kataSandiSementara}</strong>
-                </span>
-                <TombolSalin
-                  teks={hasilAkun.kataSandiSementara}
-                  label="kata sandi sementara"
-                />
-              </div>
+              <KredensialSandi sandi={hasilAkun.kataSandiSementara} label="Kata sandi sementara" />
             </div>
             {hasilAkun.arsipTercatat ? (
               <p className="catatan-kaki" style={{ marginTop: 8 }}>
@@ -1404,7 +1445,10 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
           ini tidak ikut berubah — kata sandi di arsip mungkin tidak
           lagi berlaku untuk masuk.
         </p>
-        {galatArsip ? (
+        <div className={ui.listHeading}><h3>Daftar arsip</h3><button type="button" className="tombol tombol-sekunder" onClick={() => void muatArsip()} disabled={memuatArsip}><Ikon nama="muat-ulang" ukuran={17} /> Muat ulang</button></div>
+        <label>Cari arsip<input type="search" value={cariArsip} onChange={e=>setCariArsip(e.target.value)} placeholder="Nama atau surel" /></label>
+        {cariArsip && <button type="button" className="tombol tombol-sekunder" onClick={()=>setCariArsip("")}>Reset pencarian</button>}
+        {memuatArsip ? <RangkaKartu /> : galatArsip ? (
           <p className="pesan-galat" role="alert">
             Arsip kredensial belum dapat dimuat: {galatArsip}
           </p>
@@ -1414,14 +1458,12 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
             dibuat lewat formulir di atas akan tercatat di sini.
           </p>
         ) : (
-          <div style={{ display: "grid", gap: 12, marginTop: 10 }}>
-            {daftarArsip.map((a) => (
+          <div className={ui.list}>
+            {arsipTersaring.length === 0 && <p className={ui.empty}>Tidak ada arsip yang cocok.</p>}
+            {arsipTersaring.map((a) => (
               <div
                 key={a.id}
-                style={{
-                  paddingBottom: 12,
-                  borderBottom: "1px solid var(--garis)",
-                }}
+                className={ui.listCard}
               >
                 <div
                   style={{
@@ -1465,22 +1507,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                     </span>
                     <TombolSalin teks={a.email} label={`surel ${a.nama}`} />
                   </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      flexWrap: "wrap",
-                    }}
-                  >
-                    <span style={{ flex: "1 1 200px" }}>
-                      Kata sandi awal: <strong>{a.sandi}</strong>
-                    </span>
-                    <TombolSalin
-                      teks={a.sandi}
-                      label={`kata sandi awal ${a.nama}`}
-                    />
-                  </div>
+                  <KredensialSandi sandi={a.sandi} label={`Kata sandi awal ${a.nama}`} />
                 </div>
               </div>
             ))}
@@ -1494,7 +1521,8 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       </section>
       </>
       )}
+      </>}
       </div>
-    </>
+    </div>
   );
 }

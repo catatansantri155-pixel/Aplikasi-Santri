@@ -42,6 +42,7 @@ export default function FotoProfil({ id, nama }: { id: string; nama: string }) {
   async function pilih(file: File) {
     const n = ++urutan.current;
     setProses(true);
+    setBlob(null);
     setGalat("");
     setPesan("");
     try {
