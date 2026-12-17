@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Ikon } from "@/components/Ikon";
 import { tujuanNotifikasi, type Notifikasi } from "@/lib/data/notifikasi";
-export default function DaftarNotifikasi({ data }: { data: Notifikasi[] }) {
+export default function DaftarNotifikasi({ data, lengkap = false }: { data: Notifikasi[]; lengkap?: boolean }) {
   return (
     <ul className="notifikasi-daftar">
       {data.map((n) => (
@@ -11,12 +11,13 @@ export default function DaftarNotifikasi({ data }: { data: Notifikasi[] }) {
             href={tujuanNotifikasi(n)}
           >
             <span className="notifikasi-gambar" aria-hidden="true">
-              <Ikon nama="lonceng" ukuran={19} />
+              <Ikon nama={lengkap && n.sumber === "keuangan" ? "rekap" : lengkap && n.sumber === "perizinan" ? "kalender" : "lonceng"} ukuran={19} />
             </span>
             <span className="notifikasi-isi">
               <span className="notifikasi-meta">
                 {n.kategori}
                 {n.disematkan ? " · Disematkan" : ""}
+                {lengkap && <span className="notifikasi-status-baca">{n.dibaca_pada ? "Dibaca" : "Belum dibaca"}</span>}
               </span>
               <strong>{n.judul}</strong>
               <time dateTime={n.updated_at}>
@@ -31,7 +32,7 @@ export default function DaftarNotifikasi({ data }: { data: Notifikasi[] }) {
                 <small>Perlu konfirmasi setelah dibaca</small>
               )}
             </span>
-            {!n.dibaca_pada && (
+            {!lengkap && !n.dibaca_pada && (
               <span className="notifikasi-titik" aria-label="Belum dibaca" />
             )}
           </Link>

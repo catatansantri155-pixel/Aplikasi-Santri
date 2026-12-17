@@ -8,6 +8,7 @@ import {
   type Notifikasi,
 } from "@/lib/data/notifikasi";
 import { supabaseTerhubung } from "@/lib/data/santri";
+import { Ikon } from "@/components/Ikon";
 import DaftarNotifikasi from "@/components/DaftarNotifikasi";
 export default function PusatNotifikasi() {
   const [belum, setBelum] = useState(false),
@@ -70,6 +71,7 @@ export default function PusatNotifikasi() {
         "Notifikasi telah ditandai dibaca. Konfirmasi memahami tetap dilakukan satu per satu.",
       );
       setHalaman(0);
+      setUlang(n => n + 1);
     } catch (e) {
       setGalat(e instanceof Error ? e.message : "Status belum tersimpan.");
     } finally {
@@ -91,7 +93,7 @@ export default function PusatNotifikasi() {
           onClick={() => void semua()}
           disabled={menyimpan || memuat || !belumJumlah || !supabaseTerhubung()}
         >
-          {menyimpan && <Putaran />} {menyimpan ? "Menyimpan…" : "Tandai semua dibaca"}
+          {menyimpan ? <Putaran /> : <Ikon nama="centang" ukuran={18} />} {menyimpan ? "Menyimpan…" : "Tandai semua dibaca"}
         </button>
       </div>
       {!supabaseTerhubung() && (
@@ -99,6 +101,10 @@ export default function PusatNotifikasi() {
           Mode contoh · notifikasi asli tersedia setelah layanan terhubung.
         </p>
       )}
+      <div className="notifikasi-ringkasan" aria-live="polite">
+        <span><Ikon nama="lonceng" ukuran={20} /> Belum dibaca</span>
+        <strong>{memuat || galat ? "—" : belumJumlah}</strong>
+      </div>
       <div
         className="notifikasi-filter"
         role="group"
@@ -124,8 +130,8 @@ export default function PusatNotifikasi() {
         >
           Belum dibaca{!memuat && !galat ? ` (${belumJumlah})` : ""}
         </button>
-        <button type="button" onClick={() => setUlang((n) => n + 1)}>
-          Muat ulang
+        <button type="button" disabled={memuat} onClick={() => setUlang((n) => n + 1)}>
+          <Ikon nama="muat-ulang" ukuran={17} /> Muat ulang
         </button>
       </div>
       {pesan && (
@@ -146,7 +152,7 @@ export default function PusatNotifikasi() {
       ) : (
         !galat &&
         (data.length ? (
-          <DaftarNotifikasi data={data} />
+          <DaftarNotifikasi data={data} lengkap />
         ) : (
           <div className="informasi-kosong">
             <strong>

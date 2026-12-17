@@ -18,6 +18,7 @@ export default function KelolaBanner() {
     [arsip, setArsip] = useState(false),
     [muat, setMuat] = useState(true),
     [galat, setGalat] = useState(""),
+    [pesan, setPesan] = useState(""),
     [ulang, setUlang] = useState(0),
     [editor, setEditor] = useState<BannerPondok | null | undefined>(),
     [file, setFile] = useState<Blob | null>(null),
@@ -67,6 +68,13 @@ export default function KelolaBanner() {
     },
     [],
   );
+  useEffect(() => {
+    if (editor !== undefined) {
+      const panel = document.getElementById("editor-banner");
+      panel?.scrollIntoView({block: "start"});
+      panel?.querySelector<HTMLInputElement>("input")?.focus({preventScroll:true});
+    }
+  }, [editor]);
   function buka(b: BannerPondok | null) {
     key.current = b?.kunci ?? crypto.randomUUID();
     urutan.current++;
@@ -75,6 +83,7 @@ export default function KelolaBanner() {
     setFile(null);
     setFileGalat("");
     setGalat("");
+    setPesan("");
   }
   async function simpan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -117,6 +126,7 @@ export default function KelolaBanner() {
         editor?.id ?? null,
         editor?.revisi ?? 0,
       );
+      setPesan("Banner tersimpan.");
       setEditor(undefined);
       setFile(null);
       setUlang((n) => n + 1);
@@ -141,6 +151,7 @@ export default function KelolaBanner() {
     setSibuk(true);
     try {
       await arsipPondok("banner", b.id, b.revisi, arsip);
+      setPesan(arsip ? "Banner dipulihkan sebagai tidak tayang." : "Banner dipindahkan ke arsip.");
       setUlang((n) => n + 1);
     } catch (e) {
       setGalat(e instanceof Error ? e.message : "Gagal mengubah arsip.");
@@ -159,6 +170,7 @@ export default function KelolaBanner() {
         aksi={
           <button
             className="tombol tombol-utama"
+            disabled={sibuk}
             onClick={() =>
               editor !== undefined ? setEditor(undefined) : buka(null)
             }
@@ -168,7 +180,7 @@ export default function KelolaBanner() {
         }
       />
       {editor !== undefined && (
-        <section className="izin-panel" key={editor?.id ?? "baru"}>
+        <section id="editor-banner" className="izin-panel" key={editor?.id ?? "baru"}>
           <h2>{editor ? "Ubah banner" : "Banner baru"}</h2>
           <form onSubmit={simpan}>
             <fieldset className="izin-form" disabled={sibuk}>
@@ -263,7 +275,7 @@ export default function KelolaBanner() {
                 <button
                   type="submit"
                   className="tombol tombol-utama"
-                  disabled={kompres || !!fileGalat}
+                  disabled={kompres || !!fileGalat || (!editor && !file)}
                 >
                   {sibuk && <Putaran />}{" "}
                   {sibuk ? "Menyimpan…" : "Simpan banner"}
@@ -276,6 +288,7 @@ export default function KelolaBanner() {
           </form>
         </section>
       )}
+      {pesan && <p className="pesan-sukses" role="status">{pesan}</p>}
       <section className="izin-panel">
         <div className="layanan-bilah">
           <h2>{arsip ? "Arsip banner" : "Banner beranda"}</h2>
@@ -327,10 +340,7 @@ export default function KelolaBanner() {
                 />
               )}
               <h3>{b.judul}</h3>
-              <small>
-                Urutan {b.urutan} ·{" "}
-                {b.tayang && !arsip ? "Tayang" : "Tidak tayang"}
-              </small>
+              <div className="banner-status"><small>Urutan {b.urutan}</small><span className={`lencana ${b.tayang && !arsip ? "lencana--hadir" : "lencana--netral"}`}>{arsip ? "Diarsipkan" : b.tayang ? "Tayang" : "Tidak tayang"}</span></div>
               <div className="izin-tindakan">
                 {!arsip && (
                   <button disabled={sibuk} onClick={() => buka(b)}>
