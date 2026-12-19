@@ -48,7 +48,7 @@ export function jsonPrivat(body: object, status: number) {
 export function originPermintaan(request: Request): string {
   const url = new URL(request.url);
   const host = request.headers.get("host");
-  if (!host || /[\s\/\\@?#]/.test(host)) return url.origin;
+  if (!host || /[\s/\\@?#]/.test(host)) return url.origin;
   try {
     const publik = new URL(`${url.protocol}//${host}`);
     if (!publik.username && !publik.password && publik.pathname === "/" && !publik.search && !publik.hash)
