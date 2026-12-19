@@ -30,7 +30,8 @@
   border: 1px solid var(--ui-card-border); border-radius: var(--ui-radius-control);
 }
 .search > svg { flex: none; }
-.search:focus-within { border-color: var(--ui-accent); box-shadow: 0 0 0 2px var(--ui-accent-soft); }
+.search:focus-within { border-color: rgba(33,138,123,.55); box-shadow: 0 0 0 3px rgba(33,138,123,.16); }
+.root .search input:focus, .root .search input:focus-visible { outline: none !important; border-color: transparent !important; box-shadow: none !important; }
 .root .search input {
   flex: 1; min-width: 0; width: 100%; min-height: var(--ui-touch);
   border: 0; background: transparent; color: var(--teks);

@@ -365,3 +365,63 @@ html[data-tema="gelap"] .kerangka[data-halaman] .nav-bawah .nav-slot:focus-visib
     margin-left: 6px;
   }
 }
+
+/* ---------- Fokus halus gaya kaca (19 Des 2026) ----------
+   Mengganti outline hijau/biru tebal lama di semua halaman.
+   Indikator tetap jelas untuk keyboard: cincin bayangan lembut
+   tembus cahaya + tepi sedikit menguat, tanpa garis keras. */
+:root {
+  --fokus-cincin: 0 0 0 3px rgba(33, 138, 123, 0.16);
+  --fokus-cincin-kuat: 0 0 0 3px rgba(33, 138, 123, 0.28);
+  --fokus-tepi: rgba(33, 138, 123, 0.55);
+}
+html[data-tema="gelap"] {
+  --fokus-cincin: 0 0 0 3px rgba(94, 199, 178, 0.22);
+  --fokus-cincin-kuat: 0 0 0 3px rgba(94, 199, 178, 0.38);
+  --fokus-tepi: rgba(94, 199, 178, 0.65);
+}
+
+/* Semua elemen interaktif: tanpa outline keras. */
+:is(button, a, summary, input, select, textarea, [tabindex]):focus-visible {
+  outline: none !important;
+  box-shadow: var(--fokus-cincin-kuat) !important;
+}
+
+/* Kolom isian saat diklik/diketik: tepi menguat halus + halo tipis. */
+:is(input, select, textarea):focus {
+  outline: none !important;
+  border-color: var(--fokus-tepi) !important;
+  box-shadow: var(--fokus-cincin) !important;
+}
+:is(input, select, textarea):focus-visible {
+  box-shadow: var(--fokus-cincin-kuat) !important;
+}
+
+/* Kolom pencarian berikon: fokus tampil di wadahnya saja,
+   input di dalam bersih agar tidak ada garis bergeser ganda. */
+:is(.pencarian, .beranda-cari):focus-within {
+  outline: none !important;
+  border-color: var(--fokus-tepi) !important;
+  box-shadow: var(--fokus-cincin) !important;
+}
+:is(.pencarian, .beranda-cari) input:focus,
+:is(.pencarian, .beranda-cari) input:focus-visible {
+  outline: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Pilihan kartu radio/checkbox tersembunyi: halo lembut di kartunya. */
+.pilihan-jenis-item:has(input:focus-visible),
+.foto-profil-pilih:focus-within {
+  outline: none !important;
+  border-color: var(--fokus-tepi) !important;
+  box-shadow: var(--fokus-cincin-kuat) !important;
+}
+
+/* Tautan lewati konten tetap sangat jelas saat fokus keyboard. */
+.lewati-konten:focus-visible {
+  outline: 2px solid #fff !important;
+  outline-offset: 2px;
+  box-shadow: var(--fokus-cincin-kuat) !important;
+}
