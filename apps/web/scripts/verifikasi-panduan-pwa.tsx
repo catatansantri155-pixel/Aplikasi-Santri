@@ -145,7 +145,10 @@ async function main() {
       </AksesPwa>,
     );
   });
-  assert.ok(document.querySelector(".pwa-gerbang"));
+  assert.ok(document.querySelector(".pwa-gerbang.akses-kaca[data-varian='pasang']"));
+  assert.equal(document.querySelectorAll(".akses-slide-foto img").length, 6, "Enam ilustrasi sama seperti login");
+  assert.equal(document.querySelectorAll(".akses-slide button").length, 0, "Slide tanpa kontrol tambahan");
+  assert.ok(document.querySelector("main.akses-form-panel[aria-labelledby='pwa-judul']"));
   assert.equal(document.querySelector(".pwa-identitas"), null);
   assert.equal(document.querySelector("#pwa-judul")?.textContent, "Pasang aplikasi");
   assert.equal(document.querySelector("#contenu"), null);
