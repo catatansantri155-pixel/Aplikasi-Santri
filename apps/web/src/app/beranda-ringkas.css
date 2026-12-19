@@ -156,3 +156,171 @@
 }
 
 @media(max-width:1023px){.kerangka[data-halaman] .nav-bawah{position:fixed;left:0;right:0;bottom:0;width:100%;max-width:none;transform:none;border-radius:0;box-sizing:border-box;backdrop-filter:none}.kerangka[data-halaman] .nav-bawah-dalam{width:100%;margin-inline:auto;justify-content:space-evenly}.kerangka[data-halaman] .nav-bawah .nav-slot{flex:1 1 0;min-width:0;max-width:none;justify-content:center;align-items:center}.kerangka[data-halaman] .nav-bawah .nav-slot .nav-slot-label{display:block;opacity:1;visibility:visible}.kerangka[data-halaman] .nav-bawah .nav-slot--aktif{border-radius:10px}}
+
+/* Beranda: dua kartu visual saja. Ukuran mengikuti teks terpanjang agar
+   gambar dan salinan boleh berganti tanpa menggeser menu atau pengumuman. */
+.beranda-monitoring .beranda-intro.beranda-slide-utama {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  min-height: 136px;
+  padding: 16px;
+  gap: 0;
+  border-radius: 15px;
+  background: #155c5b;
+  color: #fff;
+}
+.beranda-monitoring .beranda-slide-utama .beranda-slide-visual {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+}
+.beranda-monitoring .beranda-slide-utama .beranda-slide-foto {
+  position: absolute;
+  display: block;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  opacity: 1;
+}
+.beranda-monitoring .beranda-slide-utama::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #104f50 0%, #155c5bfa 36%, #155c5bd9 53%, #155c5b50 72%, transparent 100%);
+}
+.beranda-monitoring .beranda-slide-utama .beranda-slide-salinan {
+  display: grid;
+  min-width: 0;
+  width: 60%;
+  max-width: 440px;
+}
+.beranda-monitoring .beranda-slide-teks {
+  grid-area: 1 / 1;
+  align-self: center;
+  visibility: hidden;
+  overflow-wrap: break-word;
+}
+.beranda-monitoring .beranda-slide-teks[data-tayang="aktif"] {
+  visibility: visible;
+}
+.beranda-monitoring .beranda-slide-utama .beranda-intro-teks::after {
+  content: none;
+}
+.beranda-monitoring .beranda-slide-utama .beranda-slide-teks::after {
+  content: "";
+  display: block;
+  width: 28px;
+  height: 2px;
+  border-radius: 2px;
+  background: #bfe1da;
+  margin-top: 10px;
+}
+.beranda-monitoring .beranda-slide-utama .beranda-slide-teks h1 {
+  font-size: calc(clamp(18px, 5vw, 21px) * var(--skala-teks, 1));
+  line-height: 1.25;
+  font-weight: 650;
+  margin: 0 0 6px;
+  color: #fff;
+}
+.beranda-monitoring .beranda-slide-utama .beranda-slide-teks p {
+  color: #e8f5f3;
+  font-size: var(--ui-size-caption);
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Foto dipisahkan dari teks dengan bingkai kecil yang ukurannya stabil.
+   Banner unggahan admin tidak dipotong: tulisan di dalam gambar tetap utuh. */
+.beranda-monitoring .banner-gambar.banner-harian {
+  display: grid;
+  grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 92px;
+  padding: 7px;
+  border-radius: 15px;
+  border: 1px solid #dbe9e5;
+  background: linear-gradient(125deg, #f1f8f5, #e5f0ed);
+  box-shadow: none;
+}
+.beranda-monitoring .banner-harian .banner-gambar-bidang {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 4 / 3;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #174f49;
+}
+.beranda-monitoring .banner-harian .banner-gambar-bidang img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.beranda-monitoring .banner-harian .banner-gambar-bidang[data-bawaan="ya"] img {
+  object-fit: cover;
+  object-position: 57% center;
+}
+.beranda-monitoring .banner-harian .banner-motivasi-teks {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  padding: 7px 6px 7px 0;
+  color: #225b52;
+}
+.beranda-monitoring .banner-harian .banner-motivasi-teks span {
+  flex: none;
+  color: #317d70;
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 700;
+}
+.beranda-monitoring .banner-harian .banner-motivasi-teks p {
+  font-size: calc(12px * var(--skala-teks, 1));
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.beranda-monitoring .banner-harian.banner-harian--tanpa-gambar {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 76px;
+  padding: 10px 14px;
+}
+[data-tema="gelap"] .beranda-monitoring .banner-gambar.banner-harian {
+  background: linear-gradient(125deg, #193632, #142b28);
+  border-color: #345b53;
+}
+[data-tema="gelap"] .beranda-monitoring .banner-harian .banner-motivasi-teks {
+  color: #d3e8e1;
+}
+[data-tema="gelap"] .beranda-monitoring .banner-harian .banner-motivasi-teks span {
+  color: #95cec0;
+}
+@media (max-width: 359px) {
+  .beranda-monitoring .beranda-intro.beranda-slide-utama { padding: 12px; }
+  .beranda-monitoring .beranda-slide-utama .beranda-slide-salinan { width: 66%; }
+  .beranda-monitoring .banner-gambar.banner-harian { gap: 8px; }
+  .beranda-monitoring .banner-harian .banner-motivasi-teks { gap: 4px; padding-right: 2px; }
+  .beranda-monitoring .banner-harian .banner-motivasi-teks span { font-size: 23px; }
+}
+@media (min-width: 1024px) {
+  .beranda-monitoring .beranda-intro.beranda-slide-utama { min-height: 160px; padding: 20px 26px; }
+  .beranda-monitoring .beranda-slide-utama .beranda-slide-teks h1 { font-size: calc(28px * var(--skala-teks, 1)); }
+  .beranda-monitoring .beranda-slide-utama .beranda-slide-teks p { font-size: calc(14px * var(--skala-teks, 1)); }
+  .beranda-monitoring .banner-gambar.banner-harian { grid-template-columns: minmax(0, 150px) minmax(0, 1fr); gap: 18px; padding: 10px; }
+  .beranda-monitoring .banner-harian.banner-harian--tanpa-gambar { grid-template-columns: minmax(0, 1fr); }
+  .beranda-monitoring .banner-harian .banner-motivasi-teks p { font-size: calc(14px * var(--skala-teks, 1)); }
+}
