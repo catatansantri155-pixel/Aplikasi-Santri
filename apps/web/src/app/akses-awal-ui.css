@@ -143,38 +143,3 @@
   .akses-shell.akses-sambutan { padding-inline: 12px; }
   .akses-sambutan .perkenalan-kartu { padding: 16px; }
 }
-
-/* Tur setelah login: konten scroll bila perlu, kontrol tetap terlihat. */
-.panduan-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  max-height: min(73svh, var(--ruang-panduan, 460px));
-  padding: 16px;
-  border-radius: 14px;
-  overflow: hidden;
-  width: min(420px, calc(100% - 24px));
-  box-shadow: 0 14px 42px #001d2533;
-}
-.panduan-atasan { font-size: calc(12px * var(--skala-teks,1)); font-weight: 500; flex: none; }
-.panduan-atasan > span:first-child { color: var(--teks-redup); font-weight: 600; }
-.panduan-atasan > span:last-child { flex-shrink: 0; font-variant-numeric: tabular-nums; }
-.panduan-progres { margin: 10px 0 12px; height: 3px; flex: none; }
-.panduan-isi-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; }
-.panduan-langkah-judul { display: flex; align-items: center; gap: 10px; }
-.panduan-ikon { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 9px; background: var(--hijau-muda); color: var(--hijau-kop); }
-.panduan-panel h2 { margin: 0; font-size: calc(18px * var(--skala-teks,1)); font-weight: 650; line-height: 1.35; }
-.panduan-isi-scroll p { margin: 10px 0 0; font-size: calc(13px * var(--skala-teks,1)); line-height: 1.65; color: var(--teks-redup); }
-.panduan-aksi { flex: none; padding-top: 10px; margin-top: 8px; border-top: 1px solid var(--garis); gap: 6px; }
-.panduan-aksi > div { gap: 6px; flex: 1; justify-content: flex-end; }
-.panduan-aksi .tombol { border-radius: 8px; min-height: 44px; padding: 8px 10px; font-size: calc(12px * var(--skala-teks,1)); font-weight: 600; }
-.panduan-lewati { font-size: calc(12px * var(--skala-teks,1)); padding: 6px; text-align: left; }
-.panduan-sorot { border-width: 2px; border-radius: 12px; box-shadow: 0 0 0 4px #8fe4c72b; }
-@media(min-width:800px){ .panduan-panel { padding: 20px; } }
-@media(max-width:360px){
-  .panduan-panel { padding: 12px; }
-  .panduan-aksi { gap: 4px; }
-  .panduan-aksi > div { flex: 1; min-width: 0; gap: 4px; }
-  .panduan-aksi .tombol { padding-inline: 8px; }
-  .panduan-lewati { min-height: 44px; padding-inline: 4px; }
-}

@@ -212,71 +212,61 @@
   color: var(--teks);
 }
 .panduan-dialog::backdrop {
-  background: #092925b8;
+  background: transparent;
+}
+.panduan-redup {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: #09292599;
 }
 .panduan-sorot {
   position: fixed;
   pointer-events: none;
   box-sizing: border-box;
-  border: 3px solid #8fe4c7;
-  border-radius: 18px;
-  box-shadow: 0 0 0 5px #8fe4c72b;
+  border: 2px solid #8fe4c7;
+  border-radius: 12px;
+  /* Shadow berada di luar bingkai, bukan di atas ikon yang disorot. */
+  box-shadow: 0 0 0 3px #8fe4c735, 0 0 0 200vmax #09292599;
 }
 .panduan-panel {
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(440px, calc(100% - 32px));
+  display: flex;
+  flex-direction: column;
+  width: min(316px, calc(100% - 20px));
+  max-height: min(calc(100dvh - 20px), var(--ruang-panduan, 460px));
   box-sizing: border-box;
   background: var(--permukaan);
   border: 1px solid var(--garis);
-  border-radius: 22px;
-  padding: 24px;
-  max-height: min(60svh, 460px);
-  overflow: auto;
-  box-shadow: 0 16px 60px #001d253d;
+  border-radius: 13px;
+  padding: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 28px #001d2533;
 }
 .panduan-tengah {
   top: 50%;
+  left: 50%;
   transform: translate(-50%, -50%);
-}
-.panduan-atas {
-  top: max(20px, env(safe-area-inset-top));
-}
-.panduan-bawah {
-  bottom: max(20px, env(safe-area-inset-bottom));
 }
 .panduan-atasan {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  font-size: 11px;
+  gap: 8px;
+  font-size: calc(11px * var(--skala-teks,1));
+  font-weight: 500;
+  line-height: 1.35;
   color: var(--teks-redup);
+  flex: none;
 }
-.panduan-atasan > span:first-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--hijau-kop);
-  font-weight: 650;
-}
-.panduan-panel h2 {
-  font-size: 22px;
-  line-height: 1.4;
-  margin: 18px 0 10px;
-  outline: none;
-}
-.panduan-panel > p {
-  font-size: 13px;
-  line-height: 1.8;
-  color: var(--teks-redup);
-}
+.panduan-atasan > span:first-child { font-weight: 600; }
+.panduan-atasan > span:last-child { flex-shrink: 0; font-variant-numeric: tabular-nums; }
 .panduan-progres {
-  height: 4px;
+  height: 3px;
   border-radius: 99px;
   background: var(--hijau-muda);
-  margin: 20px 0;
+  margin: 6px 0 9px;
   overflow: hidden;
+  flex: none;
 }
 .panduan-progres > span {
   display: block;
@@ -284,25 +274,64 @@
   height: 100%;
   background: var(--hijau-kop);
 }
+.panduan-isi-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.panduan-langkah-judul { display: flex; align-items: center; gap: 8px; }
+.panduan-ikon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  background: var(--hijau-muda);
+  color: var(--hijau-kop);
+}
+.panduan-panel h2 {
+  margin: 0;
+  font-size: calc(15px * var(--skala-teks,1));
+  font-weight: 650;
+  line-height: 1.35;
+  outline: none;
+}
+.panduan-isi-scroll p {
+  margin: 6px 0 0;
+  font-size: calc(12px * var(--skala-teks,1));
+  line-height: 1.55;
+  color: var(--teks-redup);
+}
 .panduan-aksi,
 .panduan-aksi > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 4px;
   flex-wrap: wrap;
-  gap: 8px;
 }
+.panduan-aksi {
+  flex: none;
+  padding-top: 6px;
+  margin-top: 7px;
+  border-top: 1px solid var(--garis);
+}
+.panduan-aksi > div { flex: 1; justify-content: flex-end; min-width: 0; }
 .panduan-aksi button {
   min-height: 44px;
+  min-width: 44px;
+  font-size: calc(11px * var(--skala-teks,1));
+}
+.panduan-aksi .tombol {
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-weight: 600;
 }
 .panduan-lewati {
   border: 0;
-  padding: 8px 0;
+  padding: 5px 4px;
   background: transparent;
   color: var(--teks-redup);
   cursor: pointer;
-  font: inherit;
-  font-size: 11px;
+  font-family: inherit;
+  text-align: left;
 }
 @media (max-width: 640px) {
   .aksi-ringkas,
@@ -325,8 +354,5 @@
   .pwa-kartu {
     padding: 24px;
     border-radius: 24px;
-  }
-  .panduan-panel {
-    padding: 20px;
   }
 }
