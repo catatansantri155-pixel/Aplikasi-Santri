@@ -20,7 +20,8 @@ export type StatusKehadiranOlahragaContoh =
   | "hadir"
   | "sakit"
   | "izin"
-  | "alpa";
+  | "alpa"
+  | "telat";
 
 export interface SesiOlahragaContoh {
   id: string;

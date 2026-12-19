@@ -38,7 +38,7 @@ export type PeranDb =
   | "musyrif"
   | "wali";
 
-export type StatusKehadiran = "hadir" | "sakit" | "izin" | "alpa";
+export type StatusKehadiran = "hadir" | "sakit" | "izin" | "alpa" | "telat";
 export type SesiKehadiran = "hifzh" | "diniyyah";
 
 export const STATUS_KEHADIRAN: StatusKehadiran[] = [
@@ -46,6 +46,7 @@ export const STATUS_KEHADIRAN: StatusKehadiran[] = [
   "sakit",
   "izin",
   "alpa",
+  "telat",
 ];
 
 export const LABEL_STATUS: Record<StatusKehadiran, string> = {
@@ -53,14 +54,16 @@ export const LABEL_STATUS: Record<StatusKehadiran, string> = {
   sakit: "Sakit",
   izin: "Izin",
   alpa: "Alpa",
+  telat: "Telat",
 };
 
-/** Singkatan satu huruf untuk tombol cepat H/S/I/A. */
+/** Singkatan satu huruf untuk tombol cepat H/S/I/A/T. */
 export const SINGKATAN_STATUS: Record<StatusKehadiran, string> = {
   hadir: "H",
   sakit: "S",
   izin: "I",
   alpa: "A",
+  telat: "T",
 };
 
 export const LABEL_SESI: Record<SesiKehadiran, string> = {

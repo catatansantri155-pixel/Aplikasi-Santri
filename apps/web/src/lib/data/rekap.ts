@@ -3,8 +3,8 @@
  *
  * Sumber kebenaran agregat adalah VIEW di database
  * (supabase/migrations/0002_functions_views.sql):
- *   public.rekap_kehadiran_pekanan   — H/S/I/A per santri per pekan (ISO)
- *   public.rekap_kehadiran_semester  — H/S/I/A per santri per semester
+ *   public.rekap_kehadiran_pekanan   — H/S/I/A/T per santri per pekan (ISO)
+ *   public.rekap_kehadiran_semester  — H/S/I/A/T per santri per semester
  *   public.grafik_hifzh_mingguan     — setoran per santri/pekan/jenis + L/U
  *   public.grafik_hifzh_bulanan      — setoran per santri/bulan/jenis + L/U
  * Semua view memakai security_invoker, jadi RLS tabel sumber tetap
@@ -68,8 +68,9 @@ export interface RekapSantriInti {
   jumlahSakit: number;
   jumlahIzin: number;
   jumlahAlpa: number;
+  jumlahTelat: number;
   totalSesi: number;
-  /** Persen hadir = jumlahHadir / totalSesi × 100 (1 angka di belakang koma). */
+  /** Persen hadir = (jumlahHadir + jumlahTelat) / totalSesi × 100 (1 angka di belakang koma). */
   persenHadir: number;
   /**
    * Jenis sesi baris ini (hifzh/diniyyah) — terisi sejak migrasi
@@ -102,6 +103,7 @@ export interface RingkasanKelas {
   jumlahSakit: number;
   jumlahIzin: number;
   jumlahAlpa: number;
+  jumlahTelat: number;
   totalSesi: number;
   persenHadir: number;
 }
@@ -178,6 +180,7 @@ interface Hitungan {
   jumlahSakit: number;
   jumlahIzin: number;
   jumlahAlpa: number;
+  jumlahTelat: number;
   totalSesi: number;
 }
 
@@ -187,6 +190,7 @@ function hitunganKosong(): Hitungan {
     jumlahSakit: 0,
     jumlahIzin: 0,
     jumlahAlpa: 0,
+    jumlahTelat: 0,
     totalSesi: 0,
   };
 }
@@ -196,7 +200,8 @@ function tambahStatus(h: Hitungan, status: StatusKehadiran): void {
   if (status === "hadir") h.jumlahHadir += 1;
   else if (status === "sakit") h.jumlahSakit += 1;
   else if (status === "izin") h.jumlahIzin += 1;
-  else h.jumlahAlpa += 1;
+  else if (status === "alpa") h.jumlahAlpa += 1;
+  else if (status === "telat") h.jumlahTelat += 1;
 }
 
 /**
@@ -218,7 +223,7 @@ function lengkapiInti<T extends Omit<RekapSantriInti, "persenHadir">>(
 ): T & { persenHadir: number } {
   return {
     ...inti,
-    persenHadir: persenHadir(inti.jumlahHadir, inti.totalSesi),
+    persenHadir: persenHadir(inti.jumlahHadir + inti.jumlahTelat, inti.totalSesi),
   };
 }
 
@@ -237,6 +242,7 @@ export function ringkasPerKelas(baris: RekapSantriInti[]): RingkasanKelas[] {
         jumlahSakit: 0,
         jumlahIzin: 0,
         jumlahAlpa: 0,
+        jumlahTelat: 0,
         totalSesi: 0,
         persenHadir: 0,
         idSantri: new Set<string>(),
@@ -248,13 +254,14 @@ export function ringkasPerKelas(baris: RekapSantriInti[]): RingkasanKelas[] {
     r.jumlahSakit += b.jumlahSakit;
     r.jumlahIzin += b.jumlahIzin;
     r.jumlahAlpa += b.jumlahAlpa;
+    r.jumlahTelat += b.jumlahTelat;
     r.totalSesi += b.totalSesi;
   }
   return [...peta.values()]
     .map(({ idSantri, ...r }) => ({
       ...r,
       jumlahSantri: idSantri.size,
-      persenHadir: persenHadir(r.jumlahHadir, r.totalSesi),
+      persenHadir: persenHadir(r.jumlahHadir + r.jumlahTelat, r.totalSesi),
     }))
     .sort((a, b) => a.kelasTingkat - b.kelasTingkat);
 }
@@ -319,34 +326,18 @@ export async function ambilRekapPekanan(
   }
 
   const supabase = buatKlienBrowser();
-  const kolomInti =
-    "santri_id, santri_nama, kelas_id, pekan_mulai, jumlah_hadir, jumlah_sakit, jumlah_izin, jumlah_alpa, total_sesi";
-  let barisDb: Array<Record<string, unknown>>;
-  try {
-    // Jalur utama: view sudah per sesi_jenis (migrasi 20261121150100).
-    barisDb = await semuaBaris<Record<string, unknown>>(() => {
-      const dasar = supabase
-        .from("rekap_kehadiran_pekanan")
-        .select(`${kolomInti}, sesi_jenis`, { count: "exact" });
-      const tersaring = sesi ? dasar.eq("sesi_jenis", sesi) : dasar;
-      return tersaring
-        .order("pekan_mulai", { ascending: false })
-        .order("santri_nama", { ascending: true })
-        .order("santri_id");
-    });
-  } catch {
-    // Masa peralihan: migrasi per-sesi belum dijalankan di database —
-    // jatuh kembali ke kueri lama (baris gabungan, sesiJenis kosong),
-    // sama seperti perilaku sebelum perubahan ini.
-    barisDb = await semuaBaris<Record<string, unknown>>(() =>
-      supabase
-        .from("rekap_kehadiran_pekanan")
-        .select(kolomInti, { count: "exact" })
-        .order("pekan_mulai", { ascending: false })
-        .order("santri_nama", { ascending: true })
-        .order("santri_id"),
-    );
-  }
+  // View hanya berisi agregat berizin. Kolom baru ikut terbaca setelah migrasi;
+  // sebelum migrasi nilai Telat belum dapat disimpan dan jumlahnya nol.
+  const barisDb = await semuaBaris<Record<string, unknown>>(() => {
+    const dasar = supabase
+      .from("rekap_kehadiran_pekanan")
+      .select("*", { count: "exact" });
+    const tersaring = sesi ? dasar.eq("sesi_jenis", sesi) : dasar;
+    return tersaring
+      .order("pekan_mulai", { ascending: false })
+      .order("santri_nama", { ascending: true })
+      .order("santri_id");
+  });
   return {
     data: barisDb.map((b) => {
       const s = peta.get(String(b.santri_id));
@@ -360,6 +351,7 @@ export async function ambilRekapPekanan(
         jumlahSakit: Number(b.jumlah_sakit ?? 0),
         jumlahIzin: Number(b.jumlah_izin ?? 0),
         jumlahAlpa: Number(b.jumlah_alpa ?? 0),
+        jumlahTelat: Number(b.jumlah_telat ?? 0),
         totalSesi: Number(b.total_sesi ?? 0),
         pekanMulai: String(b.pekan_mulai),
         sesiJenis:
@@ -433,32 +425,18 @@ export async function ambilRekapSemester(
   }
 
   const supabase = buatKlienBrowser();
-  const kolomInti =
-    "semester_id, semester_nama, semester_jenis, santri_id, santri_nama, kelas_id, jumlah_hadir, jumlah_sakit, jumlah_izin, jumlah_alpa, total_sesi";
-  let barisDb: Array<Record<string, unknown>>;
-  try {
-    // Jalur utama: view sudah per sesi_jenis (migrasi 20261121150100).
-    barisDb = await semuaBaris<Record<string, unknown>>(() => {
-      const dasar = supabase
-        .from("rekap_kehadiran_semester")
-        .select(`${kolomInti}, sesi_jenis`, { count: "exact" });
-      const tersaring = sesi ? dasar.eq("sesi_jenis", sesi) : dasar;
-      return tersaring
-        .order("santri_nama", { ascending: true })
-        .order("semester_id")
-        .order("santri_id");
-    });
-  } catch {
-    // Masa peralihan: migrasi per-sesi belum dijalankan — kueri lama.
-    barisDb = await semuaBaris<Record<string, unknown>>(() =>
-      supabase
-        .from("rekap_kehadiran_semester")
-        .select(kolomInti, { count: "exact" })
-        .order("santri_nama", { ascending: true })
-        .order("semester_id")
-        .order("santri_id"),
-    );
-  }
+  // View hanya berisi agregat berizin. Kolom baru ikut terbaca setelah migrasi;
+  // sebelum migrasi nilai Telat belum dapat disimpan dan jumlahnya nol.
+  const barisDb = await semuaBaris<Record<string, unknown>>(() => {
+    const dasar = supabase
+      .from("rekap_kehadiran_semester")
+      .select("*", { count: "exact" });
+    const tersaring = sesi ? dasar.eq("sesi_jenis", sesi) : dasar;
+    return tersaring
+      .order("santri_nama", { ascending: true })
+      .order("semester_id")
+      .order("santri_id");
+  });
   return {
     data: barisDb.map((b) => {
       const s = peta.get(String(b.santri_id));
@@ -472,6 +450,7 @@ export async function ambilRekapSemester(
         jumlahSakit: Number(b.jumlah_sakit ?? 0),
         jumlahIzin: Number(b.jumlah_izin ?? 0),
         jumlahAlpa: Number(b.jumlah_alpa ?? 0),
+        jumlahTelat: Number(b.jumlah_telat ?? 0),
         totalSesi: Number(b.total_sesi ?? 0),
         semesterId: String(b.semester_id),
         semesterNama: String(b.semester_nama ?? ""),

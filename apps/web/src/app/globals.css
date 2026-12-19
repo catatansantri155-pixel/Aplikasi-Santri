@@ -56,6 +56,7 @@
   --status-sakit: #975800;
   --status-izin: #2460b7;
   --status-alpa: #c22826;
+  --status-telat: #7440b0;
 
   /* Hasil hifzh (M emas → G merah) */
   --hasil-m: #f0b000;
@@ -1235,6 +1236,11 @@ h1.judul-halaman {
   color: var(--status-izin);
 }
 
+.lencana--telat {
+  background: #f2e7ff;
+  color: var(--status-telat);
+}
+
 .lencana--alpa {
   background: #ffe7e4;
   color: var(--status-alpa);
@@ -1287,11 +1293,11 @@ h1.judul-halaman {
 
 /* ---------- Tombol pilihan status kehadiran ---------- */
 
-/* Grup pemilih status prototipe: rel redup berisi 4 tombol huruf;
+/* Grup pemilih status prototipe: rel redup berisi 5 tombol huruf;
    yang terpilih = bidang status padat. */
 .pil-status-grup {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
   gap: 4px;
   padding: 4px;
   border-radius: var(--jari-tombol);
@@ -1331,6 +1337,10 @@ h1.judul-halaman {
 
 .pil-status--izin {
   --st: var(--status-izin);
+}
+
+.pil-status--telat {
+  --st: var(--status-telat);
 }
 
 .pil-status--alpa {
@@ -3358,6 +3368,7 @@ html[data-tema="gelap"] {
   --status-sakit: #ebb25f;
   --status-izin: #7ab0f9;
   --status-alpa: #fb817a;
+  --status-telat: #c8a5fa;
 }
 
 /* Latar tint lencana & pesan mengikuti tint gelap prototipe. */
@@ -3376,6 +3387,8 @@ html[data-tema="gelap"] .lencana--izin,
 html[data-tema="gelap"] .lencana--netral {
   background: #1a2e4c;
 }
+
+html[data-tema="gelap"] .lencana--telat { background: #392751; }
 
 html[data-tema="gelap"] .lencana--alpa,
 html[data-tema="gelap"] .lencana--u,

@@ -102,7 +102,7 @@
 .panel[hidden] { display: none; }
 .card { background: var(--ui-card-fill); border: 1px solid var(--ui-card-border); border-radius: var(--ui-radius-card); padding: 14px; display: grid; gap: 12px; min-width: 0; }
 .cardHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.statusGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.statusGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,52px), 1fr)); gap: 6px; }
 .root .statusButton {
   display: grid; gap: 3px; place-items: center; padding: 9px 2px;
   min-width: 0; min-height: 61px; border: 1px solid transparent;

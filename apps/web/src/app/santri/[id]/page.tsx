@@ -347,6 +347,7 @@ export default function HalamanDetailSantri({
       sakit: 0,
       izin: 0,
       alpa: 0,
+      telat: 0,
     };
     for (const b of riwayatTerlihat) hitung[b.status] += 1;
     return hitung;
@@ -412,7 +413,7 @@ export default function HalamanDetailSantri({
       label: "Kehadiran",
       nilai:
         riwayatTerlihat.length > 0
-          ? `${Math.round((ringkasan.hadir / riwayatTerlihat.length) * 100)}%`
+          ? `${Math.round(((ringkasan.hadir + ringkasan.telat) / riwayatTerlihat.length) * 100)}%`
           : "—",
     },
     ...(lihatDiniyyah
@@ -561,7 +562,7 @@ export default function HalamanDetailSantri({
                 ))}
               </div>
               <p className={gaya.meta}>
-                {lihatHifzh && lihatDiniyyah ? "Sesi hifzh & diniyyah" : lihatHifzh ? "Sesi hifzh" : "Sesi diniyyah"}. Rekap pekanan dan semesteran tersedia di modul Rekap.
+                {lihatHifzh && lihatDiniyyah ? "Sesi hifzh & diniyyah" : lihatHifzh ? "Sesi hifzh" : "Sesi diniyyah"}. Kehadiran mencakup Hadir + Telat. Rekap pekanan dan semesteran tersedia di modul Rekap.
               </p>
             </section>
             <section className={gaya.card}>
