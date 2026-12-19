@@ -49,8 +49,16 @@ for (const [name, Page] of Object.entries({
     assert.ok(html.indexOf("perkenalan-panggung") < html.indexOf("perkenalan-kartu"));
     for (const file of ["pondok", "perpustakaan", "kelas", "masjid", "administrasi"])
       assert.ok(existsSync(`public/images/sambutan/${file}.webp`), `Ilustrasi lokal: ${file}`);
+  } else if (name === "login" || name === "daftar") {
+    assert.ok(html.includes('class="akses-shell akses-kaca"'), "Panel kaca autentikasi");
+    assert.ok(!html.includes("/images/akses-3d.webp") && !html.includes("akses-kartu-kicker"));
+    assert.equal((html.match(/class="akses-slide-foto"/g) ?? []).length, 6);
+    assert.equal((html.match(/data-tayang="aktif"/g) ?? []).length, 1);
+    for (const file of ["pondok", "perpustakaan", "kelas", "masjid", "administrasi", "serambi"])
+      assert.ok(existsSync(`public/images/sambutan/${file}.webp`), `Ilustrasi lokal: ${file}`);
+    assert.ok(!html.includes('aria-label="Pilih bagian perkenalan"'), "Tanpa kontrol slide tambahan");
   } else {
-    assert.ok(html.includes("/images/akses-3d.webp"), `${name}: ilustrasi autentikasi tetap`);
+    assert.ok(html.includes("/images/akses-3d.webp"), `${name}: ilustrasi pemulihan tetap`);
   }
   assert.ok(html.includes("<h1"), `${name}: judul utama`);
   assert.ok(

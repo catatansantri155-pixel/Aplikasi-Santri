@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import VisualAkses from "@/components/VisualAkses";
+import SlideAkses from "@/components/SlideAkses";
 
 const LANGKAH_BAWAAN = [
   "Masuk menggunakan email akun Anda",
@@ -15,6 +16,18 @@ export default function RangkaAuth({
   langkah?: string[];
   varian?: "masuk" | "daftar" | "pemulihan";
 }) {
+  if (varian === "masuk" || varian === "daftar") {
+    return (
+      <div className="akses-shell akses-kaca" data-varian={varian}>
+        <div className="akses-grid">
+          <SlideAkses />
+          <main className="akses-form-panel">
+            {children}
+          </main>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="akses-shell" data-varian={varian}>
       <div className="akses-grid">
@@ -25,11 +38,7 @@ export default function RangkaAuth({
               ILMU TERCATAT, PERKEMBANGAN TERPANTAU
             </span>
             <h2>
-              {varian === "daftar"
-                ? "Lebih dekat dengan perkembangan anak."
-                : varian === "pemulihan"
-                  ? "Kembali terhubung dengan akun Anda."
-                  : "Satu ruang untuk mendampingi santri."}
+              Kembali terhubung dengan akun Anda.
             </h2>
             <p>
               Hafalan, nilai, kehadiran, dan keseharian dalam satu aplikasi.
@@ -46,11 +55,7 @@ export default function RangkaAuth({
         </aside>
         <main className="akses-form-panel">
           <span className="akses-kartu-kicker">
-            {varian === "daftar"
-              ? "AKUN ORANG TUA / WALI"
-              : varian === "pemulihan"
-                ? "PEMULIHAN AKUN"
-                : "AHLAN WA SAHLAN"}
+            PEMULIHAN AKUN
           </span>
           {children}
         </main>
