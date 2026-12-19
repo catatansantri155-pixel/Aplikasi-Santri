@@ -2,6 +2,7 @@
 import {
   useEffect,
   useMemo,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -10,14 +11,9 @@ import { langkahPanduan } from "@/lib/panduan";
 import { klaimPanduan } from "@/lib/data/panduan";
 import type { Peran } from "@/lib/peran";
 import { Ikon } from "@/components/Ikon";
-type Sorot = {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-  atas: boolean;
-  ruang: number;
-};
+import { kotakSorot, letakPanduan, type KotakPanduan, type LetakPanduan } from "@/lib/panduan-posisi";
+
+type TataLetak = { indeks: number; sorot: KotakPanduan | null; letak: LetakPanduan };
 export default function PanduanAplikasi({
   profil,
   siap,
@@ -27,8 +23,9 @@ export default function PanduanAplikasi({
 }) {
   const [buka, setBuka] = useState(false),
     [indeks, setIndeks] = useState(0),
-    [sorot, setSorot] = useState<Sorot | null>(null);
+    [tataLetak, setTataLetak] = useState<TataLetak | null>(null);
   const dialog = useRef<HTMLDialogElement>(null),
+    panel = useRef<HTMLDivElement>(null),
     judul = useRef<HTMLHeadingElement>(null),
     klaim = useRef(new Map<string, Promise<boolean>>()),
     ditayangkan = useRef(new Set<string>());
@@ -72,7 +69,7 @@ export default function PanduanAplikasi({
       hidup = false;
     };
   }, [profil?.id, siap]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!buka) return;
     const d = dialog.current,
       fokus =
@@ -88,59 +85,71 @@ export default function PanduanAplikasi({
       fokus?.focus({ preventScroll: true });
     };
   }, [buka]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!buka) return;
     const target = langkah[indeks]?.target;
     const selector =
       target === "navigasi"
         ? '[data-panduan="navigasi-pc"], [data-panduan="navigasi-mobile"]'
         : `[data-panduan="${target}"]`;
-    const el = target
+    const cariTarget = () => target
       ? Array.from(document.querySelectorAll<HTMLElement>(selector)).find(
-          (e) =>
-            e.getBoundingClientRect().width > 0 &&
-            e.getBoundingClientRect().height > 0,
+          (e) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0,
         )
-      : null;
+      : undefined;
+    let frame = 0;
     const posisi = () => {
-      if (!el) {
-        setSorot(null);
-        return;
-      }
-      const r = el.getBoundingClientRect(),
-        top = Math.max(8, r.top - 6),
-        left = Math.max(8, r.left - 6),
-        right = Math.min(innerWidth - 8, r.right + 6),
-        bottom = Math.min(innerHeight - 8, r.bottom + 6);
-      setSorot(
-        bottom > top && right > left
-          ? {
-              top,
-              left,
-              width: right - left,
-              height: bottom - top,
-              atas: top > innerHeight - bottom,
-              ruang: Math.max(200, Math.max(top, innerHeight - bottom) - 28),
-            }
-          : null,
-      );
+      const kartu = panel.current;
+      if (!kartu) return;
+      const vp = window.visualViewport;
+      const layar = {
+        top: vp?.offsetTop ?? 0,
+        left: vp?.offsetLeft ?? 0,
+        width: vp?.width ?? innerWidth,
+        height: vp?.height ?? innerHeight,
+      };
+      const el = cariTarget();
+      const sorot = el ? kotakSorot(el.getBoundingClientRect(), layar) : null;
+      const isi = kartu.querySelector<HTMLElement>(".panduan-isi-scroll");
+      // Ukur tinggi alami, termasuk konten yang sedang terpotong oleh batas tinggi.
+      const tinggi = kartu.offsetHeight + (isi ? Math.max(0, isi.scrollHeight - isi.clientHeight) : 0);
+      const letak = letakPanduan(sorot, layar, kartu.offsetWidth, tinggi);
+      const berikut = { indeks, sorot, letak };
+      setTataLetak((lama) => JSON.stringify(lama) === JSON.stringify(berikut) ? lama : berikut);
     };
-    el?.scrollIntoView({
+    const jadwalkan = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(posisi);
+    };
+    cariTarget()?.scrollIntoView({
       behavior: "instant",
-      // Di HP, dekatkan target ke atas agar isi panduan mendapat ruang.
-      block: innerWidth <= 420 ? "start" : "center",
+      block: innerWidth <= 640 ? "start" : "center",
       inline: "nearest",
     });
-    const frame = requestAnimationFrame(posisi);
-    window.addEventListener("resize", posisi);
-    window.addEventListener("scroll", posisi, true);
+    posisi();
+    jadwalkan();
+    const pengamat = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(jadwalkan)
+      : null;
+    if (panel.current) pengamat?.observe(panel.current);
+    const el = cariTarget();
+    if (el) pengamat?.observe(el);
+    window.addEventListener("resize", jadwalkan);
+    window.addEventListener("scroll", jadwalkan, true);
+    window.visualViewport?.addEventListener("resize", jadwalkan);
+    window.visualViewport?.addEventListener("scroll", jadwalkan);
     judul.current?.focus({ preventScroll: true });
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("resize", posisi);
-      window.removeEventListener("scroll", posisi, true);
+      pengamat?.disconnect();
+      window.removeEventListener("resize", jadwalkan);
+      window.removeEventListener("scroll", jadwalkan, true);
+      window.visualViewport?.removeEventListener("resize", jadwalkan);
+      window.visualViewport?.removeEventListener("scroll", jadwalkan);
     };
   }, [buka, indeks, langkah]);
+  const posisi = tataLetak?.indeks === indeks ? tataLetak : null;
+  const sorot = posisi?.sorot;
   if (!buka || !langkah.length) return null;
   return (
     <dialog
@@ -153,7 +162,7 @@ export default function PanduanAplikasi({
         setBuka(false);
       }}
     >
-      {sorot && (
+      {sorot ? (
         <div
           className="panduan-sorot"
           aria-hidden="true"
@@ -164,13 +173,18 @@ export default function PanduanAplikasi({
             height: sorot.height,
           }}
         />
-      )}
+      ) : <div className="panduan-redup" aria-hidden="true" />}
       <div
-        className={`panduan-panel${!sorot ? " panduan-tengah" : sorot.atas ? " panduan-atas" : " panduan-bawah"}`}
+        ref={panel}
+        className={`panduan-panel${posisi ? "" : " panduan-tengah"}`}
         style={
           {
             "--kemajuan-panduan": `${((indeks + 1) / langkah.length) * 100}%`,
-            "--ruang-panduan": sorot ? `${sorot.ruang}px` : "460px",
+            ...(posisi ? {
+              top: posisi.letak.top,
+              left: posisi.letak.left,
+              "--ruang-panduan": `${posisi.letak.maxHeight}px`,
+            } : {}),
           } as CSSProperties
         }
       >
@@ -185,7 +199,7 @@ export default function PanduanAplikasi({
         <div className="panduan-progres" aria-hidden="true"><span /></div>
         <div className="panduan-isi-scroll" key={indeks}>
           <div className="panduan-langkah-judul">
-            <span className="panduan-ikon"><Ikon nama={langkah[indeks]?.ikon ?? "bintang"} ukuran={21} /></span>
+            <span className="panduan-ikon"><Ikon nama={langkah[indeks]?.ikon ?? "bintang"} ukuran={17} /></span>
             <h2 id="panduan-judul" ref={judul} tabIndex={-1}>
               {langkah[indeks]?.judul}
             </h2>
