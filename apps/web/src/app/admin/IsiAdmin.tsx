@@ -79,6 +79,17 @@ import {
   type TautanWali,
 } from "@/lib/data/admin";
 import {
+  ambilAntreanWhatsapp,
+  ambilNomorWali,
+  ambilSaklarWhatsapp,
+  aturSaklarWhatsapp,
+  samarkanNomor,
+  simpanNomorWali,
+  LABEL_JENIS_WHATSAPP,
+  LABEL_STATUS_WHATSAPP,
+  type AntreanWhatsapp,
+} from "@/lib/data/whatsapp";
+import {
   ambilArsipKredensial,
   hapusArsipKredensial,
   type ArsipKredensial,
@@ -230,6 +241,87 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
   const [pesanTautan, setPesanTautan] = useState<string | null>(null);
   const [sedangSimpanTautan, setSedangSimpanTautan] = useState(false);
 
+  // Laporan WhatsApp ke wali (tab Wali) — dimuat terpisah agar
+  // kegagalannya (mis. migrasi WhatsApp belum dijalankan) tidak
+  // menggagalkan panel.
+  const [saklarWhatsapp, setSaklarWhatsapp] = useState(false);
+  const [nomorWali, setNomorWali] = useState<Record<string, string>>({});
+  const [nomorEdit, setNomorEdit] = useState<Record<string, string>>({});
+  const [antreanWhatsapp, setAntreanWhatsapp] = useState<AntreanWhatsapp[]>([]);
+  const [galatWhatsapp, setGalatWhatsapp] = useState<string | null>(null);
+  const [pesanWhatsapp, setPesanWhatsapp] = useState<string | null>(null);
+  const [sedangSimpanWhatsapp, setSedangSimpanWhatsapp] = useState(false);
+
+  const muatWhatsapp = useCallback(async () => {
+    try {
+      const [saklarHasil, nomorHasil, antreanHasil] = await Promise.all([
+        ambilSaklarWhatsapp(),
+        ambilNomorWali(),
+        ambilAntreanWhatsapp(),
+      ]);
+      setSaklarWhatsapp(saklarHasil.data);
+      const peta: Record<string, string> = {};
+      for (const n of nomorHasil.data) peta[n.profileId] = n.nomor;
+      setNomorWali(peta);
+      setNomorEdit(peta);
+      setAntreanWhatsapp(antreanHasil.data);
+      setGalatWhatsapp(null);
+    } catch (e: unknown) {
+      setGalatWhatsapp(
+        e instanceof Error ? e.message : "Data WhatsApp belum dapat dimuat.",
+      );
+    }
+  }, []);
+
+  async function tanganiSaklarWhatsapp(aktif: boolean) {
+    setSedangSimpanWhatsapp(true);
+    setPesanWhatsapp(null);
+    try {
+      const hasil = await aturSaklarWhatsapp(aktif);
+      setSaklarWhatsapp(hasil.data);
+      setPesanWhatsapp(
+        hasil.data
+          ? "Laporan WhatsApp dinyalakan. Setoran dan kehadiran berikutnya akan diantrekan untuk wali yang punya nomor."
+          : "Laporan WhatsApp dimatikan. Tidak ada antrean baru yang dibuat.",
+      );
+    } catch (e: unknown) {
+      setPesanWhatsapp(
+        e instanceof Error ? e.message : "Gagal mengubah saklar WhatsApp.",
+      );
+    } finally {
+      setSedangSimpanWhatsapp(false);
+    }
+  }
+
+  async function tanganiSimpanNomor(waliId: string, namaWali: string) {
+    setSedangSimpanWhatsapp(true);
+    setPesanWhatsapp(null);
+    try {
+      const hasil = await simpanNomorWali(waliId, nomorEdit[waliId] ?? "");
+      setNomorWali((lama) => {
+        const baru = { ...lama };
+        if (hasil.data) baru[waliId] = hasil.data.nomor;
+        else delete baru[waliId];
+        return baru;
+      });
+      setNomorEdit((lama) => ({
+        ...lama,
+        [waliId]: hasil.data?.nomor ?? "",
+      }));
+      setPesanWhatsapp(
+        hasil.data
+          ? `Nomor WhatsApp ${namaWali} tersimpan.`
+          : `Nomor WhatsApp ${namaWali} dikosongkan.`,
+      );
+    } catch (e: unknown) {
+      setPesanWhatsapp(
+        e instanceof Error ? e.message : "Gagal menyimpan nomor WhatsApp.",
+      );
+    } finally {
+      setSedangSimpanWhatsapp(false);
+    }
+  }
+
   // Formulir buat akun (tab Akun)
   const [namaAkun, setNamaAkun] = useState("");
   const [emailAkun, setEmailAkun] = useState("");
@@ -319,7 +411,8 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
   }, [muatAwal]);
   useEffect(() => {
     if (tab === "akun") void muatArsip();
-  }, [tab, muatArsip]);
+    if (tab === "wali") void muatWhatsapp();
+  }, [tab, muatArsip, muatWhatsapp]);
 
   /* Kelompok santri per kelas, mengikuti urutan tingkat kelas. */
   const santriTersaring = useMemo(() => {
@@ -1245,6 +1338,65 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
             {pesanTautan}
           </p>
         )}
+
+        <div className={ui.listHeading}><h3>Laporan WhatsApp ke wali</h3><span>{saklarWhatsapp ? "Menyala" : "Mati"}</span></div>
+        <p className="catatan-kaki" style={{ marginTop: 0 }}>
+          Bila menyala, setiap setoran hifzh dan kehadiran yang disimpan
+          akan diantrekan sebagai pesan WhatsApp untuk wali santri yang
+          nomornya terisi di bawah, lalu dikirim bertahap oleh server
+          pondok. Bila mati, tidak ada pesan yang dibuat.
+        </p>
+        {galatWhatsapp ? (
+          <p className="pesan-galat" role="alert">{galatWhatsapp}</p>
+        ) : (
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+            <button
+              type="button"
+              className={saklarWhatsapp ? "tombol tombol-sekunder" : "tombol"}
+              aria-pressed={saklarWhatsapp}
+              disabled={sedangSimpanWhatsapp}
+              onClick={() => void tanganiSaklarWhatsapp(!saklarWhatsapp)}
+            >
+              {sedangSimpanWhatsapp && <Putaran />}
+              {saklarWhatsapp ? "Matikan laporan WhatsApp" : "Nyalakan laporan WhatsApp"}
+            </button>
+            <button
+              type="button"
+              className="tombol tombol-kecil tombol-sekunder"
+              onClick={() => void muatWhatsapp()}
+            >
+              Muat ulang antrean
+            </button>
+          </div>
+        )}
+        {pesanWhatsapp && (
+          <p className={ui.feedback} role="status" style={{ marginTop: 10 }}>
+            {pesanWhatsapp}
+          </p>
+        )}
+        {antreanWhatsapp.length > 0 && (
+          <div className={ui.list} style={{ marginTop: 10 }} aria-label="Antrean WhatsApp terakhir">
+            {antreanWhatsapp.map((a) => (
+              <div key={a.id} className={ui.listCard}>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                  <strong style={{ flex: "1 1 180px" }}>
+                    {LABEL_JENIS_WHATSAPP[a.jenis]}
+                    {a.santriNama ? ` · ${a.santriNama}` : ""}
+                  </strong>
+                  <span>{LABEL_STATUS_WHATSAPP[a.status]}</span>
+                </div>
+                <small className={ui.caption}>
+                  Ke {samarkanNomor(a.nomorTujuan)} · dibuat {formatTanggalWaktu(a.dibuatPada)}
+                  {a.terkirimPada ? ` · terkirim ${formatTanggalWaktu(a.terkirimPada)}` : ""}
+                  {a.percobaan > 0 ? ` · percobaan ${a.percobaan}` : ""}
+                </small>
+                {a.errorTerakhir && (
+                  <p className="catatan-kaki" style={{ marginTop: 4 }}>{a.errorTerakhir}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
         <div className={ui.listHeading}><h3>Daftar wali</h3><span>{waliTersaring.length} dari {daftarWali.length}</span></div>
         <label>Cari akun wali<input type="search" value={cariWali} onChange={e=>setCariWali(e.target.value)} placeholder="Nama wali" /></label>
         {cariWali && <button type="button" className="tombol tombol-sekunder" onClick={()=>setCariWali("")}>Reset pencarian</button>}
@@ -1316,6 +1468,39 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                       })}
                     </div>
                   )}
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end", marginTop: 10 }}>
+                    <label style={{ flex: "1 1 200px" }}>
+                      Nomor WhatsApp wali
+                      <input
+                        type="tel"
+                        inputMode="tel"
+                        className="masukan"
+                        placeholder="Mis. 0812 3456 7890"
+                        value={nomorEdit[wali.id] ?? ""}
+                        onChange={(e) =>
+                          setNomorEdit((lama) => ({ ...lama, [wali.id]: e.target.value }))
+                        }
+                        aria-label={`Nomor WhatsApp ${wali.nama}`}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="tombol tombol-kecil"
+                      disabled={
+                        sedangSimpanWhatsapp ||
+                        (nomorEdit[wali.id] ?? "") === (nomorWali[wali.id] ?? "")
+                      }
+                      onClick={() => void tanganiSimpanNomor(wali.id, wali.nama)}
+                    >
+                      Simpan nomor
+                    </button>
+                  </div>
+                  <small className={ui.caption}>
+                    {nomorWali[wali.id]
+                      ? `Tersimpan: ${samarkanNomor(nomorWali[wali.id])}. Kosongkan lalu simpan untuk menghapus.`
+                      : "Belum ada nomor — wali ini tidak menerima laporan WhatsApp."}
+                  </small>
+
                 </div>
               );
             })}

@@ -1,0 +1,15 @@
+[Unit]
+Description=Worker antrean laporan WhatsApp Aplikasi Santri (Supabase -> GOWA lokal)
+After=network-online.target gowa.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/hatch/workspace/gowa
+EnvironmentFile=/home/hatch/workspace/gowa/worker-antrean.env
+ExecStart=/usr/bin/python3 /home/hatch/workspace/gowa/worker_antrean_whatsapp.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
