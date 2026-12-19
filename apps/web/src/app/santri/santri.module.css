@@ -131,14 +131,6 @@
 .subjects { display: grid; gap: 0; min-width: 0; }
 .subject { display: grid; gap: 7px; padding: 10px 0; border-bottom: 1px solid var(--garis); min-width: 0; }
 .subject:last-child { border-bottom: 0; }
-.subjectHead { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; }
-.subjectAverage { display: grid; gap: 1px; text-align: right; }
-.subjectAverage .meta { font-size: var(--ui-size-caption); }
-.subjectAverage strong { color: var(--ui-accent); font-size: calc(20px * var(--skala-teks,1)); font-variant-numeric: tabular-nums; font-weight: 600; line-height: 1.2; }
-.subjectScores { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 7px; padding-top: 2px; }
-.subjectScores div { min-width: 0; display: flex; gap: 3px; flex-direction: column; }
-.subjectScores dt { color: var(--teks-redup); font-size: var(--ui-size-caption); line-height: 1.4; overflow-wrap: break-word; }
-.subjectScores dd { font-variant-numeric: tabular-nums; font-weight: 600; font-size: var(--ui-size-body); overflow-wrap: anywhere; }
 .noteRow { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: start; gap: 10px; }
 .noteContent { display: grid; gap: 5px; min-width: 0; }
 .noteContent > time { justify-self: start; }
@@ -157,8 +149,7 @@
 .scheduleRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0,1fr); align-items: baseline; gap: 10px; }
 .scheduleRow > :last-child { text-align: right; }
 @media (min-width: 768px) {
-  .subjects { grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px),1fr)); gap: 10px; }
+  .subjects { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px),1fr)); gap: 10px; }
   .subject, .subject:last-child { padding: 12px; background: var(--permukaan); border: 1px solid var(--ui-card-border); border-radius: 10px; }
-  .subjectScores { padding-top: 8px; border-top: 1px solid var(--garis); }
 }
 @media (prefers-reduced-motion: reduce) { .help summary svg { transition: none; } }

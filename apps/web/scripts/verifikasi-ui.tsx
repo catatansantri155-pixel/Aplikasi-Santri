@@ -11,6 +11,23 @@ import {
 } from "../src/components/GrafikAnalitik";
 import { modulBeranda, menuTampilBeranda, cariDiBeranda } from "../src/lib/beranda";
 
+// Nilai mapel: nama mapel di atas, semua nilai pada satu grid,
+// urutan semantik tetap, angka nol berbeda dari data kosong.
+import RingkasanNilaiMapel from "../src/components/RingkasanNilaiMapel";
+const nilaiMapel = render(<RingkasanNilaiMapel ringkasan={{
+  mapel: "Fiqih",
+  jumlahNilaiHarian: 1,
+  rataHarian: 98,
+  ujianGasal: null,
+  ujianGenap: 0,
+  rataGabungan: 49,
+}} />);
+assert.deepEqual([...nilaiMapel.matchAll(/<dt>([^<]+)<\/dt>/g)].map(m => m[1]),
+  ["Harian", "Ujian gasal", "Ujian genap", "Gabungan"]);
+assert.deepEqual([...nilaiMapel.matchAll(/<dd><strong>([^<]+)<\/strong>/g)].map(m => m[1]),
+  ["98", "—", "0", "49"]);
+assert.ok(nilaiMapel.includes("<small>1 nilai</small>"));
+
 const expected = {
   admin: [
     "santri",

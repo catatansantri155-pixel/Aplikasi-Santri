@@ -1,5 +1,6 @@
 "use client";
 import TombolLaporan from "@/components/TombolLaporan";
+import RingkasanNilaiMapel from "@/components/RingkasanNilaiMapel";
 import { nilaiHarianLaporan, nilaiUjianLaporan, ringkasanMapelLaporan } from "@/lib/laporan-bagian";
 
 import styles from "../akademik-ui.module.css";
@@ -935,19 +936,9 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
               </p>
             )}
             {!santriTerpilih ? <div className={styles.empty}><Ikon nama="santri" ukuran={26} /><strong>Pilih santri</strong><p>Ringkasan nilai akan muncul setelah santri dipilih.</p></div> : <>
-            <div className={styles.recordGrid}>
+            <div className={`${styles.recordGrid} ${styles.gradeGrid}`}>
               {ringkasan.map((r) => (
-                <article key={r.mapel} className={styles.record}>
-                  <div className={styles.recordHead}>
-                    <h3>{r.mapel}</h3>
-                    <div className={styles.average}><span>Gabungan</span><strong>{formatNilai(r.rataGabungan)}</strong></div>
-                  </div>
-                  <dl className={styles.scores}>
-                    <div><dt>Harian</dt><dd>{formatNilai(r.rataHarian)}</dd>{r.jumlahNilaiHarian > 0 && <small>{r.jumlahNilaiHarian} nilai</small>}</div>
-                    <div><dt>Ujian gasal</dt><dd>{formatNilai(r.ujianGasal)}</dd></div>
-                    <div><dt>Ujian genap</dt><dd>{formatNilai(r.ujianGenap)}</dd></div>
-                  </dl>
-                </article>
+                <RingkasanNilaiMapel key={r.mapel} ringkasan={r} className={styles.record} />
               ))}
             </div>
             <h3 className="diniyyah-subbagian">

@@ -175,6 +175,7 @@
  .attendanceFilters { grid-template-columns:1fr 1fr 1.2fr 1.4fr; }
  .attendanceFilters > :nth-child(3),.attendanceFilters > :nth-child(4) { grid-column:auto; }
  .recordGrid { grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:10px; }
+ .gradeGrid { grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); }
  .record,.record:first-child,.record:last-child { padding:12px; background:var(--permukaan); border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); }
  .saveInner { grid-template-columns:minmax(0,1fr) minmax(140px,auto); align-items:center; }
 }
