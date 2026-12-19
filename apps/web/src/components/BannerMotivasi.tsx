@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabaseTerhubung } from "@/lib/data/santri";
 import { ambilBanner, PONDOK_BERUBAH } from "@/lib/data/pondok-layanan";
-import { indeksMotivasiHarian, MOTIVASI_HARIAN } from "@/lib/beranda-visual";
 export const BANNER_MOTIVASI = [
   ["Ruang belajar", "Buku, tanaman, dan lampu di ruang belajar pondok."],
   ["Ruang mengaji", "Al-Qur’an, rehal kayu, alas duduk, dan lentera."],
@@ -30,19 +29,6 @@ export default function BannerMotivasi({ admin = false }: { admin?: boolean }) {
     ),
     [muat, setMuat] = useState(!contoh),
     [galat, setGalat] = useState("");
-  const [pesanHarian, setPesanHarian] = useState<string>(MOTIVASI_HARIAN[0]);
-  useEffect(() => {
-    const perbarui = () => setPesanHarian(MOTIVASI_HARIAN[indeksMotivasiHarian(new Date())]);
-    perbarui();
-    const timer = window.setInterval(perbarui, 30_000);
-    window.addEventListener("focus", perbarui);
-    document.addEventListener("visibilitychange", perbarui);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", perbarui);
-      document.removeEventListener("visibilitychange", perbarui);
-    };
-  }, []);
   const [aktif, setAktif] = useState(0),
     [hover, setHover] = useState(false),
     [fokus, setFokus] = useState(false),
@@ -103,24 +89,27 @@ export default function BannerMotivasi({ admin = false }: { admin?: boolean }) {
     );
     return () => window.clearInterval(id);
   }, [hover, fokus, terlihat, kurangiGerak, slides.length, aktif]);
-  if (muat || !slides.length)
+  if (muat)
     return (
-      <>
-        <section className="banner-gambar banner-harian banner-harian--tanpa-gambar" aria-label="Motivasi santri">
-          <div className="banner-motivasi-teks"><span aria-hidden="true">“</span><p>{pesanHarian}</p></div>
-        </section>
-        {!muat && admin && (
-          <section className="banner-kosong">
-            <p>{galat || "Belum ada banner yang ditayangkan."}</p>
-            <Link href="/banner" className="tombol tombol-sekunder">Kelola banner</Link>
-          </section>
-        )}
-      </>
+      <div
+        className="banner-skeleton"
+        role="status"
+        aria-label="Memuat banner"
+      />
     );
+  if (!slides.length)
+    return admin ? (
+      <section className="banner-kosong">
+        <p>{galat || "Belum ada banner yang ditayangkan."}</p>
+        <Link href="/banner" className="tombol tombol-sekunder">
+          Kelola banner
+        </Link>
+      </section>
+    ) : null;
   const slide = slides[Math.min(aktif, slides.length - 1)];
   return (
     <section
-      className="banner-gambar banner-harian"
+      className="banner-gambar"
       aria-roledescription="carousel"
       aria-label="Motivasi santri"
       onMouseEnter={() => setHover(true)}
@@ -131,7 +120,7 @@ export default function BannerMotivasi({ admin = false }: { admin?: boolean }) {
           setFokus(false);
       }}
     >
-      <div className="banner-gambar-bidang" data-bawaan={slide.gambar_url.startsWith("/images/banner/suasana-") ? "ya" : "tidak"} aria-live="off">
+      <div className="banner-gambar-bidang" aria-live="off">
         <img
           src={slide.gambar_url}
           width={2172}
@@ -140,29 +129,8 @@ export default function BannerMotivasi({ admin = false }: { admin?: boolean }) {
           decoding="async"
           loading="lazy"
         />
-        {slides.length > 1 && (
-          <div className="banner-kontrol">
-            <div
-              className="banner-indikator"
-              role="group"
-              aria-label="Pilih banner"
-            >
-              {slides.map((b, i) => (
-                <button
-                  type="button"
-                  key={b.id}
-                  aria-label={`Banner ${i + 1}: ${b.judul}`}
-                  aria-current={i === aktif ? "true" : undefined}
-                  onClick={() => setAktif(i)}
-                >
-                  <span />
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
-      <div className="banner-motivasi-teks"><span aria-hidden="true">“</span><p>{pesanHarian}</p></div>
+      <div className="banner-motivasi-teks"><span aria-hidden="true">“</span><p>Semoga setiap usaha dalam menuntut ilmu menjadi amal jariyah yang terus mengalir.</p></div>
     </section>
   );
 }
