@@ -1,5 +1,6 @@
 "use client";
 import TombolLaporan from "@/components/TombolLaporan";
+import RingkasanNilaiMapel from "@/components/RingkasanNilaiMapel";
 import { daftarSantriLaporan, kehadiranLaporan, setoranLaporan, ujianHifzhLaporan, nilaiHarianLaporan, nilaiUjianLaporan, ringkasanMapelLaporan, catatanLaporan } from "@/lib/laporan-bagian";
 
 import { RangkaKartu, RangkaDaftar } from "@/components/Muat";
@@ -669,19 +670,7 @@ export default function HalamanDetailSantri({
               <p className={gaya.meta}>Rata-rata gabungan menggunakan rumus sementara.</p>
               <div className={gaya.subjects}>
                 {ringkasanDiniyyah.map((r) => (
-                  <article key={r.mapel} className={gaya.subject}>
-                    <div className={gaya.subjectHead}>
-                      <h3>{r.mapel}</h3>
-                      <div className={gaya.subjectAverage}>
-                        <span className={gaya.meta}>Gabungan</span><strong>{formatNilai(r.rataGabungan)}</strong>
-                      </div>
-                    </div>
-                    <dl className={gaya.subjectScores}>
-                      <div><dt>Harian</dt><dd>{formatNilai(r.rataHarian)}</dd>{r.jumlahNilaiHarian > 0 && <span className={gaya.meta}>{r.jumlahNilaiHarian} nilai</span>}</div>
-                      <div><dt>Ujian gasal</dt><dd>{formatNilai(r.ujianGasal)}</dd></div>
-                      <div><dt>Ujian genap</dt><dd>{formatNilai(r.ujianGenap)}</dd></div>
-                    </dl>
-                  </article>
+                  <RingkasanNilaiMapel key={r.mapel} ringkasan={r} className={gaya.subject} />
                 ))}
               </div>
               <Bantuan judul="Rumus dan daftar mata pelajaran">
