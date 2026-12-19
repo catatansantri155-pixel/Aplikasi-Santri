@@ -5,6 +5,7 @@ import PanduanAplikasi from "@/components/PanduanAplikasi";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import BannerMotivasi from "@/components/BannerMotivasi";
+import BannerUtamaBeranda from "@/components/BannerUtamaBeranda";
 import InformasiPondok from "@/components/InformasiPondok";
 import { Ikon } from "@/components/Ikon";
 import { cariDiBeranda, menuUtamaBeranda, menuTampilBeranda, gambarMenu } from "@/lib/beranda";
@@ -171,23 +172,7 @@ export default function BerandaMonitoring({
           </section>
         )}
 
-        <div className="beranda-intro">
-          <div className="beranda-intro-teks">
-            <h1>
-              Monitoring Santri
-            </h1>
-            <p>Hafalan, kehadiran, dan perkembangan dalam satu aplikasi.</p>
-          </div>
-          <img
-            className="beranda-ilustrasi"
-            src="/images/banner/suasana-2.webp"
-            width={2172}
-            height={724}
-            alt="Ruang mengaji dengan Al-Qur’an, rehal, dan alas duduk"
-            decoding="async"
-            fetchPriority="high"
-          />
-        </div>
+        <BannerUtamaBeranda />
       </section>
 
       <div className="beranda-isi">
