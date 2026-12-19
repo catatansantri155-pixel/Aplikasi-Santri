@@ -14,6 +14,7 @@ export interface KomposisiAnalitik {
   sakit: number;
   izin: number;
   alpa: number;
+  telat: number;
   total: number;
 }
 export interface DataPanelAnalitik {
@@ -154,7 +155,7 @@ export default function PanelAnalitik({
     utama?: boolean;
   }[] = [
     {
-      label: "Catatan hadir",
+      label: "Hadir + Telat",
       nilai: galat.hadir ? null : jumlah(data.hadir),
       cakupan: "8 pekan terakhir",
       ikon: "kehadiran",
@@ -209,7 +210,7 @@ export default function PanelAnalitik({
       <div className="analitik-kisi">
         <KartuAnalitik
           judul="Kehadiran per pekan"
-          sub="Catatan hadir · 8 pekan terakhir"
+          sub="Hadir + Telat · 8 pekan terakhir"
           kelas="analitik-kartu--lebar"
           galat={galat.hadir}
           onUlang={muatUlang.hadir}
@@ -219,9 +220,9 @@ export default function PanelAnalitik({
           ) : !data.hadir.length ? (
             <Keadaan kosong />
           ) : data.hadir.length === 1 ? (
-            <SatuPeriode titik={data.hadir[0]} satuan="catatan hadir" />
+            <SatuPeriode titik={data.hadir[0]} satuan="catatan hadir + telat" />
           ) : (
-            <BatangAnalitik data={data.hadir} satuan="Catatan hadir" />
+            <BatangAnalitik data={data.hadir} satuan="Hadir + Telat" />
           )}
           <p className="analitik-catatan">
             Satu santri dapat tercatat pada beberapa sesi.
@@ -271,6 +272,7 @@ export default function PanelAnalitik({
                 },
                 { label: "Izin", nilai: data.komposisi.izin, warna: "#6b94cc" },
                 { label: "Alpa", nilai: data.komposisi.alpa, warna: "#d67871" },
+                { label: "Telat", nilai: data.komposisi.telat, warna: "#9270ca" },
               ]}
             />
           ) : (

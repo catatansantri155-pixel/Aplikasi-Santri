@@ -9,7 +9,7 @@ import { RangkaKartu, RangkaGrafik } from "@/components/Muat";
  * (Fase 2 audit, 3 Nov 2026: Rekap dilebur ke Laporan). Isi bekas
  * halaman Rekap — Jalur F, Tahap 2.
  * - Rekap kehadiran pekanan & semesteran: tabel per santri + ringkasan
- *   per kelas (jumlah H/S/I/A dan persen hadir), dari view
+ *   per kelas (jumlah H/S/I/A/T dan persen hadir), dari view
  *   rekap_kehadiran_pekanan / rekap_kehadiran_semester lewat
  *   src/lib/data/rekap.ts.
  * - Grafik hifzh sederhana: batang bertumpuk per pekan/bulan per jenis
@@ -252,8 +252,9 @@ function TabelSantri({ baris }: { baris: RekapSantriInti[] }) {
             <th style={gayaSelKepalaAngka}>Sakit</th>
             <th style={gayaSelKepalaAngka}>Izin</th>
             <th style={gayaSelKepalaAngka}>Alpa</th>
+            <th style={gayaSelKepalaAngka}>Telat</th>
             <th style={gayaSelKepalaAngka}>Total</th>
-            <th style={gayaSelKepalaAngka}>% Hadir</th>
+            <th style={gayaSelKepalaAngka}>% Kehadiran</th>
           </tr>
         </thead>
         <tbody>
@@ -280,6 +281,7 @@ function TabelSantri({ baris }: { baris: RekapSantriInti[] }) {
               <td data-label="Alpa" style={gayaSelAngka}>
                 {b.jumlahAlpa}
               </td>
+              <td data-label="Telat" style={gayaSelAngka}>{b.jumlahTelat}</td>
               <td data-label="Total" style={gayaSelAngka}>
                 {b.totalSesi}
               </td>
@@ -324,8 +326,9 @@ function TabelKelas({ baris }: { baris: RekapSantriInti[] }) {
             <th style={gayaSelKepalaAngka}>Sakit</th>
             <th style={gayaSelKepalaAngka}>Izin</th>
             <th style={gayaSelKepalaAngka}>Alpa</th>
+            <th style={gayaSelKepalaAngka}>Telat</th>
             <th style={gayaSelKepalaAngka}>Total</th>
-            <th style={gayaSelKepalaAngka}>% Hadir</th>
+            <th style={gayaSelKepalaAngka}>% Kehadiran</th>
           </tr>
         </thead>
         <tbody>
@@ -349,6 +352,7 @@ function TabelKelas({ baris }: { baris: RekapSantriInti[] }) {
               <td data-label="Alpa" style={gayaSelAngka}>
                 {r.jumlahAlpa}
               </td>
+              <td data-label="Telat" style={gayaSelAngka}>{r.jumlahTelat}</td>
               <td data-label="Total" style={gayaSelAngka}>
                 {r.totalSesi}
               </td>
@@ -615,7 +619,7 @@ export default function KontenRekap() {
           )}
         </div>
 
-        <TombolLaporan saring laporan={{judul:"Rekap kehadiran",cakupan:(modeRekap==="pekanan"?"Pekan mulai "+pekanTerpilih:daftarSemester.find(s=>s.id===semesterTerpilih)?.nama??"Semester terpilih")+" · "+(sesiKunci?LABEL_SESI[sesiKunci]:saringSesi==="semua"?"Semua sesi":LABEL_SESI[saringSesi]),contoh:sumberContoh,catatan:"Agregat seluruh santri yang dapat diakses akun; bukan data di luar hak akses.",bagian:[rekapSantriLaporan(barisAktif),rekapKelasLaporan(ringkasPerKelas(barisAktif)),bagian("Total cakupan",["Santri unik","Hadir","Sakit","Izin","Alpa","Total sesi"],[[new Set(barisAktif.map(b=>b.santriId)).size,barisAktif.reduce((n,b)=>n+b.jumlahHadir,0),barisAktif.reduce((n,b)=>n+b.jumlahSakit,0),barisAktif.reduce((n,b)=>n+b.jumlahIzin,0),barisAktif.reduce((n,b)=>n+b.jumlahAlpa,0),barisAktif.reduce((n,b)=>n+b.totalSesi,0)]]) ]}} nonaktif={!barisAktif.length||(!peran&&!sumberContoh)}/>
+        <TombolLaporan saring laporan={{judul:"Rekap kehadiran",cakupan:(modeRekap==="pekanan"?"Pekan mulai "+pekanTerpilih:daftarSemester.find(s=>s.id===semesterTerpilih)?.nama??"Semester terpilih")+" · "+(sesiKunci?LABEL_SESI[sesiKunci]:saringSesi==="semua"?"Semua sesi":LABEL_SESI[saringSesi]),contoh:sumberContoh,catatan:"Agregat seluruh santri yang dapat diakses akun; bukan data di luar hak akses. Persentase kehadiran = (Hadir + Telat) / total sesi.",bagian:[rekapSantriLaporan(barisAktif),rekapKelasLaporan(ringkasPerKelas(barisAktif)),bagian("Total cakupan",["Santri unik","Hadir","Sakit","Izin","Alpa","Telat","Total sesi"],[[new Set(barisAktif.map(b=>b.santriId)).size,barisAktif.reduce((n,b)=>n+b.jumlahHadir,0),barisAktif.reduce((n,b)=>n+b.jumlahSakit,0),barisAktif.reduce((n,b)=>n+b.jumlahIzin,0),barisAktif.reduce((n,b)=>n+b.jumlahAlpa,0),barisAktif.reduce((n,b)=>n+b.jumlahTelat,0),barisAktif.reduce((n,b)=>n+b.totalSesi,0)]]) ]}} nonaktif={!barisAktif.length||(!peran&&!sumberContoh)}/>
         <h3>Per santri</h3>
         <TabelSantri baris={barisAktif} />
         <h3>
@@ -623,7 +627,7 @@ export default function KontenRekap() {
         </h3>
         {barisAktif.length > 0 ? <TabelKelas baris={barisAktif} /> : <p className="catatan-kaki">Belum ada ringkasan kelas pada periode ini.</p>}
         <p className="catatan-kaki" style={{ marginTop: 10 }}>
-          Persen hadir = jumlah Hadir dibagi total sesi pada periode itu.
+          Persentase kehadiran = (Hadir + Telat) dibagi total sesi pada periode itu.
           {sumberContoh && " Semester yang tampil adalah semester contoh."}
         </p>
       </section>

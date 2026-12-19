@@ -112,7 +112,7 @@ const props: PropsPanelAnalitik = {
       { mapel: "Fikih", rata: 80 },
       { mapel: "Hadis", rata: 90 },
     ],
-    komposisi: { hadir: 30, sakit: 3, izin: 5, alpa: 2, total: 40 },
+    komposisi: { hadir: 29, sakit: 3, izin: 5, alpa: 2, telat: 1, total: 40 },
     hasil: { l: 9, u: 4 },
   },
   galat: {

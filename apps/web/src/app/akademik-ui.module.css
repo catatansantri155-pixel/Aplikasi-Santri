@@ -41,7 +41,7 @@
 .choiceGrid { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:4px; border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); background:var(--permukaan); padding:3px; min-width:0; }
 .choiceGrid button { min-width:0; min-height:44px; background:transparent; color:var(--teks-redup); border:1px solid transparent; border-radius:7px; box-shadow:none; padding:5px; font-size:var(--ui-size-control); font-weight:500; line-height:1.35; }
 .choiceGrid button[aria-pressed=true] { background:var(--ui-accent-soft); color:var(--ui-accent); border-color:var(--ui-card-border); font-weight:600; }
-.statusGrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.statusGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,52px),1fr)); gap:6px; }
 .statusTile { display:grid; gap:3px; justify-items:center; border-radius:var(--ui-radius-control); padding:9px 2px; text-align:center; min-width:0; line-height:1.3; }
 .statusTile strong { font-size:calc(21px * var(--skala-teks,1)); font-weight:600; font-variant-numeric:tabular-nums; }
 .statusTile span { font-size:var(--ui-size-caption); font-weight:500; }

@@ -12,7 +12,7 @@
  * revisi_kehadiran() (lihat supabase/migrations/0003_rls.sql).
  */
 
-export type StatusKehadiranContoh = "hadir" | "sakit" | "izin" | "alpa";
+export type StatusKehadiranContoh = "hadir" | "sakit" | "izin" | "alpa" | "telat";
 export type SesiKehadiranContoh = "hifzh" | "diniyyah";
 
 export interface KehadiranContoh {
@@ -125,7 +125,7 @@ const KEHADIRAN_AWAL: KehadiranContoh[] = [
     JADWAL_HIFZH_SUBUH,
     "Ba'da Subuh",
     PENGISI_HIFZH,
-    ["hadir", "hadir", "alpa", "hadir", "hadir", "izin"],
+    ["hadir", "telat", "alpa", "hadir", "hadir", "izin"],
   ),
 ];
 

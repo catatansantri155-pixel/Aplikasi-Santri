@@ -9,7 +9,7 @@ import { Putaran, RangkaKartu } from "@/components/Muat";
 /**
  * Halaman Kehadiran — Jalur C, Tahap 2.
  * 1) Formulir cepat: pilih tanggal + sesi (hifzh/diniyyah + slot jadwal),
- *    lalu beri status H/S/I/A untuk satu kelas dan simpan sekaligus.
+ *    lalu beri status H/S/I/A/T untuk satu kelas dan simpan sekaligus.
  * 2) Revisi status: HANYA tampil untuk peran admin. Perubahan status
  *    diajukan lewat lapisan data yang memanggil RPC revisi_kehadiran()
  *    (alasan wajib, selalu tercatat di log revisi) — tidak ada jalan
@@ -322,7 +322,7 @@ function IsiHalamanKehadiran() {
       setPesanSimpan(
         jumlahTerisi > 0 && !adalahAdmin
           ? "Semua status yang terisi pada sesi ini sudah tersimpan. Perubahan status tersimpan hanya lewat revisi admin."
-          : "Belum ada santri yang diberi status. Ketuk H/S/I/A dulu.",
+          : "Belum ada santri yang diberi status. Ketuk H/S/I/A/T dulu.",
       );
       return;
     }

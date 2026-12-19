@@ -69,7 +69,7 @@
 .root :global(.baris-daftar) :global(.lencana) { grid-column:2; justify-self:start; max-width:100%; white-space:normal; font-size:var(--ui-size-caption); }
 .root :global(.baris-daftar .baris-judul) { font-size:var(--ui-size-card); font-weight:600; }
 .root :global(.baris-daftar .baris-ket) { white-space:normal; }
-.root .sportStats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.root .sportStats { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,52px),1fr)); gap:6px; }
 .root .sportStats > div { display:grid; gap:3px; text-align:center; padding:8px 2px; background:var(--permukaan); border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); font-size:var(--ui-size-caption); }
 .root .sportStats strong { font-size:calc(20px * var(--skala-teks,1)); font-weight:600; font-variant-numeric:tabular-nums; }
 .root .progress { width:100%; height:6px; border:0; border-radius:10px; overflow:hidden; accent-color:var(--ui-accent); background:var(--redup); }
@@ -80,7 +80,7 @@
 .root .studentHead { display:flex; align-items:center; gap:10px; }
 .root .studentHead > div { min-width:0; }
 .root .studentHead strong { font-size:var(--ui-size-card); font-weight:600; }
-.root :global(.pil-status-grup) { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+.root :global(.pil-status-grup) { display:grid; grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); gap:5px; }
 :global(.kerangka[data-halaman="olahraga"] .konten) .root :global(.pil-status) { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; min-height:48px; gap:2px; padding:5px 1px; }
 .root :global(.pil-status-label) { font-size:var(--ui-size-caption); line-height:1.2; font-weight:500; }
 .root .save { display:grid; gap:8px; padding-top:12px; border-top:1px solid var(--garis); }

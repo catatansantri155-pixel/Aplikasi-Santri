@@ -129,6 +129,7 @@ export interface SesiOlahraga {
   pengisiNama: string | null;
   /** Jumlah santri berstatus hadir pada sesi ini. */
   jumlahHadir: number;
+  jumlahTelat: number;
   /** Jumlah santri yang sudah diberi status pada sesi ini. */
   jumlahTerisi: number;
 }
@@ -181,6 +182,7 @@ export async function ambilDaftarSesi(): Promise<
           pengisiId: null,
           pengisiNama: s.pengisiNama,
           jumlahHadir: baris.filter((k) => k.status === "hadir").length,
+          jumlahTelat: baris.filter((k) => k.status === "telat").length,
           jumlahTerisi: baris.length,
         });
       });
@@ -207,7 +209,7 @@ export async function ambilDaftarSesi(): Promise<
   }[];
 
   // Hitungan kehadiran per sesi diagregasi di klien dari satu kueri.
-  const hitungan = new Map<string, { hadir: number; terisi: number }>();
+  const hitungan = new Map<string, { hadir: number; telat: number; terisi: number }>();
   if (barisSesi.length > 0) {
     const { data: hadirDb, error: galatHadir } = await supabase
       .from("olahraga_kehadiran")
@@ -225,9 +227,10 @@ export async function ambilDaftarSesi(): Promise<
       olahraga_sesi_id: string;
       status: StatusKehadiran;
     }[]) {
-      const h = hitungan.get(k.olahraga_sesi_id) ?? { hadir: 0, terisi: 0 };
+      const h = hitungan.get(k.olahraga_sesi_id) ?? { hadir: 0, telat: 0, terisi: 0 };
       h.terisi += 1;
       if (k.status === "hadir") h.hadir += 1;
+      if (k.status === "telat") h.telat += 1;
       hitungan.set(k.olahraga_sesi_id, h);
     }
   }
@@ -242,6 +245,7 @@ export async function ambilDaftarSesi(): Promise<
         pengisiId: s.pengisi_id ?? null,
         pengisiNama: s.pengisi?.nama ?? null,
         jumlahHadir: hitungan.get(s.id)?.hadir ?? 0,
+        jumlahTelat: hitungan.get(s.id)?.telat ?? 0,
         jumlahTerisi: hitungan.get(s.id)?.terisi ?? 0,
       }),
     ),
@@ -296,6 +300,7 @@ export async function buatSesiBaru(
         pengisiId: null,
         pengisiNama: sesi.pengisiNama,
         jumlahHadir: 0,
+        jumlahTelat: 0,
         jumlahTerisi: 0,
       }),
       sumberContoh: true,
@@ -336,6 +341,7 @@ export async function buatSesiBaru(
       pengisiId: profil.data.id,
       pengisiNama: profil.data.nama,
       jumlahHadir: 0,
+      jumlahTelat: 0,
       jumlahTerisi: 0,
     }),
     sumberContoh: false,
@@ -386,6 +392,7 @@ export async function ubahSesiOlahraga(
         pengisiId: null,
         pengisiNama: diubah.pengisiNama,
         jumlahHadir: baris.filter((k) => k.status === "hadir").length,
+        jumlahTelat: baris.filter((k) => k.status === "telat").length,
         jumlahTerisi: baris.length,
       }),
       sumberContoh: true,
@@ -429,6 +436,7 @@ export async function ubahSesiOlahraga(
       pengisiId: baris.pengisi_id ?? null,
       pengisiNama: null,
       jumlahHadir: lama.data.filter((k) => k.status === "hadir").length,
+      jumlahTelat: lama.data.filter((k) => k.status === "telat").length,
       jumlahTerisi: lama.data.length,
     }),
     sumberContoh: false,

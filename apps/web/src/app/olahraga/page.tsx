@@ -13,7 +13,7 @@ import { Putaran } from "@/components/Muat";
  * 2) Daftar sesi olahraga (satu sesi per tanggal) berkartu: tanggal &
  *    hari, kegiatan, dan ringkasan jumlah Hadir; urut terbaru dulu,
  *    tampil 10 pertama dengan tombol "Muat lebih banyak".
- * 3) Kehadiran per sesi: beri status H/S/I/A per santri dan simpan
+ * 3) Kehadiran per sesi: beri status H/S/I/A/T per santri dan simpan
  *    sekaligus, meniru pola halaman Kehadiran.
  * Selama env Supabase belum terisi, semua berjalan di atas DATA CONTOH
  * FIKSI dan halaman ini menandainya dengan jelas.
@@ -358,7 +358,7 @@ function IsiHalamanOlahraga() {
     }));
     if (entri.length === 0) {
       setPesanSimpan(
-        "Belum ada santri yang diberi status. Ketuk H/S/I/A dulu.",
+        "Belum ada santri yang diberi status. Ketuk H/S/I/A/T dulu.",
       );
       return;
     }
@@ -535,7 +535,7 @@ function IsiHalamanOlahraga() {
                     className="lencana lencana--hadir"
                     title="Jumlah santri hadir dari yang sudah terisi"
                   >
-                    {terpilih ? "Terpilih · " : ""}{s.jumlahHadir} Hadir
+                    {terpilih ? "Terpilih · " : ""}{s.jumlahHadir} Hadir · {s.jumlahTelat} Telat
                     {s.jumlahTerisi > 0 ? ` / ${s.jumlahTerisi}` : ""}
                   </span>
                 </button>

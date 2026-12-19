@@ -12,7 +12,7 @@ import { bagian } from "@/lib/laporan-unduh";
  * lapisan data yang SUDAH ADA — halaman ini tidak mengarang data:
  *  a. Batang vertikal polos — jumlah Hadir per pekan
  *     (lib/data/rekap.ts: ambilRekapPekanan, dijumlah per pekan).
- *  b. Donat SVG — komposisi status kehadiran semester H/S/I/A
+ *  b. Donat SVG — komposisi status kehadiran semester H/S/I/A/T
  *     (ambilRekapSemester, dijumlah lintas santri).
  *  c. Garis/area SVG — progres jumlah setoran hifzh per pekan
  *     (ambilAgregatGrafikHifzh, agregat mingguan per jenis dijumlah).
@@ -89,6 +89,7 @@ interface KomposisiStatus {
   sakit: number;
   izin: number;
   alpa: number;
+  telat: number;
   total: number;
 }
 
@@ -198,7 +199,7 @@ export default function KontenGrafik() {
       for (const b of pekanan.data) {
         perPekan.set(
           b.pekanMulai,
-          (perPekan.get(b.pekanMulai) ?? 0) + b.jumlahHadir,
+          (perPekan.get(b.pekanMulai) ?? 0) + b.jumlahHadir + b.jumlahTelat,
         );
       }
       setHadirPerPekan(
@@ -403,6 +404,7 @@ export default function KontenGrafik() {
       sakit: 0,
       izin: 0,
       alpa: 0,
+      telat: 0,
       total: 0,
     };
     for (const b of barisSemester) {
@@ -411,6 +413,7 @@ export default function KontenGrafik() {
       komp.sakit += b.jumlahSakit;
       komp.izin += b.jumlahIzin;
       komp.alpa += b.jumlahAlpa;
+      komp.telat += b.jumlahTelat;
       komp.total += b.totalSesi;
     }
     return komp;
@@ -419,7 +422,7 @@ export default function KontenGrafik() {
   return (
     <>
       {sumberContoh && <PenandaTahap teks="DATA CONTOH · FIKSI" />}
-      <TombolLaporan laporan={{judul:"Ringkasan visual pondok",cakupan:"Agregat sesuai hak akses · periode mengikuti grafik",contoh:sumberContoh,catatan:"Hadir dan setoran: 8 pekan terakhir. Olahraga: 6 bulan terakhir. Nilai: gabungan harian dan ujian.",bagian:[bagian("Kehadiran per pekan",["Periode","Catatan hadir"],(hadirPerPekan??[]).map(r=>[r.label,r.nilai])),...(komposisi?[bagian("Komposisi semester "+(semesterTerpilih?.label??""),["Hadir","Sakit","Izin","Alpa","Total"],[[komposisi.hadir,komposisi.sakit,komposisi.izin,komposisi.alpa,komposisi.total]])]:[]),...(bolehHifzh?[bagian("Setoran per pekan",["Periode","Jumlah setoran"],(progresHifzh??[]).map(r=>[r.label,r.nilai])),bagian("Proporsi hasil Hifzh",["Lancar","Ulang"],proporsiLU?[[proporsiLU.l,proporsiLU.u]]:[])]:[]),...(bolehDiniyyah?[bagian("Rata-rata nilai",["Mata pelajaran","Rata-rata"],(rataMapel??[]).map(r=>[r.mapel,r.rata]))]:[]),bagian("Olahraga per bulan",["Periode","Sesi"],(sesiPerBulan??[]).map(r=>[r.label,r.nilai]))]}} nonaktif={(!peran&&!sumberContoh)||!hadirPerPekan||!barisSemester||!sesiPerBulan||!!galatPekanan||!!galatDonat||!!galatOlahraga||(bolehHifzh&&(!progresHifzh||!!galatHifzh))||(bolehDiniyyah&&(!rataMapel||!!galatDiniyyah))}/>
+      <TombolLaporan laporan={{judul:"Ringkasan visual pondok",cakupan:"Agregat sesuai hak akses · periode mengikuti grafik",contoh:sumberContoh,catatan:"Hadir + Telat dan setoran: 8 pekan terakhir. Olahraga: 6 bulan terakhir. Nilai: gabungan harian dan ujian.",bagian:[bagian("Kehadiran per pekan",["Periode","Catatan hadir + telat"],(hadirPerPekan??[]).map(r=>[r.label,r.nilai])),...(komposisi?[bagian("Komposisi semester "+(semesterTerpilih?.label??""),["Hadir","Sakit","Izin","Alpa","Telat","Total"],[[komposisi.hadir,komposisi.sakit,komposisi.izin,komposisi.alpa,komposisi.telat,komposisi.total]])]:[]),...(bolehHifzh?[bagian("Setoran per pekan",["Periode","Jumlah setoran"],(progresHifzh??[]).map(r=>[r.label,r.nilai])),bagian("Proporsi hasil Hifzh",["Lancar","Ulang"],proporsiLU?[[proporsiLU.l,proporsiLU.u]]:[])]:[]),...(bolehDiniyyah?[bagian("Rata-rata nilai",["Mata pelajaran","Rata-rata"],(rataMapel??[]).map(r=>[r.mapel,r.rata]))]:[]),bagian("Olahraga per bulan",["Periode","Sesi"],(sesiPerBulan??[]).map(r=>[r.label,r.nilai]))]}} nonaktif={(!peran&&!sumberContoh)||!hadirPerPekan||!barisSemester||!sesiPerBulan||!!galatPekanan||!!galatDonat||!!galatOlahraga||(bolehHifzh&&(!progresHifzh||!!galatHifzh))||(bolehDiniyyah&&(!rataMapel||!!galatDiniyyah))}/>
       <PanelAnalitik
         data={{
           hadir: hadirPerPekan,
