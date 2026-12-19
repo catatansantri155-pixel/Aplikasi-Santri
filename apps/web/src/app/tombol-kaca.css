@@ -310,3 +310,58 @@ html[data-tema="gelap"] .kerangka[data-halaman] .nav-bawah .nav-slot:focus-visib
 .kerangka[data-halaman] .nav-bawah .nav-slot--aktif,
 .kerangka[data-halaman] .nav-bawah .nav-slot:active,
 .kerangka[data-halaman] .nav-bawah .nav-slot:focus-visible { max-width: 190px; }
+
+/* Penyempurnaan 19 Des 16:37: label aktif tidak boleh terpotong.
+   Pill aktif mengambil lebar isi ikon + teks utuh; slot ikon lain
+   boleh menyusut sampai 44px agar tetap muat di layar sempit. */
+.kerangka[data-halaman] .nav-bawah {
+  width: min(560px, calc(100% - 16px));
+  padding: 5px;
+}
+.kerangka[data-halaman] .nav-bawah .nav-bawah-dalam { gap: 2px; }
+.kerangka[data-halaman] .nav-bawah .nav-slot {
+  flex: 0 1 52px;
+  min-width: 44px;
+  padding: 0 6px;
+}
+.kerangka[data-halaman] .nav-bawah .nav-slot--aktif,
+.kerangka[data-halaman] .nav-bawah .nav-slot:active,
+.kerangka[data-halaman] .nav-bawah .nav-slot:focus-visible {
+  flex: 0 1 148px;
+  min-width: 0;
+  max-width: none;
+  padding: 0 14px;
+}
+.kerangka[data-halaman] .nav-bawah .nav-slot--aktif .nav-slot-label,
+.kerangka[data-halaman] .nav-bawah .nav-slot:active .nav-slot-label,
+.kerangka[data-halaman] .nav-bawah .nav-slot:focus-visible .nav-slot-label {
+  max-width: 180px;
+  margin-left: 7px;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+@media (max-width: 380px) {
+  .kerangka[data-halaman] .nav-bawah {
+    width: calc(100% - 12px);
+    padding: 5px;
+  }
+  .kerangka[data-halaman] .nav-bawah .nav-slot {
+    flex-basis: 44px;
+    min-width: 40px;
+    padding: 0 4px;
+  }
+  .kerangka[data-halaman] .nav-bawah .nav-slot--aktif,
+  .kerangka[data-halaman] .nav-bawah .nav-slot:active,
+  .kerangka[data-halaman] .nav-bawah .nav-slot:focus-visible {
+    flex-basis: 126px;
+    padding: 0 11px;
+  }
+  .kerangka[data-halaman] .nav-bawah .nav-slot .nav-slot-label {
+    font-size: 12.5px;
+  }
+  .kerangka[data-halaman] .nav-bawah .nav-slot--aktif .nav-slot-label,
+  .kerangka[data-halaman] .nav-bawah .nav-slot:active .nav-slot-label,
+  .kerangka[data-halaman] .nav-bawah .nav-slot:focus-visible .nav-slot-label {
+    margin-left: 6px;
+  }
+}
