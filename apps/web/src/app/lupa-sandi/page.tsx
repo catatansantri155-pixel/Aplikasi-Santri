@@ -16,6 +16,7 @@ import PenandaTahap from "@/components/PenandaTahap";
 import RangkaAuth from "@/components/RangkaAuth";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung } from "@/lib/data/santri";
+import { galatPermintaanPemulihan } from "@/lib/pemulihan";
 
 export default function HalamanLupaSandi() {
   const modeSupabase = supabaseTerhubung();
@@ -42,15 +43,11 @@ export default function HalamanLupaSandi() {
           redirectTo: `${window.location.origin}/auth/callback?next=/atur-sandi`,
         },
       );
-      if (error && /rate limit|too many/i.test(error.message)) {
-        setGalat(
-          "Terlalu banyak permintaan. Tunggu beberapa saat, lalu coba lagi.",
-        );
+      const pesan = galatPermintaanPemulihan(error);
+      if (pesan) {
+        setGalat(pesan);
         return;
       }
-      // Galat lain (termasuk "surel tidak terdaftar" bila layanan
-      // melaporkannya) TIDAK ditampilkan apa adanya — pesan generik
-      // di bawah berlaku untuk semua keadaan terkirim.
       setTerkirim(true);
     } catch {
       setGalat("Gagal menghubungi layanan. Coba lagi beberapa saat lagi.");
@@ -73,9 +70,17 @@ export default function HalamanLupaSandi() {
         {terkirim ? (
           <>
             <p className="pesan-sukses" role="status">
-              Bila surel tersebut terdaftar, tautan atur ulang kata sandi sudah
-              kami kirimkan. Periksa kotak masuk (dan folder spam) Anda, lalu
-              ikuti tautannya.
+              Permintaan diterima. Jika surel terdaftar dan layanan email
+              berhasil mengirim, tautan akan tiba di kotak masuk atau folder spam.
+              Buka tautan terbaru untuk mengatur kata sandi.
+            </p>
+            <p className="catatan-kaki">
+              Belum menerima email? Tunggu beberapa menit, periksa alamat surel,
+              lalu minta tautan baru. Hubungi admin pondok bila masalah berlanjut.
+            </p>
+            <p style={{ marginTop: 12 }}>
+              <button type="button" className="tombol tombol-sekunder tombol-penuh"
+                onClick={() => setTerkirim(false)}>Minta tautan baru</button>
             </p>
             <p style={{ marginTop: 12 }}>
               <Link href="/login" className="tombol tombol-besar tombol-penuh">

@@ -117,7 +117,7 @@ function authLogic(source: string) {
 }
 // These unchanged flows retain their regression snapshot. Signup/password changes
 // are covered by the audit suite and server tests instead of comparing old code.
-for (const page of ["login", "lupa-sandi"]) {
+for (const page of ["login"]) {
   const path = `src/app/${page}/page.tsx`;
   const old = execFileSync("git", ["show", `HEAD:apps/web/${path}`], {
     encoding: "utf8",

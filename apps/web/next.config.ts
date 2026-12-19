@@ -42,6 +42,13 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      ...["/konfirmasi-email", "/atur-sandi", "/lupa-sandi"].map((source) => ({
+        source,
+        headers: [
+          { key: "Cache-Control", value: "no-store" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      })),
       {
         source: "/sw.js",
         headers: [

@@ -1,37 +1,42 @@
-/**
- * Callback autentikasi Supabase — menukar `code` (dari tautan surel:
- * konfirmasi pendaftaran wali & atur ulang sandi) menjadi sesi,
- * lalu mengalihkan ke tujuan `next`.
- *
- * Keamanan tujuan: `next` hanya diterima bila berupa path lokal
- * (diawali "/" dan BUKAN "//"), selain itu bawaan "/". Mencegah
- * open-redirect ke situs luar lewat tautan yang dimanipulasi.
- */
+/** Callback PKCE lama: pulihkan hanya lewat pertukaran kode recovery yang sah.
+ * Template TokenHash melalui /konfirmasi-email disarankan untuk lintas perangkat. */
 import { NextResponse, type NextRequest } from "next/server";
 import { buatKlienServer } from "@/lib/supabase/server";
-
-function tujuanAman(next: string | null): string {
-  if (next && next.startsWith("/") && !next.startsWith("//")) {
-    return next;
-  }
-  return "/";
-}
+import { originPermintaan } from "@/lib/server/permintaan-json";
+import { hapusPemulihan, identitasSesi, tandaiPemulihan } from "@/lib/server/pemulihan";
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = originPermintaan(request);
   const code = searchParams.get("code");
-  const tujuan = tujuanAman(searchParams.get("next"));
-
-  if (!code)
-    return NextResponse.redirect(`${origin}/login?auth=tautan-tidak-valid`);
-  if (code) {
+  const next = searchParams.get("next");
+  const tujuan = next === "/login" || next === "/atur-sandi" ? next : "/";
+  const redirect = (path: string) => NextResponse.redirect(new URL(path, origin), {
+    headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
+  });
+  const gagal = () => hapusPemulihan(redirect(
+    tujuan === "/atur-sandi"
+      ? "/atur-sandi?auth=tautan-tidak-valid"
+      : "/login?auth=tautan-tidak-valid",
+  ), request);
+  if (!code) return gagal();
+  try {
     const supabase = await buatKlienServer();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) {
-      // Kode tidak valid/kedaluwarsa: arahkan ke login dengan
-      // penjelasan umum (tanpa membocorkan rincian galat Supabase).
-      return NextResponse.redirect(`${origin}/login?auth=tautan-tidak-valid`);
+    // auth-js modern menyimpan verifier per flow. Teruskan ID yang dikirim
+    // Supabase; URL tanpa ID tetap memakai jalur legacy yang didukung SDK.
+    const flowId = searchParams.get("sb_flow_id");
+    const { data, error } = await supabase.auth.exchangeCodeForSession(
+      code, flowId === null ? undefined : { flowId },
+    );
+    if (error || !data.session) return gagal();
+    if ("redirectType" in data && data.redirectType === "recovery") {
+      const identitas = await identitasSesi(supabase, data.session.access_token);
+      if (!identitas) return gagal();
+      return tandaiPemulihan(redirect("/atur-sandi"), request, identitas);
     }
+    if (tujuan === "/atur-sandi") return gagal();
+    return hapusPemulihan(redirect(tujuan), request);
+  } catch {
+    return gagal();
   }
-  return NextResponse.redirect(`${origin}${tujuan}`);
 }

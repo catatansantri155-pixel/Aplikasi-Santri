@@ -101,7 +101,7 @@ export default function AksesPwa({ children }: { children: ReactNode }) {
   // Tautan pemulihan sandi harus dapat diselesaikan pada browser pembuka surel.
   if (
     status === "aplikasi" ||
-    ["/atur-sandi", "/konfirmasi-email"].includes(pathname)
+    ["/lupa-sandi", "/atur-sandi", "/konfirmasi-email"].includes(pathname)
   )
     return <>{children}</>;
   if (status === "periksa") return <LayarMuatAkses />;

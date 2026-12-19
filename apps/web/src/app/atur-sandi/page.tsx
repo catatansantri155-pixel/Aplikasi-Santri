@@ -11,20 +11,17 @@ import { PenandaMuat, Putaran } from "@/components/Muat";
  * kedaluwarsa), yang tampil pesan penjelasan + tautan meminta
  * tautan baru di /lupa-sandi — formulir tidak ditampilkan.
  *
- * Sandi baru disimpan lewat supabase.auth.updateUser; sesi pemulihan
- * adalah sesi masuk biasa, jadi setelah berhasil pengguna dapat
- * langsung lanjut ke beranda.
+ * Sandi baru disimpan melalui API yang memeriksa sesi pemulihan terikat
+ * akun dan sesi. Setelah berhasil, pengguna diminta masuk kembali.
  */
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import PenandaTahap from "@/components/PenandaTahap";
 import KolomSandi from "@/components/KolomSandi";
 import RangkaAuth from "@/components/RangkaAuth";
-import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung } from "@/lib/data/santri";
-import { adaSesiAktif } from "@/lib/sesi";
 
-type Keadaan = "memeriksa" | "tanpa-sesi" | "formulir" | "sukses";
+type Keadaan = "memeriksa" | "tanpa-sesi" | "galat-periksa" | "formulir" | "sukses";
 
 export default function HalamanAturSandi() {
   const modeSupabase = supabaseTerhubung();
@@ -40,8 +37,13 @@ export default function HalamanAturSandi() {
     if (!modeSupabase) return;
     let aktif = true;
     (async () => {
-      const ada = await adaSesiAktif();
-      if (aktif) setKeadaan(ada ? "formulir" : "tanpa-sesi");
+      try {
+        const respons = await fetch("/api/auth/pemulihan", { cache: "no-store" });
+        if (!aktif) return;
+        setKeadaan(respons.ok ? "formulir" : respons.status === 401 ? "tanpa-sesi" : "galat-periksa");
+      } catch {
+        if (aktif) setKeadaan("galat-periksa");
+      }
     })();
     return () => {
       aktif = false;
@@ -61,22 +63,24 @@ export default function HalamanAturSandi() {
     }
     setMengirim(true);
     try {
-      const supabase = buatKlienBrowser();
-      const { error } = await supabase.auth.updateUser({
-        password: kataSandi,
+      const respons = await fetch("/api/auth/pemulihan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: kataSandi }),
       });
-      if (error) {
-        if (/different from the old|same as/i.test(error.message)) {
-          setGalat("Kata sandi baru harus berbeda dari kata sandi lama.");
-        } else if (/session|auth/i.test(error.message)) {
-          setKeadaan("tanpa-sesi");
-        } else {
-          setGalat(
-            "Gagal menyimpan kata sandi baru. Coba lagi beberapa saat lagi.",
-          );
-        }
+      if (respons.status === 401) {
+        setKataSandi("");
+        setKonfirmasi("");
+        setKeadaan("tanpa-sesi");
         return;
       }
+      const hasil = await respons.json();
+      if (!respons.ok || hasil.berhasil !== true) {
+        setGalat(typeof hasil.error === "string" ? hasil.error : "Gagal menyimpan kata sandi baru. Coba lagi.");
+        return;
+      }
+      setKataSandi("");
+      setKonfirmasi("");
       setKeadaan("sukses");
     } catch {
       setGalat("Gagal menghubungi layanan. Coba lagi beberapa saat lagi.");
@@ -97,6 +101,13 @@ export default function HalamanAturSandi() {
 
         {keadaan === "memeriksa" && (
           <PenandaMuat teks="Memeriksa tautan Anda…" />
+        )}
+
+        {keadaan === "galat-periksa" && (
+          <>
+            <p className="pesan-galat" role="alert">Belum dapat memeriksa sesi pemulihan. Periksa koneksi lalu coba lagi.</p>
+            <button type="button" className="tombol tombol-penuh" onClick={() => window.location.reload()}>Coba lagi</button>
+          </>
         )}
 
         {keadaan === "tanpa-sesi" && (
@@ -151,12 +162,12 @@ export default function HalamanAturSandi() {
         {keadaan === "sukses" && (
           <>
             <p className="pesan-sukses" role="status">
-              Kata sandi baru tersimpan. Gunakan kata sandi ini untuk masuk
-              berikutnya.
+              Kata sandi baru tersimpan. Gunakan kata sandi baru saat masuk.
+              Jika Anda membuka tautan dari browser email, kembali ke aplikasi yang terpasang.
             </p>
             <p style={{ marginTop: 12 }}>
-              <Link href="/" className="tombol tombol-besar tombol-penuh">
-                Masuk ke beranda
+              <Link href="/login" className="tombol tombol-besar tombol-penuh">
+                Kembali ke halaman masuk
               </Link>
             </p>
           </>
