@@ -81,6 +81,8 @@ import {
 import {
   ambilAntreanWhatsapp,
   ambilNomorWali,
+  hitungPenerimaRekapWhatsapp,
+  kirimRekapWhatsapp,
   ambilSaklarWhatsapp,
   aturSaklarWhatsapp,
   samarkanNomor,
@@ -251,6 +253,13 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
   const [galatWhatsapp, setGalatWhatsapp] = useState<string | null>(null);
   const [pesanWhatsapp, setPesanWhatsapp] = useState<string | null>(null);
   const [sedangSimpanWhatsapp, setSedangSimpanWhatsapp] = useState(false);
+  // Rekap keseluruhan WhatsApp (pekan/bulan/rentang bebas)
+  const [rentangRekap, setRentangRekap] = useState<"pekan" | "bulan" | "bebas">("pekan");
+  const [mulaiRekap, setMulaiRekap] = useState("");
+  const [selesaiRekap, setSelesaiRekap] = useState("");
+  const [santriRekap, setSantriRekap] = useState("semua");
+  const [konfirmasiRekap, setKonfirmasiRekap] = useState<string | null>(null);
+  const [sedangKirimRekap, setSedangKirimRekap] = useState(false);
 
   const muatWhatsapp = useCallback(async () => {
     try {
@@ -281,7 +290,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       setSaklarWhatsapp(hasil.data);
       setPesanWhatsapp(
         hasil.data
-          ? "Laporan WhatsApp dinyalakan. Setoran dan kehadiran berikutnya akan diantrekan untuk wali yang punya nomor."
+          ? "Laporan WhatsApp dinyalakan. Semua laporan berikutnya (setoran, kehadiran, perizinan, penilaian, tagihan, dan lainnya) akan diantrekan untuk wali yang punya nomor."
           : "Laporan WhatsApp dimatikan. Tidak ada antrean baru yang dibuat.",
       );
     } catch (e: unknown) {
@@ -319,6 +328,64 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       );
     } finally {
       setSedangSimpanWhatsapp(false);
+    }
+  }
+
+
+  function rentangTanggalRekap(): { mulai: string; selesai: string } | null {
+    const kini = new Date();
+    const iso = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (rentangRekap === "pekan") {
+      const mulai = new Date(kini);
+      mulai.setDate(kini.getDate() - 6);
+      return { mulai: iso(mulai), selesai: iso(kini) };
+    }
+    if (rentangRekap === "bulan") {
+      return {
+        mulai: iso(new Date(kini.getFullYear(), kini.getMonth(), 1)),
+        selesai: iso(kini),
+      };
+    }
+    if (!mulaiRekap || !selesaiRekap || selesaiRekap < mulaiRekap) return null;
+    return { mulai: mulaiRekap, selesai: selesaiRekap };
+  }
+
+  async function tanganiKirimRekap() {
+    const rentang = rentangTanggalRekap();
+    if (!rentang) {
+      setPesanWhatsapp("Isi tanggal mulai dan selesai rekap dengan benar.");
+      return;
+    }
+    const santriId = santriRekap === "semua" ? null : santriRekap;
+    setSedangKirimRekap(true);
+    setPesanWhatsapp(null);
+    try {
+      if (!konfirmasiRekap) {
+        const penerima = await hitungPenerimaRekapWhatsapp(santriId);
+        if (penerima.data === 0) {
+          setPesanWhatsapp(
+            "Tidak ada penerima: belum ada wali bernomor WhatsApp untuk pilihan ini.",
+          );
+          return;
+        }
+        setKonfirmasiRekap(
+          `Rekap ${formatTanggalSingkat(rentang.mulai)} s.d. ${formatTanggalSingkat(rentang.selesai)} akan diantrekan ke ${penerima.data} pesan WhatsApp wali. Klik "Ya, kirim rekap" untuk melanjutkan.`,
+        );
+        return;
+      }
+      const hasil = await kirimRekapWhatsapp(rentang.mulai, rentang.selesai, santriId);
+      setKonfirmasiRekap(null);
+      setPesanWhatsapp(
+        `${hasil.data} pesan rekap keseluruhan diantrekan dan akan dikirim bertahap oleh server pondok.`,
+      );
+      await muatWhatsapp();
+    } catch (e: unknown) {
+      setPesanWhatsapp(
+        e instanceof Error ? e.message : "Gagal mengirim rekap WhatsApp.",
+      );
+    } finally {
+      setSedangKirimRekap(false);
     }
   }
 
@@ -1341,10 +1408,13 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
 
         <div className={ui.listHeading}><h3>Laporan WhatsApp ke wali</h3><span>{saklarWhatsapp ? "Menyala" : "Mati"}</span></div>
         <p className="catatan-kaki" style={{ marginTop: 0 }}>
-          Bila menyala, setiap setoran hifzh dan kehadiran yang disimpan
-          akan diantrekan sebagai pesan WhatsApp untuk wali santri yang
-          nomornya terisi di bawah, lalu dikirim bertahap oleh server
-          pondok. Bila mati, tidak ada pesan yang dibuat.
+          Bila menyala, setiap laporan yang disimpan — setoran hifzh,
+          kehadiran, perizinan, penilaian pelajaran, ujian, tagihan dan
+          pembayaran, catatan musyrif, kesehatan, kehadiran olahraga,
+          informasi dan agenda pondok — akan diantrekan sebagai pesan
+          WhatsApp untuk wali santri yang nomornya terisi di bawah, lalu
+          dikirim bertahap oleh server pondok. Bila mati, tidak ada
+          pesan yang dibuat.
         </p>
         {galatWhatsapp ? (
           <p className="pesan-galat" role="alert">{galatWhatsapp}</p>
@@ -1396,6 +1466,98 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
               </div>
             ))}
           </div>
+        )}
+
+        <div className={ui.listHeading}><h3>Rekap keseluruhan ke wali</h3></div>
+        <p className="catatan-kaki" style={{ marginTop: 0 }}>
+          Kirim ringkasan setoran, kehadiran, penilaian, perizinan,
+          kesehatan, catatan musyrif, dan tagihan untuk satu pekan,
+          satu bulan, atau rentang tanggal bebas — per santri atau
+          semua wali yang punya nomor. Saklar laporan harus menyala.
+        </p>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end" }}>
+          <label style={{ flex: "1 1 160px" }}>
+            Rentang
+            <select
+              className="masukan"
+              value={rentangRekap}
+              onChange={(e) => {
+                setRentangRekap(e.target.value as "pekan" | "bulan" | "bebas");
+                setKonfirmasiRekap(null);
+              }}
+              aria-label="Rentang rekap"
+            >
+              <option value="pekan">Sepekan terakhir</option>
+              <option value="bulan">Bulan ini</option>
+              <option value="bebas">Tanggal bebas</option>
+            </select>
+          </label>
+          {rentangRekap === "bebas" && (
+            <>
+              <label style={{ flex: "1 1 150px" }}>
+                Mulai
+                <input
+                  type="date"
+                  className="masukan"
+                  value={mulaiRekap}
+                  onChange={(e) => { setMulaiRekap(e.target.value); setKonfirmasiRekap(null); }}
+                  aria-label="Tanggal mulai rekap"
+                />
+              </label>
+              <label style={{ flex: "1 1 150px" }}>
+                Selesai
+                <input
+                  type="date"
+                  className="masukan"
+                  value={selesaiRekap}
+                  onChange={(e) => { setSelesaiRekap(e.target.value); setKonfirmasiRekap(null); }}
+                  aria-label="Tanggal selesai rekap"
+                />
+              </label>
+            </>
+          )}
+          <label style={{ flex: "1 1 200px" }}>
+            Penerima
+            <select
+              className="masukan"
+              value={santriRekap}
+              onChange={(e) => { setSantriRekap(e.target.value); setKonfirmasiRekap(null); }}
+              aria-label="Penerima rekap"
+            >
+              <option value="semua">Semua santri (wali bernomor)</option>
+              {semuaSantri
+                .filter((s) => s.statusAktif)
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nama} · {s.kelasNama}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="tombol"
+            disabled={sedangKirimRekap || !saklarWhatsapp}
+            onClick={() => void tanganiKirimRekap()}
+          >
+            {sedangKirimRekap && <Putaran />}
+            {konfirmasiRekap ? "Ya, kirim rekap" : "Kirim rekap"}
+          </button>
+          {konfirmasiRekap && (
+            <button
+              type="button"
+              className="tombol tombol-sekunder"
+              disabled={sedangKirimRekap}
+              onClick={() => setKonfirmasiRekap(null)}
+            >
+              Batal
+            </button>
+          )}
+        </div>
+        {konfirmasiRekap && (
+          <p className={ui.feedback} role="status" style={{ marginTop: 10 }}>
+            {konfirmasiRekap}
+          </p>
         )}
         <div className={ui.listHeading}><h3>Daftar wali</h3><span>{waliTersaring.length} dari {daftarWali.length}</span></div>
         <label>Cari akun wali<input type="search" value={cariWali} onChange={e=>setCariWali(e.target.value)} placeholder="Nama wali" /></label>

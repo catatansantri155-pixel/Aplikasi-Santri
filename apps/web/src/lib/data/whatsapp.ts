@@ -20,7 +20,11 @@ export interface NomorWali {
 }
 
 export type StatusAntreanWhatsapp = "antre" | "terkirim" | "gagal";
-export type JenisAntreanWhatsapp = "setoran" | "kehadiran" | "uji";
+export type JenisAntreanWhatsapp =
+  | "setoran" | "kehadiran" | "uji" | "perizinan" | "penilaian"
+  | "ujian_diniyyah" | "ujian_hifzh" | "tagihan" | "pembayaran"
+  | "catatan" | "kesehatan" | "olahraga" | "informasi" | "kalender"
+  | "rekap";
 
 export interface AntreanWhatsapp {
   id: string;
@@ -39,6 +43,18 @@ export const LABEL_JENIS_WHATSAPP: Record<JenisAntreanWhatsapp, string> = {
   setoran: "Setoran hifzh",
   kehadiran: "Kehadiran",
   uji: "Uji coba",
+  perizinan: "Perizinan",
+  penilaian: "Penilaian pelajaran",
+  ujian_diniyyah: "Ujian diniyyah",
+  ujian_hifzh: "Ujian hifzh",
+  tagihan: "Tagihan",
+  pembayaran: "Pembayaran",
+  catatan: "Catatan musyrif",
+  kesehatan: "Kesehatan",
+  olahraga: "Kehadiran olahraga",
+  informasi: "Informasi pondok",
+  kalender: "Agenda pondok",
+  rekap: "Rekap keseluruhan",
 };
 
 export const LABEL_STATUS_WHATSAPP: Record<StatusAntreanWhatsapp, string> = {
@@ -207,4 +223,38 @@ export async function ambilAntreanWhatsapp(
     })),
     sumberContoh: false,
   };
+}
+
+/** Jumlah pesan rekap yang akan diantrekan (wali bernomor). */
+export async function hitungPenerimaRekapWhatsapp(
+  santriId: string | null,
+): Promise<HasilSantri<number>> {
+  if (!supabaseTerhubung()) return { data: 0, sumberContoh: true };
+  const supabase = buatKlienBrowser();
+  const { data, error } = await supabase.rpc("hitung_penerima_rekap_whatsapp", {
+    p_santri_id: santriId,
+  });
+  if (error) throw new Error(`Gagal menghitung penerima rekap: ${error.message}`);
+  return { data: Number(data ?? 0), sumberContoh: false };
+}
+
+/**
+ * Antrekan laporan rekap keseluruhan untuk rentang tanggal.
+ * santriId null = semua santri aktif yang walinya bernomor.
+ * Menghormati saklar di database; mengembalikan jumlah pesan.
+ */
+export async function kirimRekapWhatsapp(
+  mulai: string,
+  selesai: string,
+  santriId: string | null,
+): Promise<HasilSantri<number>> {
+  if (!supabaseTerhubung()) return { data: 0, sumberContoh: true };
+  const supabase = buatKlienBrowser();
+  const { data, error } = await supabase.rpc("kirim_rekap_whatsapp", {
+    p_mulai: mulai,
+    p_selesai: selesai,
+    p_santri_id: santriId,
+  });
+  if (error) throw new Error(error.message);
+  return { data: Number(data ?? 0), sumberContoh: false };
 }

@@ -68,7 +68,7 @@ def minta_json(url, metode="GET", badan=None, header=None, lokal=False):
     req.add_header("Content-Type", "application/json")
     for k, v in (header or {}).items():
         req.add_header(k, v)
-    pembuka = PEMBUKA_LOKAL if lokal else urllib.request
+    pembuka = PEMBUKA_LOKAL if lokal else urllib.request.build_opener()
     with pembuka.open(req, timeout=30) as resp:
         teks = resp.read().decode()
         return resp.status, json.loads(teks) if teks else {}
