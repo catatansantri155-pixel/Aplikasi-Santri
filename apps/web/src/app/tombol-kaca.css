@@ -1,0 +1,312 @@
+/* ============================================================
+   TOMBOL UTAMA KACA (perintah user 19 Des 2026)
+   Tombol utama di SEMUA halaman memakai background kaca
+   glass blur mengikuti gaya kaca halaman login
+   (akses-kaca.css: blur 26px saturate 135%, panel tembus
+   cahaya, tepi terang, sorot atas), BUKAN hijau solid.
+   Lapisan TERAKHIR di layout.tsx agar konsisten menang atas
+   lapisan sebelumnya pada kekhususan setara.
+   Yang diubah hanya tombol UTAMA: .tombol primer, tombol
+   masuk/daftar login, tombol utama perizinan/layanan,
+   slot aktif navigasi bawah, tab/segmen/filter terpilih.
+   Tombol sekunder, hantu, kecil, keluar, dan bahaya TIDAK
+   diubah agar hierarki tetap terbaca. Tata letak, ukuran
+   target sentuh, dan teks tidak berubah.
+   ============================================================ */
+
+:root {
+  --tombol-kaca: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.62),
+    rgba(231, 243, 240, 0.38)
+  );
+  --tombol-kaca-hover: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.78),
+    rgba(231, 243, 240, 0.52)
+  );
+  --tombol-kaca-tepi: rgba(21, 92, 91, 0.32);
+  --tombol-kaca-sorot: rgba(255, 255, 255, 0.65);
+  --tombol-kaca-teks: #0f4c4b;
+  --tombol-kaca-bayang:
+    inset 0 1px 0 var(--tombol-kaca-sorot),
+    0 6px 18px -8px rgba(16, 78, 80, 0.45);
+}
+
+html[data-tema="gelap"] {
+  --tombol-kaca: linear-gradient(
+    155deg,
+    rgba(37, 66, 58, 0.62),
+    rgba(17, 38, 30, 0.45)
+  );
+  --tombol-kaca-hover: linear-gradient(
+    155deg,
+    rgba(47, 80, 70, 0.72),
+    rgba(23, 46, 40, 0.55)
+  );
+  --tombol-kaca-tepi: rgba(166, 217, 210, 0.38);
+  --tombol-kaca-sorot: rgba(255, 255, 255, 0.1);
+  --tombol-kaca-teks: #d9f5ef;
+  --tombol-kaca-bayang:
+    inset 0 1px 0 var(--tombol-kaca-sorot),
+    0 6px 18px -8px rgba(0, 0, 0, 0.65);
+}
+
+/* ---------- Tombol utama semua halaman ---------- */
+.tombol:not(.tombol-sekunder):not(.tombol-hantu):not(.tombol-kecil):not(
+    .tombol-keluar
+  ):not(.tombol-bahaya):not(.spp-bahaya):not(.tombol-mata):not(.tombol-ikon),
+.kerangka[data-halaman]
+  .konten
+  .tombol:not(:disabled):not(.tombol-sekunder):not(.tombol-hantu):not(
+    .tombol-kecil
+  ):not(.tombol-keluar):not(.tombol-bahaya):not(.spp-bahaya),
+.akses-shell.akses-kaca .akses-form-panel .tombol:not(.tombol-mata),
+.akses-shell.akses-sambutan .perkenalan-aksi .akses-primer,
+.kerangka[data-halaman] .konten .izin-halaman button.tombol-utama,
+.kerangka[data-halaman] .konten .layanan-aksi-utama button,
+.beranda-monitoring .informasi-ringkas .informasi-aksi > a.aksi-ringkas-teks {
+  background: var(--tombol-kaca);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--tombol-kaca-tepi);
+  color: var(--tombol-kaca-teks);
+  box-shadow: var(--tombol-kaca-bayang);
+}
+
+.tombol:not(.tombol-sekunder):not(.tombol-hantu):not(.tombol-kecil):not(
+    .tombol-keluar
+  ):not(.tombol-bahaya):not(.spp-bahaya):not(.tombol-mata):not(
+    .tombol-ikon
+  ):hover:not(:disabled),
+.akses-shell.akses-kaca
+  .akses-form-panel
+  .tombol:not(.tombol-mata):hover:not(:disabled),
+.kerangka[data-halaman]
+  .konten
+  .izin-halaman
+  button.tombol-utama:hover:not(:disabled),
+.kerangka[data-halaman]
+  .konten
+  .layanan-aksi-utama
+  button:hover:not(:disabled) {
+  background: var(--tombol-kaca-hover);
+  opacity: 1;
+}
+
+.tombol:not(.tombol-sekunder):not(.tombol-hantu):not(.tombol-kecil):not(
+    .tombol-keluar
+  ):not(.tombol-bahaya):not(.spp-bahaya):not(.tombol-mata):not(
+    .tombol-ikon
+  ):active:not(:disabled) {
+  background: var(--tombol-kaca-hover);
+  box-shadow:
+    inset 0 1px 0 var(--tombol-kaca-sorot),
+    inset 0 2px 8px rgba(16, 78, 80, 0.18);
+}
+
+/* Nonaktif tetap jelas redup, bukan hijau. */
+.tombol:not(.tombol-sekunder):not(.tombol-hantu):not(.tombol-kecil):not(
+    .tombol-keluar
+  ):not(.tombol-bahaya):not(.spp-bahaya):disabled {
+  background: var(--tombol-kaca);
+  color: var(--tombol-kaca-teks);
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+/* ---------- Pil terpilih: navigasi, tab, segmen, filter ---------- */
+.kerangka[data-halaman] .nav-bawah .nav-slot--aktif,
+.nav-bawah .nav-slot--aktif,
+.nav-tengah-lingkaran,
+.santri-detail .tab-pil button[aria-selected="true"],
+.santri-redesign .segmen button[aria-pressed="true"],
+.notifikasi-filter [aria-pressed="true"],
+.info-tab button[aria-pressed="true"],
+.kerangka[data-halaman]
+  .konten
+  .izin-halaman
+  .kal-kisi
+  > button[aria-pressed="true"] {
+  background: var(--tombol-kaca);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--tombol-kaca-tepi);
+  color: var(--tombol-kaca-teks);
+  box-shadow: var(--tombol-kaca-bayang);
+}
+
+html[data-tema="gelap"] .kerangka[data-halaman] .nav-bawah .nav-slot--aktif {
+  background: var(--tombol-kaca);
+  color: var(--tombol-kaca-teks);
+}
+
+/* Fallback browser tanpa backdrop-filter: kaca menjadi
+   permukaan terang nyaris pekat agar teks tetap terbaca. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --tombol-kaca: linear-gradient(155deg, #f4faf7, #e7f3f0);
+    --tombol-kaca-hover: linear-gradient(155deg, #ffffff, #eef6f2);
+  }
+  html[data-tema="gelap"] {
+    --tombol-kaca: linear-gradient(155deg, #234a46, #11261e);
+    --tombol-kaca-hover: linear-gradient(155deg, #2b574f, #192e28);
+  }
+}
+
+/* ============================================================
+   KAPSUL NAVIGASI (koreksi user 19 Des 2026)
+   Navigasi bawah berbentuk kapsul melayang kaca blur:
+   item lain hanya ikon, item aktif/disentuh melebar dan
+   teks labelnya muncul di dalam kapsul di samping ikon.
+   ============================================================ */
+.kerangka[data-halaman] .konten {
+  padding-bottom: calc(112px + env(safe-area-inset-bottom));
+}
+.kerangka[data-halaman] .nav-bawah {
+  position: fixed;
+  left: 50%;
+  right: auto;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 24px));
+  max-width: 560px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 1px solid var(--tombol-kaca-tepi);
+  background: var(--tombol-kaca);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 var(--tombol-kaca-sorot),
+    0 14px 34px -12px rgba(16, 78, 80, 0.5);
+  padding: 6px;
+  z-index: 60;
+}
+.kerangka[data-halaman] .nav-bawah .nav-bawah-dalam {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  max-width: none;
+  min-height: 52px;
+  margin: 0;
+}
+.kerangka[data-halaman] .nav-bawah .nav-slot {
+  flex: 0 0 52px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-width: 52px;
+  min-height: 52px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--teks-redup);
+  white-space: nowrap;
+  overflow: hidden;
+  transition:
+    flex-grow 0.35s ease,
+    background 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
+}
+.kerangka[data-halaman] .nav-bawah .nav-slot .nav-ikon {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.kerangka[data-halaman] .nav-bawah .nav-slot .nav-slot-label {
+  display: block;
+  max-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  transition:
+    max-width 0.35s ease,
+    opacity 0.25s ease,
+    margin 0.35s ease;
+}
+.kerangka[data-halaman] .nav-bawah .nav-slot--aktif,
+.kerangka[data-halaman] .nav-bawah .nav-slot:active,
+.kerangka[data-halaman] .nav-bawah .nav-slot:focus-visible {
+  flex: 1 1 auto;
+  background: var(--tombol-kaca-hover);
+  border-color: var(--tombol-kaca-tepi);
+  color: var(--tombol-kaca-teks);
+  box-shadow: var(--tombol-kaca-bayang);
+}
+.kerangka[data-halaman] .nav-bawah .nav-slot--aktif .nav-slot-label,
+.kerangka[data-halaman] .nav-bawah .nav-slot:active .nav-slot-label,
+.kerangka[data-halaman] .nav-bawah .nav-slot:focus-visible .nav-slot-label {
+  max-width: 140px;
+  opacity: 1;
+  visibility: visible;
+  margin-left: 8px;
+}
+.kerangka[data-halaman] .nav-bawah .nav-slot--hampa {
+  flex: 0 0 52px;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kerangka[data-halaman] .nav-bawah .nav-slot,
+  .kerangka[data-halaman] .nav-bawah .nav-slot .nav-slot-label {
+    transition: none;
+  }
+}
+
+/* Tombol utama halaman juga kapsul kaca, teks tetap tampil. */
+.tombol:not(.tombol-sekunder):not(.tombol-hantu):not(.tombol-kecil):not(
+    .tombol-keluar
+  ):not(.tombol-bahaya):not(.spp-bahaya):not(.tombol-mata):not(.tombol-ikon),
+.akses-shell.akses-kaca .akses-form-panel .tombol:not(.tombol-mata),
+.kerangka[data-halaman] .konten .izin-halaman button.tombol-utama,
+.kerangka[data-halaman] .konten .layanan-aksi-utama button {
+  border-radius: 999px;
+}
+
+/* Koreksi gambar user 19 Des 16:25: kapsul PUTIH terang,
+   pill aktif abu terang kehijauan sangat muda, ikon/teks gelap. */
+.kerangka[data-halaman] .nav-bawah {
+  border-color: rgba(31, 52, 44, 0.08);
+  background: linear-gradient(180deg, rgba(255,255,255,0.88), rgba(250,252,250,0.78));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 12px 32px -12px rgba(31,52,44,0.28);
+  padding: 7px;
+}
+.kerangka[data-halaman] .nav-bawah .nav-bawah-dalam { gap: 6px; min-height: 54px; }
+.kerangka[data-halaman] .nav-bawah .nav-slot { color: #2b3833; }
+.kerangka[data-halaman] .nav-bawah .nav-slot--aktif,
+.kerangka[data-halaman] .nav-bawah .nav-slot:active,
+.kerangka[data-halaman] .nav-bawah .nav-slot:focus-visible {
+  background: linear-gradient(180deg, #e7efe8, #dfe9e1);
+  border-color: transparent;
+  color: #16241e;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.65);
+}
+.kerangka[data-halaman] .nav-bawah .nav-slot .nav-slot-label { font-weight: 650; }
+html[data-tema="gelap"] .kerangka[data-halaman] .nav-bawah {
+  border-color: rgba(220,240,230,0.14);
+  background: linear-gradient(180deg, rgba(38,52,46,0.86), rgba(24,36,31,0.8));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 12px 32px -12px rgba(0,0,0,0.65);
+}
+html[data-tema="gelap"] .kerangka[data-halaman] .nav-bawah .nav-slot { color: #cfe0d7; }
+html[data-tema="gelap"] .kerangka[data-halaman] .nav-bawah .nav-slot--aktif,
+html[data-tema="gelap"] .kerangka[data-halaman] .nav-bawah .nav-slot:active,
+html[data-tema="gelap"] .kerangka[data-halaman] .nav-bawah .nav-slot:focus-visible {
+  background: rgba(205,228,214,0.18);
+  color: #f2f8f4;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .kerangka[data-halaman] .nav-bawah { background: #fbfcfb; }
+  html[data-tema="gelap"] .kerangka[data-halaman] .nav-bawah { background: #1c2924; }
+}
+.kerangka[data-halaman] .nav-bawah .nav-slot--aktif,
+.kerangka[data-halaman] .nav-bawah .nav-slot:active,
+.kerangka[data-halaman] .nav-bawah .nav-slot:focus-visible { max-width: 190px; }

@@ -24,6 +24,7 @@ import "./santri-redesign.css";
 import "./master-ui.css";
 import "./akses-awal-ui.css";
 import "./akses-kaca.css";
+import "./tombol-kaca.css";
 
 export const metadata: Metadata = {
   title: "Monitoring Santri | Minhajus Sunnah",
