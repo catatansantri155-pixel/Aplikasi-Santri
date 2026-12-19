@@ -42,7 +42,16 @@ for (const [name, Page] of Object.entries({
     0,
     `${name}: tanpa logo header`,
   );
-  assert.ok(html.includes("/images/akses-3d.webp"), `${name}: ilustrasi lokal`);
+  if (name === "sambutan") {
+    assert.ok(html.includes("/images/sambutan/pondok.webp"));
+    assert.ok(html.includes('class="perkenalan-foto"'), "Ilustrasi penuh pada perkenalan");
+    assert.ok(!html.includes("/images/akses-3d.webp"), "Ilustrasi autentikasi tetap terpisah");
+    assert.ok(html.indexOf("perkenalan-panggung") < html.indexOf("perkenalan-kartu"));
+    for (const file of ["pondok", "perpustakaan", "kelas", "masjid", "administrasi"])
+      assert.ok(existsSync(`public/images/sambutan/${file}.webp`), `Ilustrasi lokal: ${file}`);
+  } else {
+    assert.ok(html.includes("/images/akses-3d.webp"), `${name}: ilustrasi autentikasi tetap`);
+  }
   assert.ok(html.includes("<h1"), `${name}: judul utama`);
   assert.ok(
     !html.includes("auth-visual-bingkai") && !html.includes("data:image/"),
