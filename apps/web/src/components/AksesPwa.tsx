@@ -8,6 +8,7 @@ import {
 import { usePathname } from "next/navigation";
 import { LayarMuatAkses, Putaran } from "@/components/Muat";
 import { Ikon } from "@/components/Ikon";
+import SlideAkses from "@/components/SlideAkses";
 
 /** Gerbang penggunaan jendela PWA. Tidak menyimpan flag 'sudah pasang' yang menipu. */
 export default function AksesPwa({ children }: { children: ReactNode }) {
@@ -106,22 +107,13 @@ export default function AksesPwa({ children }: { children: ReactNode }) {
     return <>{children}</>;
   if (status === "periksa") return <LayarMuatAkses />;
   return (
-    <main className="pwa-gerbang pwa-akses-awal">
-      <section className="pwa-kartu" aria-labelledby="pwa-judul">
-        <div className="pwa-komposisi">
-          <div className="pwa-gambar">
-            <img
-              className="pwa-ilustrasi"
-              src="/images/pasang-hero.webp"
-              alt=""
-              width={1000}
-              height={988}
-              fetchPriority="high"
-            />
-          </div>
-          <div className="pwa-isi">
-            <h1 id="pwa-judul">Pasang aplikasi</h1>
-            <p>Monitoring Santri membantu Anda memantau hafalan, pembelajaran, dan keseharian santri.</p>
+    <div className="akses-shell akses-kaca pwa-gerbang pwa-akses-awal pwa-kaca" data-varian="pasang">
+      <div className="akses-grid">
+        <SlideAkses />
+        <main className="akses-form-panel" aria-labelledby="pwa-judul">
+          <div className="auth-kolom pwa-isi">
+            <h1 className="auth-judul" id="pwa-judul">Pasang aplikasi</h1>
+            <p className="auth-sub">Monitoring Santri membantu Anda memantau hafalan, pembelajaran, dan keseharian santri.</p>
             <div className="pwa-perangkat">
               <Ikon nama="centang" ukuran={16} />
               <span>{petunjuk?.platform ?? "Perangkat Anda"} · Pasang dari browser</span>
@@ -147,43 +139,43 @@ export default function AksesPwa({ children }: { children: ReactNode }) {
             {pesan && <p className="pwa-pesan" role="status">{pesan}</p>}
             <p className="pwa-catatan">Sudah terpasang? Buka dari ikon aplikasi di layar utama atau menu aplikasi komputer.</p>
           </div>
-        </div>
-        <dialog
-          ref={petunjukDialog}
-          className="pwa-dialog"
-          aria-labelledby="judul-pasang-manual"
-        >
-          <div className="pwa-dialog-kepala">
-            <div>
-              <span className="pwa-label">{petunjuk?.platform}</span>
-              <h2 id="judul-pasang-manual">Cara memasang</h2>
+          <dialog
+            ref={petunjukDialog}
+            className="pwa-dialog"
+            aria-labelledby="judul-pasang-manual"
+          >
+            <div className="pwa-dialog-kepala">
+              <div>
+                <span className="pwa-label">{petunjuk?.platform}</span>
+                <h2 id="judul-pasang-manual">Cara memasang</h2>
+              </div>
+              <button type="button" className="pwa-dialog-tutup" aria-label="Tutup petunjuk" onClick={() => petunjukDialog.current?.close()}>
+                <Ikon nama="tutup" ukuran={20} />
+              </button>
             </div>
-            <button type="button" className="pwa-dialog-tutup" aria-label="Tutup petunjuk" onClick={() => petunjukDialog.current?.close()}>
-              <Ikon nama="tutup" ukuran={20} />
-            </button>
-          </div>
-          <ol className="pwa-langkah">
-            {petunjuk?.langkah.map((l, i) => (
-              <li key={l}>
-                <span>{i + 1}</span>
-                <p>{l}</p>
-              </li>
-            ))}
-          </ol>
-          <p className="pwa-bantuan">
-            Dari WhatsApp atau Telegram, pilih Buka di browser terlebih dahulu.
-            Tidak perlu mengunduh berkas APK.
-          </p>
-          <div className="pwa-dialog-aksi">
-            <button type="button" className="tombol tombol-sekunder" onClick={() => window.location.reload()}>
-              <Ikon nama="muat-ulang" ukuran={16} /> Muat ulang
-            </button>
-            <button type="button" className="tombol" onClick={() => petunjukDialog.current?.close()}>
-              Kembali
-            </button>
-          </div>
-        </dialog>
-      </section>
-    </main>
+            <ol className="pwa-langkah">
+              {petunjuk?.langkah.map((l, i) => (
+                <li key={l}>
+                  <span>{i + 1}</span>
+                  <p>{l}</p>
+                </li>
+              ))}
+            </ol>
+            <p className="pwa-bantuan">
+              Dari WhatsApp atau Telegram, pilih Buka di browser terlebih dahulu.
+              Tidak perlu mengunduh berkas APK.
+            </p>
+            <div className="pwa-dialog-aksi">
+              <button type="button" className="tombol tombol-sekunder" onClick={() => window.location.reload()}>
+                <Ikon nama="muat-ulang" ukuran={16} /> Muat ulang
+              </button>
+              <button type="button" className="tombol" onClick={() => petunjukDialog.current?.close()}>
+                Kembali
+              </button>
+            </div>
+          </dialog>
+        </main>
+      </div>
+    </div>
   );
 }
