@@ -1,8 +1,9 @@
 import { type NextRequest } from "next/server";
-import { bacaObjekJson, jsonPrivat } from "@/lib/server/permintaan-json";
+import { bacaObjekJson, jsonPrivat, originPermintaan } from "@/lib/server/permintaan-json";
 import { buatKlienServer } from "@/lib/supabase/server";
+import { hapusPemulihan, identitasSesi, tandaiPemulihan } from "@/lib/server/pemulihan";
 export async function POST(request: NextRequest) {
-  if (request.headers.get("origin") !== new URL(request.url).origin)
+  if (request.headers.get("origin") !== originPermintaan(request))
     return jsonPrivat(
       { error: "Permintaan tidak diizinkan." },
       403,
@@ -23,7 +24,9 @@ export async function POST(request: NextRequest) {
     return jsonPrivat({ error: "Tautan tidak valid." }, 400);
   try {
     const db = await buatKlienServer();
-    const { error } = await db.auth.verifyOtp({ token_hash, type });
+    const { data, error } = await db.auth.verifyOtp({ token_hash, type });
+    if (error && (error.name === "AuthRetryableFetchError" || (error.status ?? 0) >= 500))
+      return jsonPrivat({ error: "Konfirmasi belum berhasil. Periksa koneksi dan coba lagi." }, 503);
     if (error)
       return jsonPrivat(
         {
@@ -32,13 +35,12 @@ export async function POST(request: NextRequest) {
         },
         400,
       );
-    return jsonPrivat(
-      {
-        tujuan:
-          type === "recovery" ? "/atur-sandi" : "/login?email=terkonfirmasi",
-      },
-      200,
-    );
+    if (type === "recovery") {
+      const identitas = data.session && await identitasSesi(db, data.session.access_token);
+      if (!identitas) return jsonPrivat({ error: "Sesi pemulihan belum dapat dibuat. Minta tautan baru." }, 400);
+      return tandaiPemulihan(jsonPrivat({ tujuan: "/atur-sandi" }, 200), request, identitas);
+    }
+    return hapusPemulihan(jsonPrivat({ tujuan: "/login?email=terkonfirmasi" }, 200), request);
   } catch {
     return jsonPrivat(
       { error: "Konfirmasi belum berhasil. Periksa koneksi dan coba lagi." },

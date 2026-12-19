@@ -41,3 +41,18 @@ export function jsonPrivat(body: object, status: number) {
     headers: { "Cache-Control": "no-store" },
   });
 }
+
+/** Next dapat memakai hostname internal (mis. localhost) pada request.url.
+ * Pakai Host permintaan HTTP, bukan X-Forwarded-Host yang tidak dipercaya.
+ * Browser lintas origin tidak dapat mengubah Host target lewat fetch. */
+export function originPermintaan(request: Request): string {
+  const url = new URL(request.url);
+  const host = request.headers.get("host");
+  if (!host || /[\s\/\\@?#]/.test(host)) return url.origin;
+  try {
+    const publik = new URL(`${url.protocol}//${host}`);
+    if (!publik.username && !publik.password && publik.pathname === "/" && !publik.search && !publik.hash)
+      return publik.origin;
+  } catch { /* Host yang tidak valid tidak digunakan. */ }
+  return url.origin;
+}

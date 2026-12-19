@@ -213,6 +213,12 @@ async function main() {
   );
   assert.ok(document.querySelector("#reset"));
   await act(async () => root.unmount());
+  (globalThis as any).__pathname = "/lupa-sandi";
+  root = mount();
+  await act(async () => root.render(<AksesPwa><p id="minta-ulang">Minta ulang</p></AksesPwa>));
+  assert.ok(document.querySelector("#minta-ulang"), "Browser pembuka email bisa meminta tautan baru");
+  await act(async () => root.unmount());
+  (globalThis as any).__pathname = "/";
   const claims = new Set<string>();
   let attempts = 0;
   (globalThis as any).__panduanClient = {
