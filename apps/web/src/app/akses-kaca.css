@@ -230,3 +230,91 @@
 @media (prefers-reduced-motion: reduce) {
   .akses-kaca .akses-slide-foto { animation: none !important; }
 }
+
+/* Gerbang pemasangan memakai panggung dan panel yang sama dengan login.
+   Hanya varian "pasang" yang memiliki penyesuaian isi, bukan halaman akun. */
+.akses-shell.akses-kaca.pwa-kaca .akses-form-panel {
+  justify-content: center;
+}
+.akses-shell.akses-kaca.pwa-kaca .pwa-isi .auth-judul {
+  margin: 0 0 8px;
+}
+.akses-shell.akses-kaca.pwa-kaca .pwa-isi .auth-sub {
+  margin: 0 0 18px;
+  color: var(--akses-muted);
+  font-size: calc(13px * var(--skala-teks, 1));
+  line-height: 1.65;
+}
+.pwa-kaca .pwa-perangkat {
+  color: var(--akses-muted);
+  margin-bottom: 16px;
+}
+.pwa-kaca .pwa-perangkat svg {
+  color: var(--akses-hijau);
+}
+.akses-shell.akses-kaca.pwa-kaca .pwa-pasang {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.pwa-kaca .pwa-muat-ulang {
+  color: var(--akses-hijau);
+  font-weight: 600;
+  margin-top: 4px;
+}
+.pwa-kaca .pwa-isi .pwa-catatan {
+  color: var(--akses-muted);
+  border-color: var(--akses-kaca-garis);
+  margin-top: 12px;
+  padding-top: 14px;
+}
+.pwa-kaca .pwa-isi .pwa-pesan {
+  background: var(--akses-kaca-input);
+  border: 1px solid var(--akses-kaca-garis);
+  color: var(--akses-ink);
+  padding: 12px;
+  border-radius: 11px;
+  margin: 8px 0 0;
+}
+.pwa-kaca .pwa-dialog {
+  color: var(--akses-ink);
+  background: var(--akses-kertas);
+  border-color: var(--akses-kaca-garis);
+  border-radius: 22px;
+}
+.pwa-kaca .pwa-dialog::backdrop {
+  background: #12352c80;
+  backdrop-filter: blur(8px);
+}
+.pwa-kaca .pwa-label,
+.pwa-kaca .pwa-langkah li > span {
+  color: var(--akses-hijau);
+}
+.pwa-kaca .pwa-dialog-tutup,
+.pwa-kaca .pwa-bantuan,
+.pwa-kaca .pwa-langkah li > span {
+  background: var(--akses-kaca-input);
+  border: 1px solid var(--akses-kaca-garis);
+}
+.pwa-kaca .pwa-dialog-tutup,
+.pwa-kaca .pwa-bantuan {
+  color: var(--akses-ink);
+}
+.akses-shell.akses-kaca.pwa-kaca .pwa-dialog .tombol-sekunder {
+  color: var(--akses-ink);
+  background: var(--akses-kaca-input);
+  border-color: var(--akses-kaca-garis);
+}
+.pwa-kaca button:focus-visible {
+  outline-color: var(--akses-hijau);
+}
+@media (min-width: 900px) {
+  .akses-shell.akses-kaca.pwa-kaca .pwa-isi .auth-judul {
+    margin-bottom: 12px;
+  }
+  .akses-shell.akses-kaca.pwa-kaca .pwa-isi .auth-sub {
+    font-size: calc(15px * var(--skala-teks, 1));
+    margin-bottom: 24px;
+  }
+}
