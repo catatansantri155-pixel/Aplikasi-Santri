@@ -11,6 +11,8 @@ import {
   type IsianInformasi,
 } from "../src/lib/data/informasi";
 import InformasiPondok from "../src/components/InformasiPondok";
+import BannerUtamaBeranda from "../src/components/BannerUtamaBeranda";
+import { SLIDE_BERANDA, MOTIVASI_HARIAN, indeksMotivasiHarian } from "../src/lib/beranda-visual";
 import BannerMotivasi, {
   BANNER_MOTIVASI,
 } from "../src/components/BannerMotivasi";
@@ -50,6 +52,19 @@ assert.equal(validasiInformasi(isi).judul, "Judul informasi");
 assert.throws(() => validasiInformasi({ ...isi, judul: "a" }));
 assert.throws(() => validasiInformasi({ ...isi, isi: "singkat" }));
 assert.throws(() => validasiInformasi({ ...isi, tanggal: "2026-02-30" }));
+assert.equal(SLIDE_BERANDA.length, 8);
+assert.equal(new Set(SLIDE_BERANDA.map((s) => s.gambar)).size, 8);
+assert.equal(new Set(SLIDE_BERANDA.map((s) => s.judul)).size, 8);
+for (const slide of SLIDE_BERANDA) assert.ok(existsSync("public" + slide.gambar));
+const hero = render(<BannerUtamaBeranda />);
+assert.equal((hero.match(/class="beranda-slide-teks"/g) ?? []).length, 8);
+assert.ok(!hero.includes("<button") && !hero.includes("<a "));
+assert.equal(MOTIVASI_HARIAN.length, 90);
+assert.equal(new Set(MOTIVASI_HARIAN).size, 90);
+const sebelum = indeksMotivasiHarian(new Date("2026-12-19T16:59:59Z"));
+const sesudah = indeksMotivasiHarian(new Date("2026-12-19T17:00:00Z"));
+assert.equal(sesudah, (sebelum + 1) % 90, "Pesan berganti pada tengah malam WIB");
+assert.equal(indeksMotivasiHarian(new Date("2026-12-20T00:00:00Z")), sesudah);
 assert.equal(BANNER_MOTIVASI.length, 7);
 for (let i = 1; i <= 7; i++)
   assert.ok(existsSync(`public/images/banner/suasana-${i}.webp`));
