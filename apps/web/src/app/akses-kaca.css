@@ -1,0 +1,232 @@
+/* Formulir login dan daftar saja: gambar bergerak di belakang panel frosted.
+   Menggunakan alur dokumen biasa agar autofill, pembaca layar dan keyboard
+   perangkat tidak terhalang oleh panel position:fixed. */
+.akses-shell.akses-kaca {
+  --akses-tinggi-visual: clamp(210px, 44svh, 430px);
+  --akses-panel-kaca: linear-gradient(155deg, #fcfefdd9, #eff6f0c7);
+  --akses-muted: #44635a;
+  --akses-kaca-input: #ffffffbb;
+  --akses-kaca-garis: #bdcfc6;
+  --akses-kaca-bingkai: #ffffffda;
+  display: block;
+  min-height: 100svh;
+  height: auto;
+  padding: 0;
+  background: #b6cfc2;
+}
+.akses-shell.akses-kaca[data-varian="daftar"] {
+  --akses-tinggi-visual: clamp(180px, 35svh, 345px);
+}
+.akses-shell.akses-kaca .akses-grid {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: none;
+  min-height: 100svh;
+  margin: 0;
+  padding-top: var(--akses-tinggi-visual);
+  gap: 0;
+}
+.akses-kaca .akses-slide {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #b6cfc2;
+}
+.akses-kaca .akses-slide-foto {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background-size: cover;
+  background-position: center;
+}
+.akses-kaca .akses-slide-foto[data-tayang="sebelum"] {
+  opacity: 1;
+  z-index: 0;
+}
+.akses-kaca .akses-slide-foto[data-tayang="aktif"] {
+  opacity: 1;
+  z-index: 1;
+  animation: akses-fade-foto 900ms ease-out both;
+}
+.akses-kaca .akses-slide-foto img {
+  display: block;
+  width: 100%;
+  height: calc(var(--akses-tinggi-visual) + 90px);
+  object-fit: cover;
+  object-position: center;
+}
+.akses-kaca .akses-slide[data-awal="ya"] .akses-slide-foto[data-tayang="aktif"] {
+  animation: none;
+}
+@keyframes akses-fade-foto {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.akses-shell.akses-kaca .akses-form-panel {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 23px max(22px, env(safe-area-inset-right)) max(20px, calc(env(safe-area-inset-bottom) + 16px)) max(22px, env(safe-area-inset-left));
+  background: var(--akses-panel-kaca);
+  -webkit-backdrop-filter: blur(26px) saturate(135%);
+  backdrop-filter: blur(26px) saturate(135%);
+  border: 1px solid var(--akses-kaca-bingkai);
+  border-bottom: 0;
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -7px 34px #163b3224, inset 0 1px 0 #ffffff60;
+}
+.akses-kaca .auth-kolom {
+  width: 100%;
+  max-width: 450px;
+  margin: 0 auto;
+}
+.akses-shell.akses-kaca .auth-judul {
+  margin: 0 0 6px;
+  font-size: calc(clamp(25px, 7vw, 32px) * var(--skala-teks,1));
+  font-weight: 680;
+  line-height: 1.22;
+  letter-spacing: -.035em;
+}
+.akses-shell.akses-kaca .auth-sub {
+  margin: 0 0 15px;
+  font-size: calc(13px * var(--skala-teks,1));
+  line-height: 1.55;
+}
+.akses-shell.akses-kaca .formulir {
+  gap: 12px;
+}
+.akses-kaca .formulir label {
+  gap: 5px;
+  font-size: calc(12px * var(--skala-teks,1));
+  font-weight: 600;
+  line-height: 1.4;
+}
+.akses-shell.akses-kaca .formulir input {
+  min-height: 48px;
+  min-width: 0;
+  font-size: max(16px, calc(14px * var(--skala-teks,1)));
+  padding: 10px 13px;
+  border: 1px solid var(--akses-kaca-garis);
+  border-radius: 11px;
+  color: var(--akses-ink);
+  background: var(--akses-kaca-input);
+  box-shadow: none;
+  scroll-margin-block: 16px;
+}
+.akses-kaca .formulir input::placeholder {
+  color: var(--akses-muted);
+  opacity: .9;
+  font-size: calc(13px * var(--skala-teks,1));
+}
+.akses-shell.akses-kaca .bungkus-sandi input {
+  padding-right: 52px;
+}
+.akses-kaca .tombol-mata {
+  min-width: 44px;
+  min-height: 44px;
+}
+.akses-shell.akses-kaca .auth-lupa-baris {
+  margin: -5px 0 -2px;
+  font-size: calc(12px * var(--skala-teks,1));
+}
+.akses-kaca .auth-lupa-baris a,
+.akses-kaca .catatan-kaki a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  font-size: inherit;
+  font-weight: 600;
+}
+.akses-shell.akses-kaca .akses-form-panel .tombol:not(.tombol-mata) {
+  min-height: 48px;
+  padding: 10px 15px;
+  border-radius: 11px;
+  border: 1px solid #155c5b;
+  background: linear-gradient(145deg,#216f65,#155c5b);
+  color: #fff;
+  font-size: calc(14px * var(--skala-teks,1));
+  font-weight: 650;
+  box-shadow: none;
+}
+.akses-shell.akses-kaca .catatan-kaki {
+  margin: 8px 0 0 !important;
+  color: var(--akses-muted);
+  font-size: calc(12px * var(--skala-teks,1));
+  line-height: 1.5;
+}
+.akses-shell.akses-kaca .akses-catatan {
+  padding: 0;
+  margin: -3px 0 13px;
+  color: var(--akses-muted);
+  background: none;
+  font-size: calc(12px * var(--skala-teks,1));
+  line-height: 1.55;
+  border-radius: 0;
+}
+.akses-kaca .pesan-galat,
+.akses-kaca .pesan-sukses {
+  overflow-wrap: anywhere;
+}
+[data-tema="gelap"] .akses-shell.akses-kaca {
+  --akses-panel-kaca: linear-gradient(155deg,#192e28dc,#11261ed3);
+  --akses-muted: #c0d2c9;
+  --akses-kaca-input: #0d211bbf;
+  --akses-kaca-garis: #577768;
+  --akses-kaca-bingkai: #96b2a34d;
+  background: #213e36;
+}
+[data-tema="gelap"] .akses-kaca .akses-form-panel {
+  box-shadow: 0 -7px 30px #02130e55, inset 0 1px 0 #ffffff12;
+}
+/* Fallback untuk browser tanpa backdrop-filter. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .akses-shell.akses-kaca .akses-form-panel { background: var(--akses-kertas); }
+}
+@media (max-width: 719px) and (max-height: 710px) {
+  .akses-shell.akses-kaca { --akses-tinggi-visual: clamp(145px, 35svh, 265px); }
+  .akses-shell.akses-kaca[data-varian="daftar"] { --akses-tinggi-visual: clamp(135px, 30svh, 235px); }
+  .akses-shell.akses-kaca .akses-form-panel { padding-top: 18px; }
+}
+@media (max-width: 360px) {
+  .akses-shell.akses-kaca .akses-form-panel { padding-inline: 17px; }
+  .akses-shell.akses-kaca .auth-judul { font-size: calc(24px * var(--skala-teks,1)); }
+  .akses-shell.akses-kaca .formulir { gap: 10px; }
+}
+@media (min-width: 900px) {
+  .akses-shell.akses-kaca .akses-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.13fr) minmax(0, .87fr);
+    padding-top: 0;
+    align-items: stretch;
+  }
+  .akses-kaca .akses-slide-foto img {
+    width: 56.5%;
+    height: 100%;
+    object-position: center;
+  }
+  .akses-shell.akses-kaca .akses-form-panel {
+    grid-column: 2;
+    margin-left: -26px;
+    padding: clamp(32px,5vw,72px);
+    border-radius: 28px 0 0 28px;
+    justify-content: center;
+    box-shadow: -7px 0 34px #163b3224, inset 1px 0 0 #ffffff50;
+  }
+  .akses-shell.akses-kaca .auth-judul {
+    font-size: calc(clamp(30px,3vw,40px) * var(--skala-teks,1));
+  }
+  .akses-shell.akses-kaca .auth-sub { margin-bottom: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .akses-kaca .akses-slide-foto { animation: none !important; }
+}
