@@ -2049,6 +2049,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                         fontSize: "calc(12px * var(--skala-teks, 1))",
                         color: "var(--teks-redup)",
                         marginBottom: 6,
+                        flexBasis: "100%",
                       }}
                     >
                       Peran tambahan {akun.nama}
@@ -2061,11 +2062,17 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                           style={{
                             display: "inline-flex",
                             alignItems: "center",
-                            gap: 6,
-                            padding: "6px 10px",
+                            gap: 10,
+                            minHeight: 44,
+                            padding: "8px 12px",
                             border: "1px solid var(--garis)",
                             borderRadius: 999,
-                            fontSize: "calc(12px * var(--skala-teks, 1))",
+                            fontSize: "calc(12.5px * var(--skala-teks, 1))",
+                            lineHeight: 1.35,
+                            overflowWrap: "normal",
+                            wordBreak: "normal",
+                            cursor:
+                              utama || contohRangkap ? "default" : "pointer",
                             opacity: utama || contohRangkap ? 0.65 : 1,
                           }}
                         >
@@ -2075,9 +2082,19 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                             disabled={utama || contohRangkap}
                             onChange={() => alihDrafRangkap(akun.id, peran)}
                             aria-label={`Peran tambahan ${LABEL_PERAN[peran]} untuk ${akun.nama}`}
+                            style={{
+                              width: 18,
+                              height: 18,
+                              minHeight: 18,
+                              padding: 0,
+                              margin: 0,
+                              flex: "none",
+                            }}
                           />
-                          {LABEL_PERAN[peran]}
-                          {utama ? " (utama)" : ""}
+                          <span style={{ minWidth: 0 }}>
+                            {LABEL_PERAN[peran]}
+                            {utama ? " (utama)" : ""}
+                          </span>
                         </label>
                       );
                     })}

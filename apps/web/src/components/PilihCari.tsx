@@ -61,6 +61,11 @@ export default function PilihCari({
 }: Props) {
   const idDasar = useId().replace(/[^a-zA-Z0-9]/g, "");
   const [terbuka, setTerbuka] = useState(false);
+  // Arah membuka meniru <select> asli (pola sebelum PilihCari):
+  // daftar membuka ke atas bila ruang di bawah sempit (mis. dekat
+  // navigasi bawah), ke bawah bila ruang cukup.
+  const [keAtas, setKeAtas] = useState(false);
+  const [tinggiMaks, setTinggiMaks] = useState(360);
   const [ketik, setKetik] = useState<string | null>(null);
   const [sorot, setSorot] = useState(0);
   const [nilaiDalam, setNilaiDalam] = useState(nilaiAwal);
@@ -111,6 +116,14 @@ export default function PilihCari({
     // nama terpilih tidak perlu dihapus dulu. Pilihan lama tetap
     // tersimpan di `nilai` dan tampil lagi bila ditutup tanpa
     // memilih; labelnya menjadi placeholder selama terbuka.
+    const kotak = wadahRef.current?.getBoundingClientRect();
+    if (kotak) {
+      const bawah = window.innerHeight - kotak.bottom - 12;
+      const atas = kotak.top - 12;
+      const naik = bawah < 280 && atas > bawah;
+      setKeAtas(naik);
+      setTinggiMaks(Math.max(160, Math.min(360, naik ? atas : bawah)));
+    }
     setKetik("");
     setTerbuka(true);
     setSorot(Math.max(0, opsi.findIndex((o) => o.nilai === nilai)));
@@ -186,7 +199,8 @@ export default function PilihCari({
           id={`${idDasar}-daftar`}
           role="listbox"
           aria-label={ariaLabel}
-          className={styles.daftar}
+          className={`${styles.daftar} ${keAtas ? styles.daftarKeAtas : ""}`}
+          style={{ maxHeight: tinggiMaks }}
         >
           {tersaring.length === 0 ? (
             <li className={styles.kosong} role="option" aria-selected="false">

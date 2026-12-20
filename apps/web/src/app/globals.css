@@ -1474,7 +1474,7 @@ h1.judul-halaman {
   font-weight: 600;
 }
 
-.formulir input,
+.formulir input:not([type="checkbox"]):not([type="radio"]),
 .formulir select,
 .formulir textarea,
 .masukan {
@@ -1487,6 +1487,20 @@ h1.judul-halaman {
   background: var(--permukaan);
   border: 1px solid var(--masukan);
   border-radius: var(--jari-masukan);
+}
+
+/* Kotak centang/radio ukuran normal di mana pun (termasuk di dalam
+   .formulir): jangan ikut aturan kolom isian lebar penuh di atas,
+   yang membuatnya raksasa dan memotong label di sebelahnya. */
+input[type="checkbox"],
+input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  margin: 0;
+  flex: none;
+  accent-color: var(--hijau-kop);
 }
 
 .formulir textarea,

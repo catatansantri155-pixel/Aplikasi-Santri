@@ -22,7 +22,7 @@
 .root :global(.tombol) { min-width:44px; white-space:normal; line-height:1.4; font-size:var(--ui-size-control); font-weight:500; }
 .root :global(.formulir) { display:grid; gap:12px; min-width:0; }
 :global(.kerangka[data-halaman] .konten) .root :global(.formulir) label,.field { min-width:0; display:grid; gap:5px; color:var(--teks); font-size:var(--ui-size-control); font-weight:500; line-height:1.45; }
-.root :global(.formulir) input,.root :global(.formulir) select,.root :global(.formulir) textarea { width:100%; }
+.root :global(.formulir) input:not([type="checkbox"]):not([type="radio"]),.root :global(.formulir) select,.root :global(.formulir) textarea { width:100%; }
 .root :global(.formulir) button:global(.tombol) { justify-content:center; }
 .root .actions { display:flex; gap:8px; flex-wrap:wrap; align-items:stretch; min-width:0; }
 .actions > button { flex:1 1 110px; }
@@ -37,9 +37,9 @@
 .filterHead svg,.sectionIcon { color:var(--ui-accent); }
 .attendanceFilters { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; align-items:start; }
 .attendanceFilters > :nth-child(3),.attendanceFilters > :nth-child(4) { grid-column:1/-1; }
-:global(.kerangka[data-halaman] .konten) .root .field :is(input,select) { width:100%; background:var(--permukaan); border:1px solid var(--masukan); padding:8px 10px; }
+:global(.kerangka[data-halaman] .konten) .root .field :is(input:not([type="checkbox"]):not([type="radio"]),select) { width:100%; background:var(--permukaan); border:1px solid var(--masukan); padding:8px 10px; }
 .choiceGrid { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:4px; border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); background:var(--permukaan); padding:3px; min-width:0; }
-.choiceGrid button { min-width:0; min-height:44px; background:transparent; color:var(--teks-redup); border:1px solid transparent; border-radius:7px; box-shadow:none; padding:5px; font-size:var(--ui-size-control); font-weight:500; line-height:1.35; }
+.choiceGrid button { min-width:0; min-height:44px; overflow-wrap:normal; word-break:normal; hyphens:none; white-space:normal; background:transparent; color:var(--teks-redup); border:1px solid transparent; border-radius:7px; box-shadow:none; padding:5px; font-size:var(--ui-size-control); font-weight:500; line-height:1.35; }
 .choiceGrid button[aria-pressed=true] { background:var(--ui-accent-soft); color:var(--ui-accent); border-color:var(--ui-card-border); font-weight:600; }
 .statusGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,52px),1fr)); gap:6px; }
 .statusTile { display:grid; gap:3px; justify-items:center; border-radius:var(--ui-radius-control); padding:9px 2px; text-align:center; min-width:0; line-height:1.3; }
@@ -149,6 +149,12 @@
 .root :global(.izin-form) { min-width:0; }
 .root :global(.izin-form) > label { min-width:0; }
 .root :global(.izin-tindakan) button { min-height:44px; min-width:44px; }
+@media(max-width:640px) {
+ /* Tiga tab sesi (Hifzh/Diniyyah/Ekstrakurikuler) butuh lebar penuh
+    di HP agar label utuh; pola sama seperti Slot/Kelas di bawahnya. */
+ .attendanceFilters > :nth-child(2) { grid-column:1/-1; }
+ .choiceGrid button { padding-inline:2px; font-size:calc(var(--ui-size-control) * .94); }
+}
 @media(max-width:400px) {
  .card { padding:12px; }
  .root :global(.form-materi) { grid-template-columns:repeat(2,minmax(0,1fr)); }
