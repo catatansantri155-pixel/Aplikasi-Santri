@@ -14,10 +14,12 @@ import { Putaran } from "@/components/Muat";
  * 3) Daftar nilai harian & ujian santri terpilih.
  * 4) Tambah kegiatan baru ke daftar terkelola.
  *
- * Mode pantauan admin (keputusan user 4 Nov 2026, pola diniyyah):
- * untuk ADMIN formulir nilai disembunyikan — pemilih santri/kegiatan,
- * daftar nilai, dan tambah kegiatan tetap tampil; input awal adalah
- * tugas pengajar ekstrakurikuler (bolehInput di src/lib/akses.ts).
+ * Mode pantauan admin (keputusan user 4 Nov 2026, ditegaskan
+ * 20 Des 2026): untuk ADMIN formulir nilai disembunyikan — pemilih
+ * santri/kegiatan, daftar nilai, dan tambah kegiatan tetap tampil;
+ * yang mengisi nilai/kehadiran/ujian hanya pengajar
+ * ekstrakurikuler, ditegakkan juga RLS database (migrasi
+ * 20261220140000), bukan hanya tampilan.
  *
  * Bila tabel ekstrakurikuler belum ada di database (migrasi belum
  * dijalankan), lapisan data melempar pesan ramah yang ditampilkan
@@ -27,7 +29,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import PenandaTahap from "@/components/PenandaTahap";
 import KartuGalat from "@/components/KartuGalat";
 import { ambilDaftarSantri, type Santri } from "@/lib/data/santri";
-import { bolehInput, pesanModePantauan } from "@/lib/akses";
+import { bolehInput } from "@/lib/akses";
 import { ambilProfilLogin } from "@/lib/sesi";
 import type { Peran } from "@/lib/peran";
 import {
@@ -46,6 +48,11 @@ import {
   type NilaiUjianEkstrakurikuler,
   type SemesterRef,
 } from "@/lib/data/ekstrakurikuler";
+
+const PESAN_PANTAUAN_EKSTRAKURIKULER =
+  "Mode pantauan admin — nilai dan kehadiran ekstrakurikuler " +
+  "hanya diisi pengajar ekstrakurikuler; admin memantau daftar " +
+  "nilainya di bawah.";
 
 function tanggalHariIni(): string {
   const d = new Date();
@@ -475,7 +482,7 @@ export default function IsiHalamanEkstrakurikuler() {
           </p>
           {pantauanAdmin ? (
             <p className="catatan-pantauan" role="note">
-              {pesanModePantauan("pengajar ekstrakurikuler")}
+              {PESAN_PANTAUAN_EKSTRAKURIKULER}
             </p>
           ) : (
             <div className="formulir" style={{ maxWidth: "100%" }}>
@@ -564,7 +571,7 @@ export default function IsiHalamanEkstrakurikuler() {
           )}
           {pantauanAdmin ? (
             <p className="catatan-pantauan" role="note">
-              {pesanModePantauan("pengajar ekstrakurikuler")}
+              {PESAN_PANTAUAN_EKSTRAKURIKULER}
             </p>
           ) : (
             <div className="formulir" style={{ maxWidth: "100%" }}>

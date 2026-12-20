@@ -6,9 +6,14 @@
  * 20 Des 2026: "pilih santri di semua halaman, pilih ortu, pilih
  * dll dibuat ada searchnya".
  *
- * Perilaku: ketik untuk menyaring (nama/NIS/kata kunci opsi),
- * klik/sentuh atau Enter memilih, panah atas/bawah berpindah,
- * Esc menutup dan mengembalikan label terpilih. Nilai yang
+ * Perilaku: membuka pemilih langsung mengosongkan kolom (siap
+ * ketik, tidak perlu menghapus nama terpilih dulu; label terpilih
+ * tampil sebagai placeholder dan pilihan lama tetap berlaku bila
+ * ditutup tanpa memilih). Ketik untuk menyaring (nama/NIS/kata
+ * kunci opsi), klik/sentuh atau Enter memilih, panah atas/bawah
+ * berpindah, Esc menutup dan mengembalikan label terpilih.
+ * Daftar dipilih lewat klik (bukan pointerdown) agar sentuhan
+ * untuk menggulir daftar di HP tidak ikut memilih opsi. Nilai yang
  * dikirim ke pemanggil sama persis dengan <select> sebelumnya,
  * jadi validasi form tidak berubah. Bila `name` diberikan, nilai
  * ikut terkirim lewat input tersembunyi (form tanpa state).
@@ -62,6 +67,10 @@ export default function PilihCari({
   const nilai = nilaiLuar ?? nilaiDalam;
   const wadahRef = useRef<HTMLDivElement>(null);
   const daftarRef = useRef<HTMLUListElement>(null);
+  // scrollIntoView hanya untuk navigasi papan ketik; saat jari
+  // menggulir daftar, sorot yang berpindah tidak boleh melawan
+  // guliran pengguna.
+  const sorotDariKeyboardRef = useRef(false);
 
   const terpilih = opsi.find((o) => o.nilai === nilai) ?? null;
   const teksTampil = ketik ?? terpilih?.label ?? "";
@@ -89,15 +98,22 @@ export default function PilihCari({
   }, [terbuka]);
 
   useEffect(() => {
+    if (!sorotDariKeyboardRef.current) return;
+    sorotDariKeyboardRef.current = false;
     daftarRef.current
       ?.querySelector(`[data-sorot="1"]`)
       ?.scrollIntoView({ block: "nearest" });
   }, [sorot, terbuka]);
 
   function buka() {
-    if (disabled) return;
+    if (disabled || terbuka) return;
+    // Langsung kosong siap ketik (perintah user 20 Des 2026):
+    // nama terpilih tidak perlu dihapus dulu. Pilihan lama tetap
+    // tersimpan di `nilai` dan tampil lagi bila ditutup tanpa
+    // memilih; labelnya menjadi placeholder selama terbuka.
+    setKetik("");
     setTerbuka(true);
-    setSorot(Math.max(0, tersaring.findIndex((o) => o.nilai === nilai)));
+    setSorot(Math.max(0, opsi.findIndex((o) => o.nilai === nilai)));
   }
 
   function pilih(o: OpsiPilihCari) {
@@ -122,11 +138,10 @@ export default function PilihCari({
         aria-required={required || undefined}
         autoComplete="off"
         disabled={disabled}
-        placeholder={placeholder}
+        placeholder={terbuka && terpilih ? terpilih.label : placeholder}
         value={teksTampil}
-        onFocus={(e) => {
+        onFocus={() => {
           buka();
-          e.target.select();
         }}
         onClick={buka}
         onChange={(e) => {
@@ -145,9 +160,13 @@ export default function PilihCari({
           if (e.key === "ArrowDown") {
             e.preventDefault();
             if (!terbuka) buka();
-            else setSorot((s) => Math.min(s + 1, tersaring.length - 1));
+            else {
+              sorotDariKeyboardRef.current = true;
+              setSorot((s) => Math.min(s + 1, tersaring.length - 1));
+            }
           } else if (e.key === "ArrowUp") {
             e.preventDefault();
+            sorotDariKeyboardRef.current = true;
             setSorot((s) => Math.max(s - 1, 0));
           } else if (e.key === "Enter") {
             if (terbuka && tersaring[sorot]) {
@@ -184,11 +203,17 @@ export default function PilihCari({
                 className={`${styles.opsi} ${i === sorot ? styles.sorot : ""} ${
                   o.nilai === nilai ? styles.terpilih : ""
                 }`}
-                onPointerDown={(e) => {
+                onMouseDown={(e) => {
+                  // Cegah blur kolom sebelum klik tercatat (desktop).
+                  // Sentuhan untuk menggulir tidak memicu mousedown
+                  // sampai jari terangkat tanpa bergeser, jadi daftar
+                  // enak di-scroll di HP tanpa ikut memilih.
                   e.preventDefault();
-                  pilih(o);
                 }}
-                onPointerEnter={() => setSorot(i)}
+                onClick={() => pilih(o)}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") setSorot(i);
+                }}
               >
                 {o.label}
               </li>
