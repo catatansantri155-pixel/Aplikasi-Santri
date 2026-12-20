@@ -40,6 +40,7 @@ export type KunciModul =
   | "kehadiran"
   | "hifzh"
   | "diniyyah"
+  | "ekstrakurikuler"
   | "catatan"
   | "rekap"
   | "olahraga"
@@ -53,16 +54,17 @@ export type KunciModul =
  * Peran yang BOLEH membuka tiap modul (mode Supabase).
  * - beranda & santri: semua peran (wali memang hanya menerima anaknya
  *   sendiri dari RLS, jadi daftar santri aman dibuka semua peran).
- * - kehadiran: admin + kedua pengajar (musyrif & wali tidak).
+ * - kehadiran: admin + ketiga pengajar (musyrif & wali tidak).
  * - hifzh: admin + pengajar hifzh.
  * - diniyyah: admin + pengajar diniyyah.
- * - catatan: admin + kedua pengajar + musyrif (wali tidak).
- * - rekap: admin + kedua pengajar + musyrif (wali tidak; ringkasan
+ * - ekstrakurikuler: admin + pengajar ekstrakurikuler.
+ * - catatan: admin + ketiga pengajar + musyrif (wali tidak).
+ * - rekap: admin + ketiga pengajar + musyrif (wali tidak; ringkasan
  *   anaknya tersedia di beranda & detail santri). Kunci ini kini
  *   ALIAS warisan: sejak Fase 2 audit (3 Nov 2026) Rekap & Grafik
  *   dilebur menjadi modul "laporan"; halaman /rekap & /grafik hanya
  *   mengalihkan ke /laporan.
- * - olahraga: admin + kedua pengajar + musyrif (semua staf; wali
+ * - olahraga: admin + ketiga pengajar + musyrif (semua staf; wali
  *   tidak membuka modulnya — kehadiran olahraga anaknya sendiri tetap
  *   terbaca lewat RLS di database, bukan lewat modul ini).
  * - admin: HANYA admin (panel kelola data induk: santri, semester,
@@ -78,25 +80,34 @@ export const PETA_AKSES_MODUL: Record<KunciModul, Peran[]> = {
   perizinan: [PERAN.ADMIN, PERAN.MUSYRIF, PERAN.WALI],
   beranda: [...SEMUA_PERAN],
   santri: [...SEMUA_PERAN],
-  kehadiran: [PERAN.ADMIN, PERAN.PENGAJAR_HIFZH, PERAN.PENGAJAR_DINIYYAH],
+  kehadiran: [
+    PERAN.ADMIN,
+    PERAN.PENGAJAR_HIFZH,
+    PERAN.PENGAJAR_DINIYYAH,
+    PERAN.PENGAJAR_EKSTRAKURIKULER,
+  ],
   hifzh: [PERAN.ADMIN, PERAN.PENGAJAR_HIFZH],
   diniyyah: [PERAN.ADMIN, PERAN.PENGAJAR_DINIYYAH],
+  ekstrakurikuler: [PERAN.ADMIN, PERAN.PENGAJAR_EKSTRAKURIKULER],
   catatan: [
     PERAN.ADMIN,
     PERAN.PENGAJAR_HIFZH,
     PERAN.PENGAJAR_DINIYYAH,
+    PERAN.PENGAJAR_EKSTRAKURIKULER,
     PERAN.MUSYRIF,
   ],
   rekap: [
     PERAN.ADMIN,
     PERAN.PENGAJAR_HIFZH,
     PERAN.PENGAJAR_DINIYYAH,
+    PERAN.PENGAJAR_EKSTRAKURIKULER,
     PERAN.MUSYRIF,
   ],
   olahraga: [
     PERAN.ADMIN,
     PERAN.PENGAJAR_HIFZH,
     PERAN.PENGAJAR_DINIYYAH,
+    PERAN.PENGAJAR_EKSTRAKURIKULER,
     PERAN.MUSYRIF,
   ],
   admin: [PERAN.ADMIN],
@@ -163,10 +174,11 @@ export function bolehRevisiKehadiran(peran: Peran | null | undefined): boolean {
 /* santri) merender data KEDUA jenis untuk kedua pengajar. Peta di     */
 /* bawah ini yang dipakai halaman bersama untuk menyaring DATA yang    */
 /* dirender per jenis sesi:                                            */
-/* - admin: kedua jenis (tetap semua, terkelompok jelas per jenis).    */
+/* - admin: semua jenis (tetap semua, terkelompok jelas per jenis).    */
 /* - pengajar_hifzh: hanya "hifzh".                                    */
 /* - pengajar_diniyyah: hanya "diniyyah".                              */
-/* - musyrif & wali: kedua jenis — cakupan mereka TIDAK berubah        */
+/* - pengajar_ekstrakurikuler: hanya "ekstrakurikuler".                */
+/* - musyrif & wali: semua jenis — cakupan mereka TIDAK berubah        */
 /*   (wali memang hanya menerima data anaknya sendiri lewat RLS;       */
 /*   musyrif membaca perkembangan santri seperti semula).              */
 /* - peran belum diketahui (null): tidak ada jenis yang boleh tampil,  */
@@ -175,10 +187,14 @@ export function bolehRevisiKehadiran(peran: Peran | null | undefined): boolean {
 /* 20261109); peta ini menutup sisi tampilannya.                       */
 /* ------------------------------------------------------------------ */
 
-/** Jenis sesi/konten berkepengajaran: hifzh atau diniyyah. */
-export type JenisSesi = "hifzh" | "diniyyah";
+/** Jenis sesi/konten berkepengajaran: hifzh, diniyyah, ekstrakurikuler. */
+export type JenisSesi = "hifzh" | "diniyyah" | "ekstrakurikuler";
 
-export const SEMUA_JENIS_SESI: JenisSesi[] = ["hifzh", "diniyyah"];
+export const SEMUA_JENIS_SESI: JenisSesi[] = [
+  "hifzh",
+  "diniyyah",
+  "ekstrakurikuler",
+];
 
 /** Daftar jenis sesi yang datanya boleh dirender untuk peran ini. */
 export function daftarSesiUntukPeran(
@@ -187,6 +203,7 @@ export function daftarSesiUntukPeran(
   if (!peran) return [];
   if (peran === PERAN.PENGAJAR_HIFZH) return ["hifzh"];
   if (peran === PERAN.PENGAJAR_DINIYYAH) return ["diniyyah"];
+  if (peran === PERAN.PENGAJAR_EKSTRAKURIKULER) return ["ekstrakurikuler"];
   return [...SEMUA_JENIS_SESI];
 }
 
@@ -203,12 +220,13 @@ export function sesiBolehDilihat(
  * bertugas MEMANTAU dan MENGOREKSI/REVISI entri yang sudah ada —
  * BUKAN mengisi/menilai dari nol. Formulir input awal hanya tampil
  * untuk peran pemilik tugas tiap modul:
- * - kehadiran: pengajar hifzh & pengajar diniyyah (per sesi masing-
- *   masing; pengetatan per sesi tetap dijaga RLS 0005),
+ * - kehadiran: ketiga pengajar (per sesi masing-masing; pengetatan
+ *   per sesi tetap dijaga RLS 0005),
  * - hifzh: pengajar hifzh,
  * - diniyyah: pengajar diniyyah,
- * - catatan: kedua pengajar & musyrif,
- * - olahraga: kedua pengajar & musyrif.
+ * - ekstrakurikuler: pengajar ekstrakurikuler,
+ * - catatan: pengajar hifzh, pengajar diniyyah, & musyrif,
+ * - olahraga: pengajar hifzh, pengajar diniyyah, & musyrif.
  * Admin TIDAK termasuk di modul mana pun di peta ini. Ini gerbang
  * TAMPILAN di dalam halaman yang memang boleh dibuka admin (lewat
  * PETA_AKSES_MODUL); RLS tidak berubah. MODE CONTOH tidak memakai
@@ -217,13 +235,23 @@ export function sesiBolehDilihat(
  */
 export type KunciModulInput = Extract<
   KunciModul,
-  "kehadiran" | "hifzh" | "diniyyah" | "catatan" | "olahraga"
+  | "kehadiran"
+  | "hifzh"
+  | "diniyyah"
+  | "ekstrakurikuler"
+  | "catatan"
+  | "olahraga"
 >;
 
 export const PETA_INPUT_MODUL: Record<KunciModulInput, Peran[]> = {
-  kehadiran: [PERAN.PENGAJAR_HIFZH, PERAN.PENGAJAR_DINIYYAH],
+  kehadiran: [
+    PERAN.PENGAJAR_HIFZH,
+    PERAN.PENGAJAR_DINIYYAH,
+    PERAN.PENGAJAR_EKSTRAKURIKULER,
+  ],
   hifzh: [PERAN.PENGAJAR_HIFZH],
   diniyyah: [PERAN.PENGAJAR_DINIYYAH],
+  ekstrakurikuler: [PERAN.PENGAJAR_EKSTRAKURIKULER],
   catatan: [PERAN.PENGAJAR_HIFZH, PERAN.PENGAJAR_DINIYYAH, PERAN.MUSYRIF],
   olahraga: [PERAN.PENGAJAR_HIFZH, PERAN.PENGAJAR_DINIYYAH, PERAN.MUSYRIF],
 };
@@ -269,6 +297,11 @@ export function modulDariPath(pathname: string): KunciModul | null {
   if (pathname === "/kehadiran") return "kehadiran";
   if (pathname === "/hifzh") return "hifzh";
   if (pathname === "/diniyyah") return "diniyyah";
+  if (
+    pathname === "/ekstrakurikuler" ||
+    pathname.startsWith("/ekstrakurikuler/")
+  )
+    return "ekstrakurikuler";
   if (pathname === "/catatan") return "catatan";
   if (pathname === "/rekap") return "rekap";
   if (pathname === "/olahraga") return "olahraga";

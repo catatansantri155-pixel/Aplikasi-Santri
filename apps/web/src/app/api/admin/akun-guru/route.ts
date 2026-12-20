@@ -15,7 +15,12 @@ import { type NextRequest } from "next/server";
 import { bacaObjekJson, jsonPrivat } from "@/lib/server/permintaan-json";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const PERAN_GURU = ["pengajar_hifzh", "pengajar_diniyyah", "musyrif"] as const;
+const PERAN_GURU = [
+  "pengajar_hifzh",
+  "pengajar_diniyyah",
+  "pengajar_ekstrakurikuler",
+  "musyrif",
+] as const;
 
 function buatKataSandi(): string {
   const kecil = "abcdefghjkmnpqrstuvwxyz";

@@ -13,7 +13,7 @@
  */
 
 export type StatusKehadiranContoh = "hadir" | "sakit" | "izin" | "alpa" | "telat";
-export type SesiKehadiranContoh = "hifzh" | "diniyyah";
+export type SesiKehadiranContoh = "hifzh" | "diniyyah" | "ekstrakurikuler";
 
 export interface KehadiranContoh {
   id: string;

@@ -35,11 +35,12 @@ export type PeranDb =
   | "admin"
   | "pengajar_hifzh"
   | "pengajar_diniyyah"
+  | "pengajar_ekstrakurikuler"
   | "musyrif"
   | "wali";
 
 export type StatusKehadiran = "hadir" | "sakit" | "izin" | "alpa" | "telat";
-export type SesiKehadiran = "hifzh" | "diniyyah";
+export type SesiKehadiran = "hifzh" | "diniyyah" | "ekstrakurikuler";
 
 export const STATUS_KEHADIRAN: StatusKehadiran[] = [
   "hadir",
@@ -69,6 +70,7 @@ export const SINGKATAN_STATUS: Record<StatusKehadiran, string> = {
 export const LABEL_SESI: Record<SesiKehadiran, string> = {
   hifzh: "Hifzh",
   diniyyah: "Diniyyah",
+  ekstrakurikuler: "Ekstrakurikuler",
 };
 
 export interface JadwalSesi {
@@ -153,7 +155,7 @@ export async function ambilProfilSaya(): Promise<HasilSantri<ProfilSaya>> {
 /* Jadwal sesi                                                          */
 /* ------------------------------------------------------------------ */
 
-/** Slot jadwal untuk satu jenis sesi (hifzh / diniyyah). */
+/** Slot jadwal untuk satu jenis sesi (hifzh / diniyyah / ekstrakurikuler). */
 export async function ambilJadwalSesi(
   jenis: SesiKehadiran,
 ): Promise<HasilSantri<JadwalSesi[]>> {
@@ -291,7 +293,7 @@ export async function ambilRiwayatKehadiranSantri(
     .from("kehadiran")
     .select(PILIHAN_KEHADIRAN, {count:"exact"})
     .eq("santri_id", santriId)
-    .in("sesi_jenis", ["hifzh", "diniyyah"])
+    .in("sesi_jenis", ["hifzh", "diniyyah", "ekstrakurikuler"])
     .order("tanggal", { ascending: false }).order("id");
   let baris:BarisKehadiranDb[];
   if (lengkap) baris=await semuaBaris<BarisKehadiranDb>(buat);

@@ -12,13 +12,63 @@
  */
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung } from "@/lib/data/santri";
-import type { Peran } from "@/lib/peran";
+import { SEMUA_PERAN, type Peran } from "@/lib/peran";
 
 export interface ProfilLogin {
   id: string;
   nama: string;
+  /** Peran AKTIF saat ini (pilihan tersimpan, atau peran utama). */
   peran: Peran;
+  /** Peran utama dari kolom `profiles.peran`. */
+  peranUtama: Peran;
+  /** Peran utama + peran tambahan, unik, urutan dipertahankan. */
+  semuaPeran: Peran[];
+  nomorWhatsapp: string | null;
   email: string | null;
+}
+
+/** Kunci localStorage peran aktif pilihan pengguna (peran rangkap). */
+export const KUNCI_PERAN_AKTIF = "santri.peranAktif";
+
+/** Simpan peran aktif pilihan pengguna di perangkat ini. */
+export function aturPeranAktif(peran: Peran): void {
+  try {
+    localStorage.setItem(KUNCI_PERAN_AKTIF, peran);
+  } catch {
+    // Storage tidak tersedia: peran aktif kembali ke peran utama.
+  }
+}
+
+/**
+ * Peran aktif: pilihan tersimpan bila termasuk semuaPeran pengguna,
+ * selain itu peran utama.
+ */
+function bacaPeranAktif(semuaPeran: Peran[], peranUtama: Peran): Peran {
+  try {
+    const tersimpan = localStorage.getItem(KUNCI_PERAN_AKTIF) as Peran | null;
+    if (tersimpan && semuaPeran.includes(tersimpan)) return tersimpan;
+  } catch {
+    // Storage tidak tersedia: pakai peran utama.
+  }
+  return peranUtama;
+}
+
+/**
+ * Apakah galat query disebabkan kolom baru (`peran_tambahan` /
+ * `nomor_whatsapp`) belum ada karena migrasi belum diterapkan?
+ */
+function apakahGalatKolomBelumAda(error: {
+  code?: string;
+  message: string;
+}): boolean {
+  if (error.code === "42703" || error.code === "PGRST204") return true;
+  if (/column .* does not exist/i.test(error.message)) return true;
+  return (
+    /peran_tambahan|nomor_whatsapp/.test(error.message) &&
+    /does not exist|schema cache|not found|could not find/i.test(
+      error.message,
+    )
+  );
 }
 
 /** Profil pengguna yang sedang login; null bila tidak bisa dipastikan. */
@@ -32,22 +82,51 @@ export async function ambilProfilLogin(): Promise<ProfilLogin | null> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data, error } = await supabase
+  type BarisProfil = {
+    id: string;
+    nama: string;
+    peran: Peran;
+    peran_tambahan?: Peran[] | null;
+    nomor_whatsapp?: string | null;
+  };
+  let { data, error } = await supabase
     .from("profiles")
-    .select("id, nama, peran")
+    .select("id, nama, peran, peran_tambahan, nomor_whatsapp")
     .eq("id", user.id)
     .maybeSingle();
+  if (error && apakahGalatKolomBelumAda(error)) {
+    // Migrasi kolom peran_tambahan/nomor_whatsapp belum diterapkan:
+    // ulangi query lama agar UI tetap aman (peran tambahan kosong,
+    // nomor WhatsApp null).
+    ({ data, error } = await supabase
+      .from("profiles")
+      .select("id, nama, peran")
+      .eq("id", user.id)
+      .maybeSingle());
+  }
   if (error || !data) {
     if (error) {
       console.warn("[sesi] Gagal membaca profil pengguna:", error.message);
     }
     return null;
   }
-  const baris = data as { id: string; nama: string; peran: Peran };
+  const baris = data as BarisProfil;
+  const peranUtama = baris.peran;
+  const semuaPeran: Peran[] = [
+    ...new Set<Peran>([
+      peranUtama,
+      ...(baris.peran_tambahan ?? []).filter((peran) =>
+        SEMUA_PERAN.includes(peran),
+      ),
+    ]),
+  ];
   return {
     id: baris.id,
     nama: baris.nama,
-    peran: baris.peran,
+    peran: bacaPeranAktif(semuaPeran, peranUtama),
+    peranUtama,
+    semuaPeran,
+    nomorWhatsapp: baris.nomor_whatsapp ?? null,
     email: user.email ?? null,
   };
 }
@@ -110,9 +189,11 @@ export const KUNCI_SAMBUTAN_SELESAI = "santri.sambutan.selesai";
 /**
  * Kunci localStorage pendaftaran wali yang menunggu konfirmasi surel.
  * Jalur /daftar: bila signUp tidak langsung menghasilkan sesi
- * (konfirmasi surel aktif), nama wali disimpan di sini; setelah masuk
+ * (konfirmasi surel aktif), nama dan nomor WhatsApp wali disimpan di
+ * sini; setelah masuk
  * pertama kali, halaman login melengkapi baris profiles dari penanda
- * ini (lihat cobaLengkapiProfilWaliTertunda). Isi: JSON {nama, email}.
+ * ini (lihat cobaLengkapiProfilWaliTertunda). Isi: JSON
+ * {nama, email, nomor_whatsapp}.
  */
 export const KUNCI_DAFTAR_WALI_TERTUNDA = "santri.daftarWali";
 

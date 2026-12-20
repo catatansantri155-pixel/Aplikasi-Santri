@@ -1,0 +1,816 @@
+"use client";
+import PilihCari from "@/components/PilihCari";
+
+import styles from "../akademik-ui.module.css";
+import { Putaran } from "@/components/Muat";
+
+/**
+ * Isi Halaman Ekstrakurikuler (komponen klien) — meniru struktur
+ * app/diniyyah/IsiDiniyyah.tsx yang disederhanakan (tanpa tab):
+ * 1) Pilih santri (PilihCari) & kegiatan (PilihCari dari daftar
+ *    terkelola, atau ketik bebas bila kegiatan belum terdaftar).
+ * 2) Form nilai harian (tanggal + kegiatan + nilai) dan form nilai
+ *    ujian per semester (gasal/genap, dipilih dari data semester).
+ * 3) Daftar nilai harian & ujian santri terpilih.
+ * 4) Tambah kegiatan baru ke daftar terkelola.
+ *
+ * Mode pantauan admin (keputusan user 4 Nov 2026, pola diniyyah):
+ * untuk ADMIN formulir nilai disembunyikan — pemilih santri/kegiatan,
+ * daftar nilai, dan tambah kegiatan tetap tampil; input awal adalah
+ * tugas pengajar ekstrakurikuler (bolehInput di src/lib/akses.ts).
+ *
+ * Bila tabel ekstrakurikuler belum ada di database (migrasi belum
+ * dijalankan), lapisan data melempar pesan ramah yang ditampilkan
+ * apa adanya; pilihan kegiatan sementara memakai daftar cadangan.
+ */
+import { useCallback, useEffect, useMemo, useState } from "react";
+import PenandaTahap from "@/components/PenandaTahap";
+import KartuGalat from "@/components/KartuGalat";
+import { ambilDaftarSantri, type Santri } from "@/lib/data/santri";
+import { bolehInput, pesanModePantauan } from "@/lib/akses";
+import { ambilProfilLogin } from "@/lib/sesi";
+import type { Peran } from "@/lib/peran";
+import {
+  KEGIATAN_EKSTRAKURIKULER_CONTOH,
+  LABEL_SEMESTER,
+  ambilDaftarKegiatan,
+  ambilNilaiHarianSantri,
+  ambilNilaiUjianSantri,
+  ambilSemester,
+  formatNilai,
+  simpanNilaiHarian,
+  simpanNilaiUjian,
+  tambahKegiatan,
+  type KegiatanEkstrakurikuler,
+  type NilaiHarianEkstrakurikuler,
+  type NilaiUjianEkstrakurikuler,
+  type SemesterRef,
+} from "@/lib/data/ekstrakurikuler";
+
+function tanggalHariIni(): string {
+  const d = new Date();
+  const dua = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${dua(d.getMonth() + 1)}-${dua(d.getDate())}`;
+}
+
+/**
+ * Isi halaman Ekstrakurikuler. Gerbang peran modul (src/lib/akses.ts)
+ * dipasang page.tsx lewat PenjagaModul: halaman ini hanya dirender
+ * untuk admin & pengajar ekstrakurikuler.
+ */
+export default function IsiHalamanEkstrakurikuler() {
+  const [semuaSantri, setSemuaSantri] = useState<Santri[]>([]);
+  const [daftarSemester, setDaftarSemester] = useState<SemesterRef[]>([]);
+  const [sumberContoh, setSumberContoh] = useState(false);
+  const [peranMasuk, setPeranMasuk] = useState<Peran | null>(null);
+  const [galatMuat, setGalatMuat] = useState<string | null>(null);
+  const [muatSelesai, setMuatSelesai] = useState(false);
+
+  const [santriId, setSantriId] = useState<string>("");
+  // Kegiatan terpilih dari daftar terkelola; kegiatanBebas (ketik
+  // sendiri) menang bila terisi — untuk kegiatan yang belum terdaftar.
+  const [kegiatan, setKegiatan] = useState<string>(
+    KEGIATAN_EKSTRAKURIKULER_CONTOH[0],
+  );
+  const [kegiatanBebas, setKegiatanBebas] = useState<string>("");
+  const kegiatanEfektif = kegiatanBebas.trim() || kegiatan;
+
+  // Daftar kegiatan terkelola (tabel ekstrakurikuler_kegiatan / contoh)
+  const [daftarKegiatan, setDaftarKegiatan] = useState<
+    KegiatanEkstrakurikuler[]
+  >([]);
+  const [galatKegiatan, setGalatKegiatan] = useState<string | null>(null);
+  const [namaKegiatanBaru, setNamaKegiatanBaru] = useState("");
+  const [pesanKegiatan, setPesanKegiatan] = useState<string | null>(null);
+  const [sibukKegiatan, setSibukKegiatan] = useState(false);
+
+  // Nilai milik santri terpilih
+  const [harian, setHarian] = useState<NilaiHarianEkstrakurikuler[]>([]);
+  const [ujian, setUjian] = useState<NilaiUjianEkstrakurikuler[]>([]);
+  const [galatNilai, setGalatNilai] = useState<string | null>(null);
+
+  // Form nilai harian
+  const [tanggalHarian, setTanggalHarian] = useState<string>(() =>
+    tanggalHariIni(),
+  );
+  const [nilaiHarianInput, setNilaiHarianInput] = useState<string>("");
+  const [pesanHarian, setPesanHarian] = useState<string | null>(null);
+  const [simpanHarianBerjalan, setSimpanHarianBerjalan] = useState(false);
+
+  // Form nilai ujian — semester dipilih langsung dari daftar semester
+  const [semesterUjianId, setSemesterUjianId] = useState<string>("");
+  const [nilaiUjianInput, setNilaiUjianInput] = useState<string>("");
+  const [pesanUjian, setPesanUjian] = useState<string | null>(null);
+  const [simpanUjianBerjalan, setSimpanUjianBerjalan] = useState(false);
+
+  /* Muat daftar santri + semester + kegiatan sekali; juga target coba lagi. */
+  const muatAwal = useCallback(async () => {
+    setGalatMuat(null);
+    try {
+      const [santriHasil, semesterHasil, profilLogin, kegiatanHasil] =
+        await Promise.all([
+          ambilDaftarSantri(),
+          ambilSemester(),
+          ambilProfilLogin(),
+          // Daftar kegiatan boleh gagal sendiri (mis. migrasi tabel
+          // kegiatan belum dijalankan): halaman tetap jalan dengan
+          // daftar cadangan + pesan ramahnya ditampilkan.
+          ambilDaftarKegiatan().then(
+            (hasil) => ({ hasil, galat: null as string | null }),
+            (e: unknown) => ({
+              hasil: null,
+              galat:
+                e instanceof Error
+                  ? e.message
+                  : "Gagal memuat daftar kegiatan.",
+            }),
+          ),
+        ]);
+      setPeranMasuk(profilLogin?.peran ?? null);
+      setSemuaSantri(santriHasil.data);
+      setDaftarSemester(semesterHasil.data);
+      setSumberContoh(santriHasil.sumberContoh || semesterHasil.sumberContoh);
+      setGalatKegiatan(kegiatanHasil.galat);
+      if (kegiatanHasil.hasil) {
+        setDaftarKegiatan(kegiatanHasil.hasil.data);
+        // Pilihan kegiatan awal mengikuti daftar terkelola:
+        // pertahankan pilihan lama bila masih aktif; bila tidak,
+        // kegiatan aktif pertama.
+        const aktif = kegiatanHasil.hasil.data.filter((k) => k.aktif);
+        setKegiatan((lama) =>
+          aktif.some((k) => k.nama === lama) ? lama : (aktif[0]?.nama ?? lama),
+        );
+      }
+      // Santri TIDAK dipilih otomatis (pola diniyyah): pilihan awal
+      // kosong agar nilai tidak berisiko masuk ke anak yang salah.
+      // Semester bawaan form ujian: semester yang SEDANG BERJALAN
+      // menurut tanggal hari ini; cadangan semester pertama; kosong
+      // tetap kosong (pesan jelas di form — semester tidak dikarang).
+      const hariIni = tanggalHariIni();
+      const bawaan =
+        semesterHasil.data.find(
+          (s) =>
+            s.tanggalMulai &&
+            s.tanggalSelesai &&
+            hariIni >= s.tanggalMulai &&
+            hariIni <= s.tanggalSelesai,
+        ) ?? semesterHasil.data[0];
+      if (bawaan) setSemesterUjianId(bawaan.id);
+    } catch (e: unknown) {
+      setGalatMuat(
+        e instanceof Error ? e.message : "Gagal memuat data ekstrakurikuler.",
+      );
+    } finally {
+      setMuatSelesai(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    void muatAwal();
+  }, [muatAwal]);
+
+  const muatNilai = useCallback(async (id: string) => {
+    if (!id) {
+      setHarian([]);
+      setUjian([]);
+      setGalatNilai(null);
+      return;
+    }
+    try {
+      const [h, u] = await Promise.all([
+        ambilNilaiHarianSantri(id),
+        ambilNilaiUjianSantri(id),
+      ]);
+      setHarian(h.data);
+      setUjian(u.data);
+      setGalatNilai(null);
+    } catch (e: unknown) {
+      setHarian([]);
+      setUjian([]);
+      setGalatNilai(
+        e instanceof Error ? e.message : "Gagal memuat nilai santri ini.",
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    void muatNilai(santriId);
+  }, [santriId, muatNilai]);
+
+  /* Reset konteks (pola diniyyah): mengganti santri atau kegiatan
+     mengosongkan nilai yang sedang diketik pada KEDUA form, agar
+     angka untuk anak/kegiatan sebelumnya tidak terbawa tersimpan. */
+  useEffect(() => {
+    setNilaiHarianInput("");
+    setNilaiUjianInput("");
+    setPesanHarian(null);
+    setPesanUjian(null);
+  }, [santriId, kegiatanEfektif]);
+
+  const santriTerpilih = useMemo(
+    () => semuaSantri.find((s) => s.id === santriId) ?? null,
+    [semuaSantri, santriId],
+  );
+
+  /* Database asli belum punya satu pun baris semester: nilai ujian
+     belum bisa diisi sampai admin membuat semester. */
+  const semesterBelumAda =
+    muatSelesai && !sumberContoh && daftarSemester.length === 0;
+
+  /* Mode pantauan admin: hanya mode Supabase dengan peran admin
+     terkonfirmasi — formulir nilai disembunyikan, pemilih dan
+     daftar nilai tetap tampil. */
+  const pantauanAdmin =
+    !sumberContoh &&
+    peranMasuk !== null &&
+    !bolehInput(peranMasuk, "ekstrakurikuler");
+
+  /* Nama kegiatan AKTIF dari daftar terkelola — sumber pilihan
+     PilihCari. Bila daftar belum termuat/kosong, cadangan konstanta
+     contoh agar halaman tetap berfungsi. */
+  const namaKegiatanAktif = useMemo(() => {
+    const aktif = daftarKegiatan.filter((k) => k.aktif).map((k) => k.nama);
+    return aktif.length > 0 ? aktif : KEGIATAN_EKSTRAKURIKULER_CONTOH;
+  }, [daftarKegiatan]);
+
+  /* Tambah kegiatan hanya untuk admin & pengajar ekstrakurikuler
+     (RLS tabel ekstrakurikuler_kegiatan menegakkan hal yang sama).
+     Mode contoh: boleh, karena semua datanya fiktif. */
+  const bolehKelolaKegiatan =
+    sumberContoh ||
+    peranMasuk === "admin" ||
+    peranMasuk === "pengajar_ekstrakurikuler";
+
+  /* Nilai yang SUDAH tercatat untuk konteks form saat ini: form
+     menampilkan "Nilai saat ini: X" dan tombol berubah menjadi
+     "Perbarui nilai" (upsert di lapisan data). */
+  const nilaiHarianAda = useMemo(
+    () =>
+      harian.find(
+        (n) => n.tanggal === tanggalHarian && n.kegiatan === kegiatanEfektif,
+      ) ?? null,
+    [harian, tanggalHarian, kegiatanEfektif],
+  );
+  const nilaiUjianAda = useMemo(
+    () =>
+      ujian.find(
+        (u) =>
+          u.semesterId === semesterUjianId && u.kegiatan === kegiatanEfektif,
+      ) ?? null,
+    [ujian, semesterUjianId, kegiatanEfektif],
+  );
+
+  async function tanganiSimpanHarian() {
+    setPesanHarian(null);
+    const nilai = Number(nilaiHarianInput);
+    if (!santriId) {
+      setPesanHarian("Pilih santri dulu.");
+      return;
+    }
+    if (!kegiatanEfektif) {
+      setPesanHarian("Pilih atau ketik kegiatan dulu.");
+      return;
+    }
+    if (nilaiHarianInput.trim() === "" || Number.isNaN(nilai)) {
+      setPesanHarian("Nilai harian wajib diisi dengan angka 0–100.");
+      return;
+    }
+    if (nilai < 0 || nilai > 100) {
+      setPesanHarian("Nilai harian harus antara 0 sampai 100.");
+      return;
+    }
+    setSimpanHarianBerjalan(true);
+    try {
+      const hasil = await simpanNilaiHarian({
+        santriId,
+        tanggal: tanggalHarian,
+        kegiatan: kegiatanEfektif,
+        nilai,
+      });
+      setPesanHarian(
+        `Tersimpan: nilai harian ${kegiatanEfektif} untuk ${santriTerpilih?.nama ?? "santri terpilih"} tanggal ${hasil.data.tanggal} = ${formatNilai(hasil.data.nilai)}.` +
+          (hasil.sumberContoh
+            ? " (Data contoh — tersimpan sementara di halaman ini.)"
+            : ""),
+      );
+      setNilaiHarianInput("");
+      await muatNilai(santriId);
+    } catch (e: unknown) {
+      setPesanHarian(
+        e instanceof Error ? e.message : "Gagal menyimpan nilai harian.",
+      );
+    } finally {
+      setSimpanHarianBerjalan(false);
+    }
+  }
+
+  async function tanganiSimpanUjian() {
+    setPesanUjian(null);
+    const nilai = Number(nilaiUjianInput);
+    if (!santriId) {
+      setPesanUjian("Pilih santri dulu.");
+      return;
+    }
+    if (!kegiatanEfektif) {
+      setPesanUjian("Pilih atau ketik kegiatan dulu.");
+      return;
+    }
+    if (!semesterUjianId) {
+      setPesanUjian(
+        sumberContoh
+          ? "Daftar semester belum tersedia."
+          : "Belum ada semester yang bisa dipilih — semester harus dibuat oleh admin terlebih dahulu.",
+      );
+      return;
+    }
+    if (nilaiUjianInput.trim() === "" || Number.isNaN(nilai)) {
+      setPesanUjian("Nilai ujian wajib diisi dengan angka 0–100.");
+      return;
+    }
+    if (nilai < 0 || nilai > 100) {
+      setPesanUjian("Nilai ujian harus antara 0 sampai 100.");
+      return;
+    }
+    setSimpanUjianBerjalan(true);
+    try {
+      const hasil = await simpanNilaiUjian({
+        santriId,
+        semesterId: semesterUjianId,
+        kegiatan: kegiatanEfektif,
+        nilai,
+      });
+      setPesanUjian(
+        `Tersimpan: nilai ujian ${hasil.data.semesterNama} (${LABEL_SEMESTER[hasil.data.jenisSemester]}) kegiatan ${kegiatanEfektif} untuk ${santriTerpilih?.nama ?? "santri terpilih"} = ${formatNilai(hasil.data.nilai)}.` +
+          (hasil.sumberContoh
+            ? " (Data contoh — tersimpan sementara di halaman ini.)"
+            : ""),
+      );
+      setNilaiUjianInput("");
+      await muatNilai(santriId);
+    } catch (e: unknown) {
+      setPesanUjian(
+        e instanceof Error ? e.message : "Gagal menyimpan nilai ujian.",
+      );
+    } finally {
+      setSimpanUjianBerjalan(false);
+    }
+  }
+
+  async function tanganiTambahKegiatan() {
+    setPesanKegiatan(null);
+    setSibukKegiatan(true);
+    try {
+      const hasil = await tambahKegiatan(namaKegiatanBaru);
+      setNamaKegiatanBaru("");
+      setPesanKegiatan(
+        `Kegiatan "${hasil.data.nama}" ditambahkan ke daftar.` +
+          (hasil.sumberContoh
+            ? " (Data contoh — tersimpan sementara di halaman ini.)"
+            : ""),
+      );
+      // Muat ulang daftar dan langsung pilih kegiatan barunya.
+      const daftar = await ambilDaftarKegiatan();
+      setDaftarKegiatan(daftar.data);
+      setGalatKegiatan(null);
+      setKegiatan(hasil.data.nama);
+      setKegiatanBebas("");
+    } catch (e: unknown) {
+      setPesanKegiatan(
+        e instanceof Error ? e.message : "Gagal menambah kegiatan.",
+      );
+    } finally {
+      setSibukKegiatan(false);
+    }
+  }
+
+  return (
+    <div className={styles.root}>
+      {sumberContoh && <PenandaTahap teks="DATA CONTOH · FIKSI" />}
+      <header className="master-modul-hero">
+        <div>
+          <h1 className="judul-halaman">Ekstrakurikuler</h1>
+          <p className="subjudul">
+            Nilai harian dan nilai ujian semester gasal dan genap per
+            kegiatan ekstrakurikuler.
+          </p>
+        </div>
+      </header>
+
+      {galatMuat && (
+        <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />
+      )}
+      {galatKegiatan && (
+        <p className="catatan-kaki" role="status">
+          {galatKegiatan} Pilihan kegiatan di bawah sementara memakai
+          daftar cadangan.
+        </p>
+      )}
+
+      <div className={styles.panel}>
+        {/* ------------ Pilih santri & kegiatan ------------ */}
+        <section className={`kartu diniyyah-bagian ${styles.card}`}>
+          <h2>Santri &amp; kegiatan</h2>
+          <div className="formulir" style={{ maxWidth: "100%" }}>
+            <label>
+              Santri
+              <PilihCari
+                ariaLabel="Santri"
+                nilai={santriId}
+                onUbah={setSantriId}
+                placeholder={
+                  semuaSantri.length === 0
+                    ? "Belum ada santri"
+                    : "Ketik nama atau NIS…"
+                }
+                opsi={[
+                  {
+                    nilai: "",
+                    label:
+                      semuaSantri.length === 0
+                        ? "Belum ada santri"
+                        : "Pilih santri…",
+                  },
+                  ...semuaSantri.map((s) => ({
+                    nilai: s.id,
+                    label: `${s.nama} — Kelas ${s.kelasTingkat}`,
+                    cari: `${s.nis ?? ""} ${s.namaAyahWali} ${s.kelasNama}`,
+                  })),
+                ]}
+              />
+            </label>
+            <label>
+              Kegiatan
+              <PilihCari
+                ariaLabel="Kegiatan ekstrakurikuler"
+                nilai={kegiatan}
+                onUbah={(nilai) => {
+                  setKegiatan(nilai);
+                  setKegiatanBebas("");
+                }}
+                placeholder="Ketik nama kegiatan…"
+                opsi={namaKegiatanAktif.map((nama) => ({
+                  nilai: nama,
+                  label: nama,
+                }))}
+              />
+            </label>
+            <label>
+              Kegiatan lain (ketik bebas, bila belum terdaftar)
+              <input
+                type="text"
+                value={kegiatanBebas}
+                onChange={(e) => setKegiatanBebas(e.target.value)}
+                placeholder="Mis. Robotik — kosongkan untuk memakai pilihan di atas"
+              />
+            </label>
+          </div>
+        </section>
+
+        {/* ------------ Form nilai harian ------------ */}
+        <section className={`kartu diniyyah-bagian ${styles.card}`}>
+          <h2>Nilai harian</h2>
+          <p>
+            Satu nilai per tanggal dan kegiatan. Data pada tanggal yang
+            sama akan diperbarui.
+          </p>
+          {pantauanAdmin ? (
+            <p className="catatan-pantauan" role="note">
+              {pesanModePantauan("pengajar ekstrakurikuler")}
+            </p>
+          ) : (
+            <div className="formulir" style={{ maxWidth: "100%" }}>
+              <label>
+                Tanggal
+                <input
+                  type="date"
+                  value={tanggalHarian}
+                  onChange={(e) => setTanggalHarian(e.target.value)}
+                />
+              </label>
+              <label>
+                Kegiatan terpilih: {kegiatanEfektif || "—"}
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.5"
+                  inputMode="decimal"
+                  placeholder="Nilai 0–100"
+                  value={nilaiHarianInput}
+                  onChange={(e) => setNilaiHarianInput(e.target.value)}
+                />
+              </label>
+              {nilaiHarianAda && (
+                <p
+                  className="catatan-kaki"
+                  style={{ margin: 0 }}
+                  aria-live="polite"
+                >
+                  Nilai saat ini:{" "}
+                  <strong>{formatNilai(nilaiHarianAda.nilai)}</strong> —
+                  sudah ada nilai {kegiatanEfektif} untuk tanggal{" "}
+                  {tanggalHarian}; menyimpan akan memperbaruinya.
+                </p>
+              )}
+              <p className="catatan-kaki" style={{ margin: 0 }}>
+                {santriTerpilih ? (
+                  <>
+                    Santri terpilih:{" "}
+                    <strong>
+                      {santriTerpilih.nama} — Kelas{" "}
+                      {santriTerpilih.kelasTingkat}
+                    </strong>
+                  </>
+                ) : (
+                  "Pilih santri terlebih dahulu — nilai tidak akan tersimpan sebelum santri dipilih."
+                )}
+              </p>
+              <button
+                type="button"
+                className="tombol"
+                onClick={tanganiSimpanHarian}
+                disabled={simpanHarianBerjalan || !santriId}
+              >
+                {simpanHarianBerjalan && <Putaran />}{" "}
+                {simpanHarianBerjalan
+                  ? "Menyimpan…"
+                  : nilaiHarianAda
+                    ? "Perbarui nilai"
+                    : "Simpan nilai harian"}
+              </button>
+            </div>
+          )}
+          {pesanHarian && (
+            <p className="catatan-kaki" role="status" style={{ marginTop: 10 }}>
+              {pesanHarian}
+            </p>
+          )}
+        </section>
+
+        {/* ------------ Form nilai ujian ------------ */}
+        <section className={`kartu diniyyah-bagian ${styles.card}`}>
+          <h2>Nilai ujian semester</h2>
+          <p>
+            Nilai ujian per kegiatan untuk semester gasal atau genap
+            {santriTerpilih ? ` — santri: ${santriTerpilih.nama}` : ""}.
+          </p>
+          {semesterBelumAda && (
+            <p>
+              <strong>Belum ada data semester.</strong> Semester
+              gasal/genap harus dibuat oleh admin terlebih dahulu —
+              selama belum ada, nilai ujian belum bisa diisi. Nilai
+              harian di atas tetap bisa diisi seperti biasa.
+            </p>
+          )}
+          {pantauanAdmin ? (
+            <p className="catatan-pantauan" role="note">
+              {pesanModePantauan("pengajar ekstrakurikuler")}
+            </p>
+          ) : (
+            <div className="formulir" style={{ maxWidth: "100%" }}>
+              <label>
+                Semester
+                <PilihCari
+                  ariaLabel="Semester"
+                  disabled={daftarSemester.length === 0}
+                  nilai={semesterUjianId}
+                  onUbah={setSemesterUjianId}
+                  placeholder={
+                    daftarSemester.length === 0
+                      ? "Belum ada semester"
+                      : "Ketik nama semester…"
+                  }
+                  opsi={daftarSemester.map((s) => ({
+                    nilai: s.id,
+                    label: `${s.nama} — ${s.tahunAjaran} (${LABEL_SEMESTER[s.jenis]})`,
+                  }))}
+                />
+              </label>
+              <label>
+                Kegiatan terpilih: {kegiatanEfektif || "—"}
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.5"
+                  inputMode="decimal"
+                  placeholder="Nilai 0–100"
+                  value={nilaiUjianInput}
+                  onChange={(e) => setNilaiUjianInput(e.target.value)}
+                  disabled={daftarSemester.length === 0}
+                />
+              </label>
+              {nilaiUjianAda && (
+                <p
+                  className="catatan-kaki"
+                  style={{ margin: 0 }}
+                  aria-live="polite"
+                >
+                  Nilai saat ini:{" "}
+                  <strong>{formatNilai(nilaiUjianAda.nilai)}</strong> —
+                  sudah ada nilai ujian {kegiatanEfektif} untuk semester
+                  ini ({nilaiUjianAda.semesterNama}); menyimpan akan
+                  memperbaruinya.
+                </p>
+              )}
+              <p className="catatan-kaki" style={{ margin: 0 }}>
+                {santriTerpilih ? (
+                  <>
+                    Santri terpilih:{" "}
+                    <strong>
+                      {santriTerpilih.nama} — Kelas{" "}
+                      {santriTerpilih.kelasTingkat}
+                    </strong>
+                  </>
+                ) : (
+                  "Pilih santri terlebih dahulu — nilai tidak akan tersimpan sebelum santri dipilih."
+                )}
+              </p>
+              <button
+                type="button"
+                className="tombol"
+                onClick={tanganiSimpanUjian}
+                disabled={simpanUjianBerjalan || !santriId || !semesterUjianId}
+              >
+                {simpanUjianBerjalan && <Putaran />}{" "}
+                {simpanUjianBerjalan
+                  ? "Menyimpan…"
+                  : nilaiUjianAda
+                    ? "Perbarui nilai"
+                    : "Simpan nilai ujian"}
+              </button>
+            </div>
+          )}
+          {pesanUjian && (
+            <p className="catatan-kaki" role="status" style={{ marginTop: 10 }}>
+              {pesanUjian}
+            </p>
+          )}
+        </section>
+
+        {/* ------------ Daftar nilai santri terpilih ------------ */}
+        <section className={`kartu diniyyah-bagian ${styles.card}`}>
+          <h2>
+            {santriTerpilih
+              ? `Nilai ${santriTerpilih.nama}`
+              : "Daftar nilai"}
+          </h2>
+          {galatNilai && (
+            <p className="catatan-kaki" role="status">
+              {galatNilai}
+            </p>
+          )}
+          {!santriTerpilih ? (
+            <p>Pilih santri — daftar nilainya akan muncul di sini.</p>
+          ) : (
+            <>
+              <h3 className="diniyyah-subbagian">Nilai harian terakhir</h3>
+              {harian.length === 0 ? (
+                <p>Belum ada nilai harian untuk santri ini.</p>
+              ) : (
+                <div style={{ display: "grid", gap: 6 }}>
+                  {harian.slice(0, 20).map((n) => (
+                    <div
+                      key={n.id}
+                      className={styles.gradeRow}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 10,
+                        flexWrap: "wrap",
+                        paddingBottom: 6,
+                        borderBottom: "1px solid var(--garis)",
+                        fontSize: "calc(13px * var(--skala-teks, 1))",
+                      }}
+                    >
+                      <span>
+                        {n.tanggal} · {n.kegiatan}
+                        {n.pengisiNama ? ` · ${n.pengisiNama}` : ""}
+                      </span>
+                      <strong style={{ fontVariantNumeric: "tabular-nums" }}>
+                        {formatNilai(n.nilai)}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <h3 className="diniyyah-subbagian">Nilai ujian</h3>
+              {ujian.length === 0 ? (
+                <p>Belum ada nilai ujian untuk santri ini.</p>
+              ) : (
+                <div style={{ display: "grid", gap: 6 }}>
+                  {ujian.map((u) => (
+                    <div
+                      key={u.id}
+                      className={styles.gradeRow}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 10,
+                        flexWrap: "wrap",
+                        paddingBottom: 6,
+                        borderBottom: "1px solid var(--garis)",
+                        fontSize: "calc(13px * var(--skala-teks, 1))",
+                      }}
+                    >
+                      <span>
+                        {u.semesterNama} ({LABEL_SEMESTER[u.jenisSemester]}) ·{" "}
+                        {u.kegiatan}
+                        {u.pengisiNama ? ` · ${u.pengisiNama}` : ""}
+                      </span>
+                      <strong style={{ fontVariantNumeric: "tabular-nums" }}>
+                        {formatNilai(u.nilai)}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+
+      {/* Tambah kegiatan — hanya admin & pengajar ekstrakurikuler
+          (mode contoh: boleh, datanya fiktif). Terlipat agar kartu
+          kerja harian tetap ringkas, pola "Kelola mata pelajaran". */}
+      {bolehKelolaKegiatan && (
+        <details className="rincian" style={{ marginTop: 14 }}>
+          <summary>Kelola kegiatan</summary>
+          <div>
+            {daftarKegiatan.length > 0 ? (
+              <div style={{ display: "grid", gap: 8 }}>
+                {daftarKegiatan.map((k) => (
+                  <div
+                    key={k.id}
+                    className={styles.gradeRow}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: 10,
+                      flexWrap: "wrap",
+                      paddingBottom: 8,
+                      borderBottom: "1px solid var(--garis)",
+                      fontSize: "calc(13px * var(--skala-teks, 1))",
+                    }}
+                  >
+                    <strong>{k.nama}</strong>
+                    <span
+                      style={{ color: "var(--teks-redup)", fontSize: 12 }}
+                    >
+                      {k.aktif ? "aktif" : "nonaktif"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p style={{ margin: 0 }}>
+                Belum ada kegiatan terdaftar — tambahkan yang pertama di
+                bawah ini.
+              </p>
+            )}
+            <div
+              style={{
+                display: "flex",
+                gap: 8,
+                flexWrap: "wrap",
+                alignItems: "center",
+                marginTop: 12,
+              }}
+            >
+              <input
+                type="text"
+                value={namaKegiatanBaru}
+                onChange={(e) => setNamaKegiatanBaru(e.target.value)}
+                placeholder="Nama kegiatan baru, mis. Robotik"
+                aria-label="Nama kegiatan baru"
+                className="masukan"
+                style={{ minHeight: 44, flex: "1 1 200px" }}
+              />
+              <button
+                type="button"
+                className="tombol"
+                onClick={() => void tanganiTambahKegiatan()}
+                disabled={sibukKegiatan || !namaKegiatanBaru.trim()}
+              >
+                {sibukKegiatan && <Putaran />} Tambah kegiatan
+              </button>
+            </div>
+            {pesanKegiatan && (
+              <p
+                className="catatan-kaki"
+                role="status"
+                style={{ marginTop: 10 }}
+              >
+                {pesanKegiatan}
+              </p>
+            )}
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}

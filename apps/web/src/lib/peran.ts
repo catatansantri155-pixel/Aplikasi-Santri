@@ -8,6 +8,7 @@ export const PERAN = {
   ADMIN: "admin",
   PENGAJAR_HIFZH: "pengajar_hifzh",
   PENGAJAR_DINIYYAH: "pengajar_diniyyah",
+  PENGAJAR_EKSTRAKURIKULER: "pengajar_ekstrakurikuler",
   MUSYRIF: "musyrif",
   WALI: "wali",
 } as const;
@@ -18,6 +19,7 @@ export const LABEL_PERAN: Record<Peran, string> = {
   admin: "Admin Utama",
   pengajar_hifzh: "Pengajar Hifzh",
   pengajar_diniyyah: "Pengajar Diniyyah",
+  pengajar_ekstrakurikuler: "Pengajar Ekstrakurikuler",
   musyrif: "Musyrif",
   wali: "Orang Tua / Wali",
 };
@@ -26,6 +28,7 @@ export const SEMUA_PERAN: Peran[] = [
   PERAN.ADMIN,
   PERAN.PENGAJAR_HIFZH,
   PERAN.PENGAJAR_DINIYYAH,
+  PERAN.PENGAJAR_EKSTRAKURIKULER,
   PERAN.MUSYRIF,
   PERAN.WALI,
 ];
@@ -38,6 +41,8 @@ export const RINGKASAN_PERAN: Record<Peran, string> = {
     "Mengisi kehadiran sesi hifzh, setoran hafalan (Buku Hafalan), dan ujian hifzh semester; melihat semua santri.",
   pengajar_diniyyah:
     "Mengisi kehadiran sesi diniyyah, nilai harian, dan nilai ujian semester; melihat semua santri.",
+  pengajar_ekstrakurikuler:
+    "Mengisi kehadiran dan penilaian kegiatan ekstrakurikuler; melihat semua santri.",
   musyrif:
     "Mengisi catatan keseharian santri (akhlaq, adab, ibadah shalat, dan lainnya); melihat semua santri.",
   wali:
@@ -49,6 +54,7 @@ export const PERAN_STAF: Peran[] = [
   PERAN.ADMIN,
   PERAN.PENGAJAR_HIFZH,
   PERAN.PENGAJAR_DINIYYAH,
+  PERAN.PENGAJAR_EKSTRAKURIKULER,
   PERAN.MUSYRIF,
 ];
 

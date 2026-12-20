@@ -9,7 +9,8 @@ import { Putaran, RangkaKartu } from "@/components/Muat";
 
 /**
  * Halaman Kehadiran — Jalur C, Tahap 2.
- * 1) Formulir cepat: pilih tanggal + sesi (hifzh/diniyyah + slot jadwal),
+ * 1) Formulir cepat: pilih tanggal + sesi (hifzh/diniyyah/
+ *    ekstrakurikuler + slot jadwal),
  *    lalu beri status H/S/I/A/T untuk satu kelas dan simpan sekaligus.
  * 2) Revisi status: HANYA tampil untuk peran admin. Perubahan status
  *    diajukan lewat lapisan data yang memanggil RPC revisi_kehadiran()
@@ -39,15 +40,15 @@ import { Putaran, RangkaKartu } from "@/components/Muat";
  * di src/lib/akses.ts; mode contoh tidak berubah.
  *
  * Gerbang jenis sesi (perintah user 21 Nov 2026): halaman ini dipakai
- * bersama admin + kedua pengajar, tetapi sebelumnya kedua pengajar
- * bisa berpindah ke sesi milik peran lain dan membaca baris
+ * bersama admin + para pengajar, tetapi sebelumnya pengajar bisa
+ * berpindah ke sesi milik peran lain dan membaca baris
  * tersimpannya — kebocoran tampilan lintas peran. Kini jenis sesi
  * yang tampil & termuat mengikuti daftarSesiUntukPeran di
  * src/lib/akses.ts: pengajar hifzh hanya sesi hifzh, pengajar
- * diniyyah hanya sesi diniyyah (tanpa pemindah sesi), admin tetap
- * kedua sesi dengan pemisah yang jelas. Data tidak dimuat sama
- * sekali sebelum profil diketahui, agar tidak ada kedipan data
- * sesi peran lain.
+ * diniyyah hanya sesi diniyyah, pengajar ekstrakurikuler hanya sesi
+ * ekstrakurikuler (tanpa pemindah sesi), admin tetap semua sesi
+ * dengan pemisah yang jelas. Data tidak dimuat sama sekali sebelum
+ * profil diketahui, agar tidak ada kedipan data sesi peran lain.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PenandaTahap from "@/components/PenandaTahap";
@@ -116,7 +117,7 @@ function formatTanggalRingkas(tanggalIso: string): string {
 
 /**
  * Gerbang peran modul (src/lib/akses.ts): halaman Kehadiran hanya
- * dirender untuk admin & kedua pengajar; musyrif/wali menerima pesan
+ * dirender untuk admin & para pengajar; musyrif/wali menerima pesan
  * penolakan dari PenjagaModul dan form isian tidak dirender sama
  * sekali — termasuk revisi, yang di dalam halaman tetap khusus admin.
  */
@@ -390,7 +391,9 @@ function IsiHalamanKehadiran() {
       <header className="master-modul-hero"><div><h1 className="judul-halaman">Kehadiran</h1>
       <p className="subjudul">
         {sesiBoleh.length > 1
-          ? "Isi kehadiran santri untuk sesi hifzh dan diniyyah."
+          ? `Isi kehadiran santri untuk sesi ${sesiBoleh
+              .map((jenis) => LABEL_SESI[jenis].toLowerCase())
+              .join(", ")}.`
           : `Isi kehadiran santri untuk sesi ${LABEL_SESI[sesiEfektif].toLowerCase()} — sesuai peran Anda.`}
       </p></div></header>
 

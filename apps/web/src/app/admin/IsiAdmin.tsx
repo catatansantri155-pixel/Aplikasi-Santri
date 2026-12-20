@@ -24,8 +24,12 @@ import { RangkaKartu, Putaran } from "@/components/Muat";
  *    yang tertaut kepadanya, tambah & lepas tautan. Akun wali kini
  *    dibuat lewat tab Akun di panel ini atau didaftarkan sendiri
  *    oleh wali di halaman /daftar — bukan lagi panel Supabase.
- * 4) Akun: pembuatan akun staf (pengajar hifzh/diniyyah, musyrif;
- *    wali bila perlu) oleh admin lewat route server
+ * 4) Akun: pembuatan akun staf (pengajar hifzh/diniyyah/
+ *    ekstrakurikuler, musyrif; wali bila perlu) oleh admin lewat
+ *    route server, dan pengaturan PERAN RANGKAP pengajar
+ *    (profiles.peran_tambahan, lib/data/peran-rangkap.ts) agar satu
+ *    akun dapat memegang beberapa peran pengajar dan memilih peran
+ *    aktifnya di kerangka.
  *    /api/admin/buat-akun (kunci layanan Supabase di env server).
  *    Kredensial hasil pembuatan punya tombol Salin untuk surel dan
  *    kata sandi, dan — perintah user 21 Nov 2026 — route mencatat
@@ -92,6 +96,13 @@ import {
   LABEL_STATUS_WHATSAPP,
   type AntreanWhatsapp,
 } from "@/lib/data/whatsapp";
+import {
+  PERAN_TAMBAHAN_BOLEH,
+  ambilAkunStafPeranRangkap,
+  simpanPeranTambahan,
+  type AkunStafPeranRangkap,
+  type PeranTambahan,
+} from "@/lib/data/peran-rangkap";
 import {
   ambilArsipKredensial,
   hapusArsipKredensial,
@@ -185,6 +196,7 @@ const DAFTAR_TAB_ADMIN: { kunci: TabAdmin; label: string; href: string; ikon: Na
 const PERAN_AKUN_BARU = [
   "pengajar_hifzh",
   "pengajar_diniyyah",
+  "pengajar_ekstrakurikuler",
   "musyrif",
   "wali",
 ] as const;
@@ -514,6 +526,80 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
   }
 
 
+  // Peran rangkap pengajar (tab Akun) — dimuat terpisah agar
+  // kegagalannya (mis. migrasi peran_tambahan belum diterapkan)
+  // tidak menggagalkan panel; pesannya tampil di bagiannya sendiri.
+  const [daftarStafRangkap, setDaftarStafRangkap] = useState<
+    AkunStafPeranRangkap[]
+  >([]);
+  const [drafRangkap, setDrafRangkap] = useState<
+    Record<string, PeranTambahan[]>
+  >({});
+  const [galatRangkap, setGalatRangkap] = useState<string | null>(null);
+  const [pesanRangkap, setPesanRangkap] = useState<string | null>(null);
+  const [contohRangkap, setContohRangkap] = useState(false);
+  const [simpanRangkapId, setSimpanRangkapId] = useState<string | null>(null);
+
+  const muatRangkap = useCallback(async () => {
+    try {
+      const hasil = await ambilAkunStafPeranRangkap();
+      setDaftarStafRangkap(hasil.data);
+      setDrafRangkap(
+        Object.fromEntries(
+          hasil.data.map((a) => [a.id, [...a.peranTambahan]]),
+        ),
+      );
+      setContohRangkap(hasil.sumberContoh);
+      setGalatRangkap(null);
+    } catch (e: unknown) {
+      setGalatRangkap(
+        e instanceof Error
+          ? e.message
+          : "Daftar peran rangkap belum dapat dimuat.",
+      );
+    }
+  }, []);
+
+  function alihDrafRangkap(akunId: string, peran: PeranTambahan) {
+    setPesanRangkap(null);
+    setDrafRangkap((lama) => {
+      const sekarang = lama[akunId] ?? [];
+      const berikut = sekarang.includes(peran)
+        ? sekarang.filter((p) => p !== peran)
+        : [...sekarang, peran];
+      return { ...lama, [akunId]: berikut };
+    });
+  }
+
+  async function tanganiSimpanRangkap(akun: AkunStafPeranRangkap) {
+    if (contohRangkap || simpanRangkapId) return;
+    setSimpanRangkapId(akun.id);
+    setPesanRangkap(null);
+    try {
+      const hasil = await simpanPeranTambahan(
+        akun,
+        drafRangkap[akun.id] ?? [],
+      );
+      setDaftarStafRangkap((lama) =>
+        lama.map((a) =>
+          a.id === akun.id ? { ...a, peranTambahan: hasil.data } : a,
+        ),
+      );
+      setDrafRangkap((lama) => ({ ...lama, [akun.id]: [...hasil.data] }));
+      setPesanRangkap(
+        hasil.data.length > 0
+          ? `Peran rangkap ${akun.nama} tersimpan: peran utama ${LABEL_PERAN[akun.peranUtama]}, tambahan ${hasil.data.map((p) => LABEL_PERAN[p]).join(", ")}. Ia dapat memilih peran aktif di kerangka aplikasi.`
+          : `Peran rangkap ${akun.nama} tersimpan: hanya peran utama ${LABEL_PERAN[akun.peranUtama]}, tanpa peran tambahan.`,
+      );
+    } catch (e: unknown) {
+      setPesanRangkap(
+        e instanceof Error ? e.message : "Gagal menyimpan peran rangkap.",
+      );
+    } finally {
+      setSimpanRangkapId(null);
+    }
+  }
+
   const muatSemua = useCallback(async () => {
     const [kelasHasil, santriHasil, semesterHasil, waliHasil, tautanHasil] =
       await Promise.all([
@@ -564,9 +650,9 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
     void muatAwal();
   }, [muatAwal]);
   useEffect(() => {
-    if (tab === "akun") { void muatArsip(); void muatGuru(); }
+    if (tab === "akun") { void muatArsip(); void muatGuru(); void muatRangkap(); }
     if (tab === "wali") void muatWhatsapp();
-  }, [tab, muatArsip, muatGuru, muatWhatsapp]);
+  }, [tab, muatArsip, muatGuru, muatRangkap, muatWhatsapp]);
 
   /* Kelompok santri per kelas, mengikuti urutan tingkat kelas. */
   const santriTersaring = useMemo(() => {
@@ -1705,7 +1791,8 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       <section className="admin-bagian admin-panel-v2">
         <h2>Buat akun pengguna</h2>
         <p>
-          Akun pengajar hifzh, pengajar diniyyah, dan musyrif dibuatkan
+          Akun pengajar hifzh, pengajar diniyyah, pengajar
+          ekstrakurikuler, dan musyrif dibuatkan
           admin di sini (wali juga dapat dibuatkan bila perlu; wali
           umumnya mendaftar sendiri di halaman Daftar). Sistem membuat
           kata sandi sementara yang kuat — serahkan langsung ke pemilik
@@ -1810,12 +1897,140 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       </section>
 
 
+      {/* ------------ Peran rangkap pengajar ------------ */}
+      <section className="admin-bagian admin-panel-v2">
+        <h2>Peran rangkap pengajar</h2>
+        <p>
+          Satu akun staf dapat memegang beberapa peran pengajar
+          sekaligus. Centang peran TAMBAHAN untuk tiap akun, lalu
+          simpan — peran utamanya tidak perlu dicentang, dan peran
+          admin/wali tidak dapat diberikan sebagai peran tambahan.
+          Pemilik akun memilih peran yang sedang dipakai lewat
+          pemilih Peran aktif di kerangka aplikasi; menu dan modul
+          mengikuti peran aktif itu.
+        </p>
+        {contohRangkap && (
+          <p className="catatan-kaki" role="status">
+            Mode contoh: daftar di bawah ini fiksi dan tidak dapat
+            diubah/disimpan. Hubungkan Supabase untuk mengatur peran
+            rangkap akun asli.
+          </p>
+        )}
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "10px 0" }}>
+          <button
+            type="button"
+            className="tombol tombol-sekunder"
+            onClick={() => void muatRangkap()}
+          >
+            <Ikon nama="muat-ulang" ukuran={17} /> Muat ulang daftar
+          </button>
+        </div>
+        {galatRangkap ? (
+          <p className="pesan-galat" role="alert">{galatRangkap}</p>
+        ) : daftarStafRangkap.length === 0 ? (
+          <p>Belum ada akun staf, atau daftarnya masih dimuat.</p>
+        ) : (
+          <div className={ui.list}>
+            {daftarStafRangkap.map((akun) => {
+              const draf = drafRangkap[akun.id] ?? [];
+              const berubah =
+                draf.length !== akun.peranTambahan.length ||
+                draf.some((p) => !akun.peranTambahan.includes(p));
+              return (
+                <div key={akun.id} className={ui.listCard}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                    <AvatarInisial nama={akun.nama} ukuran="kecil" />
+                    <div style={{ flex: "1 1 180px" }}>
+                      <div className="admin-nama-v2">{akun.nama}</div>
+                      <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
+                        Peran utama: {LABEL_PERAN[akun.peranUtama]}
+                        {akun.peranTambahan.length > 0
+                          ? ` · Tambahan: ${akun.peranTambahan.map((p) => LABEL_PERAN[p]).join(", ")}`
+                          : " · Tanpa peran tambahan"}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="tombol tombol-kecil"
+                      disabled={
+                        contohRangkap ||
+                        !berubah ||
+                        simpanRangkapId !== null
+                      }
+                      onClick={() => void tanganiSimpanRangkap(akun)}
+                    >
+                      {simpanRangkapId === akun.id
+                        ? "Menyimpan…"
+                        : "Simpan peran rangkap"}
+                    </button>
+                  </div>
+                  <fieldset
+                    style={{
+                      border: 0,
+                      margin: "10px 0 0",
+                      padding: 0,
+                      display: "flex",
+                      gap: 8,
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <legend
+                      style={{
+                        fontSize: "calc(12px * var(--skala-teks, 1))",
+                        color: "var(--teks-redup)",
+                        marginBottom: 6,
+                      }}
+                    >
+                      Peran tambahan {akun.nama}
+                    </legend>
+                    {PERAN_TAMBAHAN_BOLEH.map((peran) => {
+                      const utama = peran === akun.peranUtama;
+                      return (
+                        <label
+                          key={peran}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            padding: "6px 10px",
+                            border: "1px solid var(--garis)",
+                            borderRadius: 999,
+                            fontSize: "calc(12px * var(--skala-teks, 1))",
+                            opacity: utama || contohRangkap ? 0.65 : 1,
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={utama || draf.includes(peran)}
+                            disabled={utama || contohRangkap}
+                            onChange={() => alihDrafRangkap(akun.id, peran)}
+                            aria-label={`Peran tambahan ${LABEL_PERAN[peran]} untuk ${akun.nama}`}
+                          />
+                          {LABEL_PERAN[peran]}
+                          {utama ? " (utama)" : ""}
+                        </label>
+                      );
+                    })}
+                  </fieldset>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {pesanRangkap && (
+          <p className="catatan-kaki" role="status" style={{ marginTop: 10 }}>
+            {pesanRangkap}
+          </p>
+        )}
+      </section>
+
       {/* ------------ Unduh akun guru (khusus admin) ------------ */}
       <section className="admin-bagian admin-panel-v2">
         <h2>Unduh akun guru</h2>
         <p>
           Daftar email dan kata sandi semua guru (pengajar hifzh,
-          pengajar diniyyah, musyrif) dalam satu berkas, agar admin
+          pengajar diniyyah, pengajar ekstrakurikuler, musyrif)
+          dalam satu berkas, agar admin
           tidak memberi satu-satu manual. Hanya Admin Utama yang
           dapat mengunduhnya — simpan berkasnya di tempat aman dan
           jangan sebarkan ke grup.

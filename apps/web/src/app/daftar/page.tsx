@@ -12,7 +12,8 @@ import { Putaran } from "@/components/Muat";
  * (a) Sesi langsung ada (konfirmasi surel nonaktif): baris profiles
  *     (peran 'wali') disisipkan saat itu juga — diizinkan RLS oleh
  *     migrasi 0006 — lalu pesan sukses tampil di halaman ini.
- * (b) Tanpa sesi (konfirmasi surel aktif): nama disimpan sebagai
+ * (b) Tanpa sesi (konfirmasi surel aktif): nama dan nomor WhatsApp
+ *     (untuk notifikasi WhatsApp laporan anak) disimpan sebagai
  *     penanda tertunda localStorage `santri.daftarWali`; profil
  *     dilengkapi otomatis oleh halaman login setelah masuk pertama
  *     (lib/sesi.ts: cobaLengkapiProfilWaliTertunda).
@@ -26,6 +27,7 @@ import KolomSandi from "@/components/KolomSandi";
 import RangkaAuth from "@/components/RangkaAuth";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung } from "@/lib/data/santri";
+import { normalisasiNomorWhatsapp } from "@/lib/data/whatsapp";
 import { KUNCI_DAFTAR_WALI_TERTUNDA } from "@/lib/sesi";
 
 type Keadaan =
@@ -53,6 +55,7 @@ export default function HalamanDaftar() {
   const modeSupabase = supabaseTerhubung();
   const [nama, setNama] = useState("");
   const [email, setEmail] = useState("");
+  const [nomorWhatsapp, setNomorWhatsapp] = useState("");
   const [kataSandi, setKataSandi] = useState("");
   const [konfirmasi, setKonfirmasi] = useState("");
   const [galat, setGalat] = useState<string | null>(null);
@@ -72,6 +75,14 @@ export default function HalamanDaftar() {
       setGalat("Nama wali wajib diisi.");
       return;
     }
+    const nomorWhatsappTernormalisasi =
+      normalisasiNomorWhatsapp(nomorWhatsapp);
+    if (!nomorWhatsappTernormalisasi) {
+      setGalat(
+        "Nomor WhatsApp tidak valid. Isi nomor WhatsApp aktif diawali 08, misalnya 08xxxxxxxxxx, agar notifikasi laporan anak dapat dikirim ke nomor tersebut.",
+      );
+      return;
+    }
     if (kataSandi.length < 10) {
       setGalat("Kata sandi minimal 10 karakter.");
       return;
@@ -88,7 +99,10 @@ export default function HalamanDaftar() {
         password: kataSandi,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/callback?next=/login`,
-          data: { nama: nama.trim() },
+          data: {
+            nama: nama.trim(),
+            nomor_whatsapp: nomorWhatsappTernormalisasi,
+          },
         },
       });
       if (error) {
@@ -109,11 +123,16 @@ export default function HalamanDaftar() {
         setKeadaan({ jenis: "sukses-sesi" });
         return;
       }
-      // Jalur (b): menunggu konfirmasi surel → simpan nama tertunda.
+      // Jalur (b): menunggu konfirmasi surel → simpan nama dan nomor
+      // WhatsApp tertunda.
       try {
         localStorage.setItem(
           KUNCI_DAFTAR_WALI_TERTUNDA,
-          JSON.stringify({ nama: nama.trim(), email: email.trim() }),
+          JSON.stringify({
+            nama: nama.trim(),
+            email: email.trim(),
+            nomor_whatsapp: nomorWhatsappTernormalisasi,
+          }),
         );
       } catch {
         // Storage tidak tersedia: profil dilengkapi admin secara
@@ -133,16 +152,17 @@ export default function HalamanDaftar() {
     <RangkaAuth
       varian="daftar"
       langkah={[
-        "Isi data wali dan buat kata sandi",
+        "Isi data wali, nomor WhatsApp, dan buat kata sandi",
         "Masuk dengan akun yang baru dibuat",
-        "Admin menautkan akun Anda ke santri",
+        "Admin menautkan akun Anda ke santri, lalu notifikasi WhatsApp laporan anak dikirim ke nomor Anda",
       ]}
     >
       <div className="auth-kolom">
         <h1 className="auth-judul">Buat akun wali</h1>
         <p className="auth-sub">
-          Daftar untuk mengikuti perkembangan anak Anda. Akun pengajar dan
-          musyrif disiapkan oleh admin.
+          Daftar untuk mengikuti perkembangan anak Anda dan menerima
+          notifikasi WhatsApp laporan anak. Akun pengajar dan musyrif
+          disiapkan oleh admin.
         </p>
 
         {!modeSupabase && (
@@ -156,7 +176,9 @@ export default function HalamanDaftar() {
             </p>
             <p style={{ marginTop: 12 }}>
               Data anak Anda akan tampil setelah admin menautkan akun ini ke
-              santri. Hubungi admin pondok untuk proses penautan.
+              santri, dan notifikasi WhatsApp laporan anak akan dikirim ke
+              nomor WhatsApp yang Anda daftarkan. Hubungi admin pondok untuk
+              proses penautan.
             </p>
             <Link href="/" className="tombol tombol-besar tombol-penuh">
               Masuk ke beranda
@@ -172,8 +194,9 @@ export default function HalamanDaftar() {
             </p>
             <p style={{ marginTop: 12 }}>
               Setelah mengonfirmasi dan masuk pertama kali, profil wali Anda
-              dilengkapi otomatis. Data anak tampil setelah admin menautkan akun
-              Anda ke santri.
+              dilengkapi otomatis. Data anak tampil setelah admin menautkan
+              akun Anda ke santri, dan notifikasi WhatsApp laporan anak akan
+              dikirim ke nomor WhatsApp yang Anda daftarkan.
             </p>
             <Link href="/login" className="tombol tombol-besar tombol-penuh">
               Ke halaman masuk
@@ -184,8 +207,9 @@ export default function HalamanDaftar() {
         {keadaan.jenis === "formulir" && (
           <>
             <p className="akses-catatan">
-              Ikuti konfirmasi email bila diminta. Data anak akan tampil setelah
-              admin menautkan akun ini ke santri.
+              Ikuti konfirmasi email bila diminta. Data anak akan tampil
+              setelah admin menautkan akun ini ke santri. Nomor WhatsApp
+              dipakai untuk notifikasi WhatsApp laporan anak.
             </p>
             <form className="formulir" onSubmit={tanganiKirim}>
               <label>
@@ -210,6 +234,19 @@ export default function HalamanDaftar() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                />
+              </label>
+              <label>
+                Nomor WhatsApp
+                <input
+                  type="tel"
+                  name="nomor-whatsapp"
+                  autoComplete="tel"
+                  inputMode="tel"
+                  placeholder="08xxxxxxxxxx"
+                  required
+                  value={nomorWhatsapp}
+                  onChange={(e) => setNomorWhatsapp(e.target.value)}
                 />
               </label>
               <KolomSandi

@@ -32,6 +32,7 @@ import { createClient } from "@supabase/supabase-js";
 const PERAN_BOLEH_DIBUAT = [
   "pengajar_hifzh",
   "pengajar_diniyyah",
+  "pengajar_ekstrakurikuler",
   "musyrif",
   "wali",
 ] as const;
@@ -161,7 +162,7 @@ export async function POST(request: NextRequest) {
       return jsonPrivat(
         {
           error:
-            "Peran tidak dikenal. Peran yang dapat dibuat: pengajar hifzh, pengajar diniyyah, musyrif, atau wali.",
+            "Peran tidak dikenal. Peran yang dapat dibuat: pengajar hifzh, pengajar diniyyah, pengajar ekstrakurikuler, musyrif, atau wali.",
         },
         400,
       );

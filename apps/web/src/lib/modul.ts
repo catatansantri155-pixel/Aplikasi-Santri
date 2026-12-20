@@ -47,6 +47,15 @@ export const DAFTAR_MODUL: InfoModul[] = [
     warna: "hijau",
   },
   {
+    href: "/ekstrakurikuler",
+    label: "Ekstrakurikuler",
+    keterangan:
+      "Kegiatan komputer dan bela diri, kehadiran serta penilaian per santri.",
+    modul: "ekstrakurikuler",
+    ikon: "bintang",
+    warna: "emas",
+  },
+  {
     href: "/olahraga",
     label: "Olahraga",
     keterangan: "Sesi olahraga Ahad & Kamis pagi dan kehadiran per santri.",
