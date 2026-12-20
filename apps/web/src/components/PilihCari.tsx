@@ -15,7 +15,10 @@
  * Daftar dipilih lewat klik (bukan pointerdown) agar sentuhan
  * untuk menggulir daftar di HP tidak ikut memilih opsi. Nilai yang
  * dikirim ke pemanggil sama persis dengan <select> sebelumnya,
- * jadi validasi form tidak berubah. Bila `name` diberikan, nilai
+ * jadi validasi form tidak berubah. Daftar meniru lembar dropdown
+ * asli HP (contoh user 20 Des 2026): panel gelap membulat besar,
+ * opsi putih besar bergaris pemisah, radio kanan hijau untuk
+ * terpilih; dropdown pendek tetap <select> asli. Bila `name` diberikan, nilai
  * ikut terkirim lewat input tersembunyi (form tanpa state).
  */
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -229,7 +232,13 @@ export default function PilihCari({
                   if (e.pointerType === "mouse") setSorot(i);
                 }}
               >
-                {o.label}
+                <span>{o.label}</span>
+                <span
+                  aria-hidden="true"
+                  className={`${styles.radio} ${
+                    o.nilai === nilai ? styles.radioTerpilih : ""
+                  }`}
+                />
               </li>
             ))
           )}
