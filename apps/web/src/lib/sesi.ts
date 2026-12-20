@@ -78,6 +78,26 @@ export async function ambilProfilLogin(): Promise<ProfilLogin | null> {
     // Penanda lokal khusus uji tangkapan layar switch peran wali;
     // hanya dibaca tanpa env Supabase, inert di produksi.
     try {
+      // Penanda uji menu gabungan peran rangkap (kasus Idris) dan
+      // akun satu peran; inert di produksi seperti penanda wali.
+      const contohRangkap = localStorage.getItem(
+        "santri.contohProfilRangkap",
+      );
+      if (contohRangkap === "idris" || contohRangkap === "satu") {
+        const semuaPeran: Peran[] =
+          contohRangkap === "idris"
+            ? ["pengajar_hifzh", "pengajar_diniyyah", "musyrif"]
+            : ["pengajar_diniyyah"];
+        return {
+          id: `contoh-${contohRangkap}`,
+          nama: contohRangkap === "idris" ? "Idris (contoh)" : "Ustadz Contoh",
+          peran: bacaPeranAktif(semuaPeran, semuaPeran[0]),
+          peranUtama: semuaPeran[0],
+          semuaPeran,
+          nomorWhatsapp: null,
+          email: null,
+        };
+      }
       if (localStorage.getItem("santri.contohProfilWali") === "1") {
         const semuaPeran: Peran[] = ["pengajar_hifzh", "wali"];
         return {

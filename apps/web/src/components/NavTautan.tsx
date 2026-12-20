@@ -28,13 +28,18 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  bolehAksesModul,
+  bolehAksesModulSemuaPeran,
   modulUntukSemuaPeran,
+  peranPemilikModul,
   type KunciModul,
 } from "@/lib/akses";
 import { supabaseTerhubung } from "@/lib/data/santri";
 import { buatKlienBrowser } from "@/lib/supabase/client";
-import { ambilProfilLogin, type ProfilLogin } from "@/lib/sesi";
+import {
+  ambilProfilLogin,
+  aturPeranAktif,
+  type ProfilLogin,
+} from "@/lib/sesi";
 import { Ikon, type NamaIkon } from "@/components/Ikon";
 
 export const TAUTAN_NAV: {
@@ -64,7 +69,20 @@ export default function NavTautan() {
   const profilRef = useRef<ProfilLogin | null>(null);
 
   useEffect(() => {
-    if (modeContoh) return;
+    if (modeContoh) {
+      // Mode contoh biasa: semua tautan. Penanda profil contoh
+      // rangkap/satu peran aktif: saring gabungan seperti produksi.
+      let hidup = true;
+      ambilProfilLogin().then((p) => {
+        if (hidup && p) {
+          profilRef.current = p;
+          setProfil(p);
+        }
+      });
+      return () => {
+        hidup = false;
+      };
+    }
     let aktif = true;
     const supabase = buatKlienBrowser();
 
@@ -123,12 +141,13 @@ export default function NavTautan() {
   }, [modeContoh, pathname]);
 
   const tautanTampil = TAUTAN_NAV.filter((tautan) => {
-    if (modeContoh) return true;
+    if (modeContoh && !profil) return true;
     if (!cekSelesai || !profil) {
       // Profil belum diketahui: tampilkan hanya yang aman untuk semua.
       return modulUntukSemuaPeran(tautan.modul);
     }
-    return bolehAksesModul(profil.peran, tautan.modul);
+    // Menu gabungan: modul semua peran yang dimiliki tampil.
+    return bolehAksesModulSemuaPeran(profil.semuaPeran, tautan.modul);
   });
 
   return (
@@ -145,6 +164,16 @@ export default function NavTautan() {
           <Link
             key={tautan.href}
             href={tautan.href}
+            onClick={() => {
+              // Klik modul peran lain: peran aktif ikut berpindah.
+              const pemilik = peranPemilikModul(
+                profil?.semuaPeran,
+                profil?.peran,
+                tautan.modul,
+              );
+              if (pemilik && pemilik !== profil?.peran)
+                aturPeranAktif(pemilik);
+            }}
             className={`nav-tautan${aktif ? " nav-tautan--aktif" : ""}`}
             aria-current={aktif ? "page" : undefined}
           >

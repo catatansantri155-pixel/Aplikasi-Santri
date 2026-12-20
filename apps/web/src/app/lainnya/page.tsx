@@ -8,22 +8,27 @@ import Image from "next/image";
 import PenjagaModul from "@/components/PenjagaModul";
 import { gambarMenu, modulBeranda } from "@/lib/beranda";
 import { fiturTambahan } from "@/lib/fitur-tambahan";
-import { ambilProfilLogin } from "@/lib/sesi";
+import { ambilProfilLogin, aturPeranAktif } from "@/lib/sesi";
+import { peranPemilikModul, type KunciModul } from "@/lib/akses";
 import { supabaseTerhubung } from "@/lib/data/santri";
 import type { Peran } from "@/lib/peran";
 export default function Lainnya() {
   const [peran, setPeran] = useState<Peran | null>(
     !supabaseTerhubung() ? "admin" : null,
   );
+  const [semuaPeran, setSemuaPeran] = useState<Peran[] | null>(
+    !supabaseTerhubung() ? ["admin"] : null,
+  );
   const [galat, setGalat] = useState("");
   const [cari, setCari] = useState("");
   useEffect(() => {
     let hidup = true;
-    if (supabaseTerhubung())
-      ambilProfilLogin()
+    ambilProfilLogin()
         .then((p) => {
           if (hidup) {
+            if (!supabaseTerhubung() && !p) return;
             setPeran(p?.peran ?? null);
+            setSemuaPeran(p?.semuaPeran ?? null);
             if (!p)
               setGalat(
                 "Profil belum dapat dimuat. Silakan muat ulang halaman.",
@@ -41,17 +46,18 @@ export default function Lainnya() {
   const kelompok = [
     {
       judul: "Fitur tambahan",
-      items: fiturTambahan(peran).map((f) => ({
+      items: fiturTambahan(semuaPeran).map((f) => ({
         ...f,
         gambar: `/images/fitur/${f.gambar}.webp`,
       })),
     },
     {
       judul: "Modul pondok",
-      items: modulBeranda(peran).map((m) => ({
+      items: modulBeranda(semuaPeran).map((m) => ({
         href: m.href,
         label: m.label,
         gambar: gambarMenu(m),
+        akses: m.modul,
       })),
     },
   ];
@@ -74,7 +80,10 @@ export default function Lainnya() {
           <h2>{k.judul}</h2>
           <div className="fitur-bulat-kisi">
             {k.items.map((f) => (
-              <Link className="fitur-bulat" key={f.href} href={f.href}>
+              <Link className="fitur-bulat" key={f.href} href={f.href} onClick={() => {
+                const pemilik = peranPemilikModul(semuaPeran, peran, f.akses as KunciModul);
+                if (pemilik && pemilik !== peran) aturPeranAktif(pemilik);
+              }}>
                 <span>
                   <Image src={f.gambar} alt="" width={120} height={120} />
                 </span>

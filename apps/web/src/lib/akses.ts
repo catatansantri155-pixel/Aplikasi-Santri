@@ -151,6 +151,36 @@ export function bolehAksesModul(
 }
 
 /**
+ * Menu gabungan peran rangkap (keputusan user 21 Des 2026): modul
+ * tampil/bisa dibuka bila SALAH SATU peran yang dimiliki berhak,
+ * bukan hanya peran aktif. Kasus Idris (hifzh+diniyyah+musyrif):
+ * Diniyyah keluar tanpa switch dulu.
+ */
+export function bolehAksesModulSemuaPeran(
+  semuaPeran: Peran[] | null | undefined,
+  modul: KunciModul,
+): boolean {
+  if (!semuaPeran?.length) return false;
+  return semuaPeran.some((peran) => bolehAksesModul(peran, modul));
+}
+
+/**
+ * Peran pemilik modul untuk perpindahan peran aktif otomatis saat
+ * modul diklik/dibuka: peran aktif dipertahankan bila sudah berhak;
+ * selain itu peran pertama yang dimiliki dan berhak atas modul ini.
+ * Null bila tidak ada peran yang berhak.
+ */
+export function peranPemilikModul(
+  semuaPeran: Peran[] | null | undefined,
+  peranAktif: Peran | null | undefined,
+  modul: KunciModul,
+): Peran | null {
+  if (!semuaPeran?.length) return null;
+  if (peranAktif && bolehAksesModul(peranAktif, modul)) return peranAktif;
+  return semuaPeran.find((peran) => bolehAksesModul(peran, modul)) ?? null;
+}
+
+/**
  * True bila modul boleh dibuka SEMUA peran. Dipakai saat profil belum
  * termuat: hanya modul semacam ini yang aman ditampilkan (tidak ada
  * kedipan fitur terlarang untuk peran mana pun).

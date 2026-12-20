@@ -1,4 +1,4 @@
-import { bolehAksesModul, type KunciModul } from "@/lib/akses";
+import { bolehAksesModulSemuaPeran, type KunciModul } from "@/lib/akses";
 import type { Peran } from "@/lib/peran";
 /** Katalog layanan tambahan; pilihan beranda diatur terpisah sesuai peran. */
 const FITUR: {
@@ -51,6 +51,7 @@ const FITUR: {
   },
   { href: "/akun", label: "Akun", gambar: "akun", akses: "akun" },
 ];
-export function fiturTambahan(peran: Peran | null) {
-  return FITUR.filter((f) => bolehAksesModul(peran, f.akses));
+export function fiturTambahan(peran: Peran | Peran[] | null) {
+  const semuaPeran = peran ? (Array.isArray(peran) ? peran : [peran]) : [];
+  return FITUR.filter((f) => bolehAksesModulSemuaPeran(semuaPeran, f.akses));
 }

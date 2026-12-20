@@ -1,4 +1,4 @@
-import { bolehAksesModul } from "@/lib/akses";
+import { bolehAksesModulSemuaPeran } from "@/lib/akses";
 import { DAFTAR_MODUL, type InfoModul } from "@/lib/modul";
 import type { Peran } from "@/lib/peran";
 import type { Santri } from "@/lib/data/santri";
@@ -16,9 +16,14 @@ const URUTAN = [
 ];
 
 /** Satu urutan menu seperti mockup, tetap disaring dengan peta akses aplikasi. */
-export function modulBeranda(peran: Peran | null): InfoModul[] {
-  if (!peran) return [];
-  return DAFTAR_MODUL.filter((m) => bolehAksesModul(peran, m.modul)).sort(
+export function modulBeranda(
+  peran: Peran | Peran[] | null,
+): InfoModul[] {
+  const semuaPeran = peran ? (Array.isArray(peran) ? peran : [peran]) : [];
+  if (!semuaPeran.length) return [];
+  return DAFTAR_MODUL.filter((m) =>
+    bolehAksesModulSemuaPeran(semuaPeran, m.modul),
+  ).sort(
     (a, b) => URUTAN.indexOf(a.modul) - URUTAN.indexOf(b.modul),
   );
 }
@@ -50,8 +55,11 @@ export function cariDiBeranda(
 }
 
 /** Pertahankan modul lama; lengkapi menjadi sedikitnya delapan pintu berizin. */
-export function menuUtamaBeranda(peran: Peran | null): InfoModul[] {
-  if (!peran) return [];
+export function menuUtamaBeranda(
+  peran: Peran | Peran[] | null,
+): InfoModul[] {
+  const semuaPeran = peran ? (Array.isArray(peran) ? peran : [peran]) : [];
+  if (!semuaPeran.length) return [];
   const hasil = [...modulBeranda(peran)];
   const ekstra: InfoModul[] = [
     {
@@ -111,7 +119,7 @@ export function menuUtamaBeranda(peran: Peran | null): InfoModul[] {
   ];
   for (const m of ekstra) {
     if (
-      bolehAksesModul(peran, m.modul) &&
+      bolehAksesModulSemuaPeran(semuaPeran, m.modul) &&
       (hasil.length < 8 || m.modul === "kalender" || m.modul === "kesehatan")
     )
       hasil.push(m);
@@ -119,7 +127,9 @@ export function menuUtamaBeranda(peran: Peran | null): InfoModul[] {
   return hasil;
 }
 /** Tujuh pintu yang benar-benar tampil; tombol Lainnya terpisah. */
-export function menuTampilBeranda(peran: Peran | null): InfoModul[] {
+export function menuTampilBeranda(
+  peran: Peran | Peran[] | null,
+): InfoModul[] {
   return menuUtamaBeranda(peran).filter((m) => m.href !== "/lainnya").slice(0, 7);
 }
 

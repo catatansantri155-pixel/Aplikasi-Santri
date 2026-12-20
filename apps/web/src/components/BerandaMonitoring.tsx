@@ -9,7 +9,8 @@ import BannerUtamaBeranda from "@/components/BannerUtamaBeranda";
 import InformasiPondok from "@/components/InformasiPondok";
 import { Ikon } from "@/components/Ikon";
 import { cariDiBeranda, menuUtamaBeranda, menuTampilBeranda, gambarMenu } from "@/lib/beranda";
-import type { ProfilLogin } from "@/lib/sesi";
+import { aturPeranAktif, type ProfilLogin } from "@/lib/sesi";
+import { peranPemilikModul, type KunciModul } from "@/lib/akses";
 import type { Santri } from "@/lib/data/santri";
 
 export interface StatistikBeranda {
@@ -21,7 +22,10 @@ export interface StatistikBeranda {
 }
 
 interface Props {
-  profil: (Pick<ProfilLogin, "nama" | "peran"> & { id?: string }) | null;
+  profil:
+    | (Pick<ProfilLogin, "nama" | "peran"> &
+        Partial<Pick<ProfilLogin, "semuaPeran">> & { id?: string })
+    | null;
   memuatProfil: boolean;
   memuatData: boolean;
   modeContoh: boolean;
@@ -41,14 +45,22 @@ export default function BerandaMonitoring({
   onMuatUlang,
 }: Props) {
   const [pencarian, setPencarian] = useState("");
+  // Menu gabungan: modul semua peran yang dimiliki tampil.
+  const semuaPeran = profil?.semuaPeran ?? (profil ? [profil.peran] : null);
   const modul = useMemo(
-    () => menuUtamaBeranda(profil?.peran ?? null),
-    [profil?.peran],
+    () => menuUtamaBeranda(semuaPeran),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [semuaPeran?.join(",")],
   );
   const menuTampil = useMemo(
-    () => menuTampilBeranda(profil?.peran ?? null),
-    [profil?.peran],
+    () => menuTampilBeranda(semuaPeran),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [semuaPeran?.join(",")],
   );
+  const pindahKePemilik = (modulKlik: KunciModul) => {
+    const pemilik = peranPemilikModul(semuaPeran, profil?.peran, modulKlik);
+    if (pemilik && pemilik !== profil?.peran) aturPeranAktif(pemilik);
+  };
   const hasil = useMemo(
     () => cariDiBeranda(pencarian, modul, santri),
     [pencarian, modul, santri],
@@ -124,7 +136,7 @@ export default function BerandaMonitoring({
               <div className="hasil-cari-kelompok">
                 <h2>Modul</h2>
                 {hasil.modul.map((m) => (
-                  <Link key={m.href} href={m.href}>
+                  <Link key={m.href} href={m.href} onClick={() => pindahKePemilik(m.modul)}>
                     <Ikon nama={m.ikon} ukuran={18} />
                     <span>{m.label}</span>
                     <Ikon nama="chevron-kanan" ukuran={14} />
@@ -221,6 +233,7 @@ export default function BerandaMonitoring({
                   <Link
                     key={m.href}
                     href={m.href}
+                    onClick={() => pindahKePemilik(m.modul)}
                     className="beranda-menu-item"
                     data-panduan={`menu:${m.href}`}
                   >

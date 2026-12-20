@@ -24,12 +24,17 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   PESAN_TIDAK_ADA_AKSES,
-  bolehAksesModul,
+  bolehAksesModulSemuaPeran,
+  peranPemilikModul,
   type KunciModul,
 } from "@/lib/akses";
 import { supabaseTerhubung } from "@/lib/data/santri";
 import { LABEL_PERAN } from "@/lib/peran";
-import { ambilProfilLogin, type ProfilLogin } from "@/lib/sesi";
+import {
+  ambilProfilLogin,
+  aturPeranAktif,
+  type ProfilLogin,
+} from "@/lib/sesi";
 
 export default function PenjagaModul({
   modul,
@@ -48,13 +53,24 @@ export default function PenjagaModul({
     (async () => {
       const p = await ambilProfilLogin();
       if (!aktif) return;
+      // Modul milik peran lain yang dimiliki (menu gabungan / URL
+      // langsung): peran aktif berpindah ke pemiliknya lalu halaman
+      // dimuat ulang agar isi modul membaca peran yang benar.
+      const pemilik = p
+        ? peranPemilikModul(p.semuaPeran, p.peran, modul)
+        : null;
+      if (p && pemilik && pemilik !== p.peran) {
+        aturPeranAktif(pemilik);
+        window.location.reload();
+        return;
+      }
       setProfil(p);
       setCekSelesai(true);
     })();
     return () => {
       aktif = false;
     };
-  }, [modeContoh]);
+  }, [modeContoh, modul]);
 
   if (modeContoh) return <>{children}</>;
   if (!cekSelesai) {
@@ -65,7 +81,7 @@ export default function PenjagaModul({
     // merender isi modul apa pun di sela pengalihan itu.
     return null;
   }
-  if (!bolehAksesModul(profil.peran, modul)) {
+  if (!bolehAksesModulSemuaPeran(profil.semuaPeran, modul)) {
     return (
       <section className="kartu">
         <h2>Akses dibatasi</h2>

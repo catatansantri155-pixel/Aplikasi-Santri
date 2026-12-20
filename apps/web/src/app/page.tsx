@@ -24,7 +24,6 @@ export default function HalamanBeranda() {
   const [santri, setSantri] = useState<Santri[]>([]);
 
   useEffect(() => {
-    if (modeContoh) return;
     let aktif = true;
     ambilProfilLogin()
       .then((p) => { if (aktif) setProfil(p); })
@@ -56,7 +55,7 @@ export default function HalamanBeranda() {
   }, [modeContoh, profil, percobaan]);
 
   const identitas = modeContoh
-    ? { nama: "Pengguna Contoh", peran: "admin" as const }
+    ? (profil ?? { nama: "Pengguna Contoh", peran: "admin" as const })
     : profil;
   const sedangMemuatSantri = memuatProfil || (!!identitas && memuatData);
   const ulangi = () => setPercobaan((n) => n + 1);
