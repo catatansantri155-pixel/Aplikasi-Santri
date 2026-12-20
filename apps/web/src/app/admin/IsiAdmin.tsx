@@ -192,6 +192,64 @@ const DAFTAR_TAB_ADMIN: { kunci: TabAdmin; label: string; href: string; ikon: Na
   { kunci: "akun", label: "Akun", href: "/admin?tab=akun", ikon: "gembok" },
 ];
 
+/**
+ * Sub-halaman tab Akun (perintah user 21 Des 2026): tab Akun dulu
+ * satu halaman panjang berisi empat bagian bertumpuk; kini tab Akun
+ * menampilkan menu pilihan dan tiap pilihan halaman sendiri lewat
+ * query ?tab=akun&bagian=... — pola query yang sama dengan tab.
+ */
+export type BagianAkun =
+  | "menu"
+  | "buat"
+  | "peran"
+  | "guru"
+  | "orangtua"
+  | "arsip";
+
+const DAFTAR_BAGIAN_AKUN: {
+  kunci: Exclude<BagianAkun, "menu">;
+  label: string;
+  keterangan: string;
+  href: string;
+  ikon: NamaIkon;
+}[] = [
+  {
+    kunci: "buat",
+    label: "Membuat Akun",
+    keterangan: "Buat akun pengajar, musyrif, dan orang tua/wali",
+    href: "/admin?tab=akun&bagian=buat",
+    ikon: "akun",
+  },
+  {
+    kunci: "peran",
+    label: "Peran Guru",
+    keterangan: "Peran rangkap: satu akun memegang beberapa peran",
+    href: "/admin?tab=akun&bagian=peran",
+    ikon: "lapisan",
+  },
+  {
+    kunci: "guru",
+    label: "Akun Guru",
+    keterangan: "Unduh, slip PDF, salin teks, dan reset sandi guru",
+    href: "/admin?tab=akun&bagian=guru",
+    ikon: "diniyyah",
+  },
+  {
+    kunci: "orangtua",
+    label: "Penautan Orang Tua",
+    keterangan: "Tautkan akun orang tua/wali ke santri anaknya",
+    href: "/admin?tab=akun&bagian=orangtua",
+    ikon: "hati",
+  },
+  {
+    kunci: "arsip",
+    label: "Arsip Kredensial",
+    keterangan: "Email dan kata sandi awal akun yang dibuat admin",
+    href: "/admin?tab=akun&bagian=arsip",
+    ikon: "gembok",
+  },
+];
+
 /** Peran yang dapat dibuatkan akun oleh admin dari tab Akun. */
 const PERAN_AKUN_BARU = [
   "pengajar_hifzh",
@@ -202,7 +260,13 @@ const PERAN_AKUN_BARU = [
 ] as const;
 type PeranAkunBaru = (typeof PERAN_AKUN_BARU)[number];
 
-export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
+export default function IsiHalamanAdmin({
+  tab,
+  bagianAkun = "menu",
+}: {
+  tab: TabAdmin;
+  bagianAkun?: BagianAkun;
+}) {
   const [, setProfil] = useState<ProfilSaya | null>(null);
   const [daftarKelas, setDaftarKelas] = useState<KelasRingkasan[]>([]);
   const [semuaSantri, setSemuaSantri] = useState<Santri[]>([]);
@@ -717,8 +781,9 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
   }, [muatAwal]);
   useEffect(() => {
     if (tab === "akun") { void muatArsip(); void muatGuru(); void muatRangkap(); }
-    if (tab === "wali") void muatWhatsapp();
-  }, [tab, muatArsip, muatGuru, muatRangkap, muatWhatsapp]);
+    if (tab === "wali" || (tab === "akun" && bagianAkun === "orangtua"))
+      void muatWhatsapp();
+  }, [tab, bagianAkun, muatArsip, muatGuru, muatRangkap, muatWhatsapp]);
 
   /* Kelompok santri per kelas, mengikuti urutan tingkat kelas. */
   const santriTersaring = useMemo(() => {
@@ -1100,6 +1165,171 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       );
     }
   }
+
+  /**
+   * Isi penautan orang tua: formulir tambah tautan + daftar
+   * orang tua/wali (lepas tautan, nomor WhatsApp). Dulu di tab
+   * Wali; kini penautan utama di Akun > Penautan Orang Tua,
+   * tab Wali khusus saklar/antrean/rekap laporan WhatsApp.
+   */
+  const isiPenautanOrangTua = (
+    <>
+        <details className={ui.editor} id="tambah-tautan"><summary><span><Ikon nama="akun" ukuran={18} /> Tambah tautan</span><Ikon nama="chevron-kanan" ukuran={17} /></summary>
+        <div className="formulir" style={{ maxWidth: "100%" }}>
+          <label>
+            Akun wali
+            <PilihCari ariaLabel="Akun wali" nilai={waliPilih} onUbah={setWaliPilih} placeholder="Ketik nama wali…" opsi={[{nilai:"",label:"Pilih wali…"},...daftarWali.map(w=>({nilai:w.id,label:w.labelPeran?`${w.nama} — ${w.labelPeran}`:w.nama,cari:`${w.nama} ${w.labelPeran??""}`}))]} />
+          </label>
+          <label>
+            Santri (anaknya)
+            <PilihCari ariaLabel="Santri anaknya" nilai={santriPilih} onUbah={setSantriPilih} placeholder="Ketik nama atau NIS…" opsi={[{nilai:"",label:"Pilih santri…"},...semuaSantri.map(s=>({nilai:s.id,label:`${s.nama} · ${s.kelasNama}${s.statusAktif?"":" (nonaktif)"}`,cari:`${s.nis??""} ${s.namaAyahWali}`}))]} />
+          </label>
+          <p className="catatan-kaki" style={{ margin: 0 }}>
+            {waliTerpilih && santriUntukTautan ? (
+              <>
+                Pasangan yang akan ditautkan:{" "}
+                <strong>{waliTerpilih.nama}</strong> →{" "}
+                <strong>
+                  {santriUntukTautan.nama} · {santriUntukTautan.kelasNama}
+                </strong>
+              </>
+            ) : (
+              "Pilih wali dan santri terlebih dahulu — tombol Tautkan aktif setelah keduanya dipilih."
+            )}
+          </p>
+          <button
+            type="button"
+            className="tombol"
+            onClick={tanganiTambahTautan}
+            disabled={
+              sedangSimpanTautan ||
+              daftarWali.length === 0 ||
+              !waliPilih ||
+              !santriPilih
+            }
+          >
+            {sedangSimpanTautan && <Putaran />} {sedangSimpanTautan ? "Menyimpan…" : "Tautkan"}
+          </button>
+        </div>
+        </details>
+        {pesanTautan && (
+          <p className={ui.feedback} role="status" style={{ marginTop: 10 }}>
+            {pesanTautan}
+          </p>
+        )}
+
+        <div className={ui.listHeading}><h3>Daftar orang tua/wali</h3><span>{waliTersaring.length} dari {daftarWali.length}</span></div>
+        <label>Cari akun orang tua<input type="search" value={cariWali} onChange={e=>setCariWali(e.target.value)} placeholder="Nama orang tua/wali" /></label>
+        {cariWali && <button type="button" className="tombol tombol-sekunder" onClick={()=>setCariWali("")}>Reset pencarian</button>}
+        {daftarWali.length === 0 ? (
+          <p>
+            Belum ada akun orang tua/wali yang terdaftar. Orang tua
+            mendaftar sendiri di halaman Daftar; setelah akunnya
+            ada, tautkan akunnya ke anaknya di sini.
+          </p>
+        ) : (
+          <div className={ui.list}>
+            {waliTersaring.length === 0 && <p className={ui.empty}>Tidak ada orang tua/wali yang cocok.</p>}
+            {waliTersaring.map((wali) => {
+              const tautanWali = daftarTautan.filter(
+                (t) => t.profileId === wali.id,
+              );
+              return (
+                <div
+                  key={wali.id}
+                  className={ui.listCard}
+                >
+                  <div
+                    style={{ display: "flex", alignItems: "center", gap: 10 }}
+                  >
+                    <AvatarInisial nama={wali.nama} ukuran="kecil" />
+                    <div className="admin-nama-v2">{wali.nama}<small className={ui.caption}>{wali.labelPeran ? `${wali.labelPeran} · ` : ""}{tautanWali.length} santri tertaut</small></div>
+                  </div>
+                  {tautanWali.length === 0 ? (
+                    <p className="catatan-kaki" style={{ marginTop: 6 }}>
+                      Belum tertaut ke santri mana pun — wali ini belum
+                      dapat melihat data santri apa pun.
+                    </p>
+                  ) : (
+                    <div
+                      style={{ display: "grid", gap: 8, marginTop: 8 }}
+                      aria-label={`Santri tertaut untuk ${wali.nama}`}
+                    >
+                      {tautanWali.map((t) => {
+                        const santri = santriDariId(t.santriId);
+                        return (
+                          <div
+                            key={t.santriId}
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 10,
+                              flexWrap: "wrap",
+                            }}
+                          >
+                            <span
+                              style={{ flex: "1 1 160px", fontWeight: 600 }}
+                            >
+                              {santri
+                                ? `${santri.nama} · ${santri.kelasNama}`
+                                : t.santriId}
+                            </span>
+                            <button
+                              type="button"
+                              className="tombol tombol-kecil tombol-sekunder"
+                              aria-label={`Lepas tautan ${wali.nama} dari ${santri?.nama ?? "santri ini"}`}
+                              onClick={() =>
+                                tanganiLepasTautan(wali.id, t.santriId)
+                              }
+                            >
+                              Lepas
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end", marginTop: 10 }}>
+                    <label style={{ flex: "1 1 200px" }}>
+                      Nomor WhatsApp wali
+                      <input
+                        type="tel"
+                        inputMode="tel"
+                        className="masukan"
+                        placeholder="Mis. 0812 3456 7890"
+                        value={nomorEdit[wali.id] ?? ""}
+                        onChange={(e) =>
+                          setNomorEdit((lama) => ({ ...lama, [wali.id]: e.target.value }))
+                        }
+                        aria-label={`Nomor WhatsApp ${wali.nama}`}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="tombol tombol-kecil"
+                      disabled={
+                        sedangSimpanWhatsapp ||
+                        (nomorEdit[wali.id] ?? "") === (nomorWali[wali.id] ?? "")
+                      }
+                      onClick={() => void tanganiSimpanNomor(wali.id, wali.nama)}
+                    >
+                      Simpan nomor
+                    </button>
+                  </div>
+                  <small className={ui.caption}>
+                    {nomorWali[wali.id]
+                      ? `Tersimpan: ${samarkanNomor(nomorWali[wali.id])}. Kosongkan lalu simpan untuk menghapus.`
+                      : "Belum ada nomor — wali ini tidak menerima laporan WhatsApp."}
+                  </small>
+
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+    </>
+  );
 
   return (
     <div className={`${ui.root} ${ui.admin}`}>
@@ -1547,57 +1777,18 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       {/* ------------ 3) Tautan wali ------------ */}
       {tab === "wali" && (
       <section className="admin-bagian admin-panel-v2">
-        <h2>Tautan akun wali</h2>
+        <h2>Laporan WhatsApp wali</h2>
         <p>
-          Wali hanya dapat melihat data santri yang tertaut ke akunnya.
-          Akun wali dibuat lewat tab Akun di panel ini atau didaftarkan
-          sendiri oleh wali di halaman Daftar; setelah akunnya ada,
-          tautkan akunnya ke anaknya di sini.
+          Saklar, antrean, dan rekap laporan WhatsApp untuk wali.
+          Penautan akun orang tua ke santri anaknya dan nomor
+          WhatsApp tiap wali dikelola di tab Akun, menu Penautan
+          Orang Tua.
         </p>
-
-        <details className={ui.editor} id="tambah-tautan"><summary><span><Ikon nama="akun" ukuran={18} /> Tambah tautan</span><Ikon nama="chevron-kanan" ukuran={17} /></summary>
-        <div className="formulir" style={{ maxWidth: "100%" }}>
-          <label>
-            Akun wali
-            <PilihCari ariaLabel="Akun wali" nilai={waliPilih} onUbah={setWaliPilih} placeholder="Ketik nama wali…" opsi={[{nilai:"",label:"Pilih wali…"},...daftarWali.map(w=>({nilai:w.id,label:w.labelPeran?`${w.nama} — ${w.labelPeran}`:w.nama,cari:`${w.nama} ${w.labelPeran??""}`}))]} />
-          </label>
-          <label>
-            Santri (anaknya)
-            <PilihCari ariaLabel="Santri anaknya" nilai={santriPilih} onUbah={setSantriPilih} placeholder="Ketik nama atau NIS…" opsi={[{nilai:"",label:"Pilih santri…"},...semuaSantri.map(s=>({nilai:s.id,label:`${s.nama} · ${s.kelasNama}${s.statusAktif?"":" (nonaktif)"}`,cari:`${s.nis??""} ${s.namaAyahWali}`}))]} />
-          </label>
-          <p className="catatan-kaki" style={{ margin: 0 }}>
-            {waliTerpilih && santriUntukTautan ? (
-              <>
-                Pasangan yang akan ditautkan:{" "}
-                <strong>{waliTerpilih.nama}</strong> →{" "}
-                <strong>
-                  {santriUntukTautan.nama} · {santriUntukTautan.kelasNama}
-                </strong>
-              </>
-            ) : (
-              "Pilih wali dan santri terlebih dahulu — tombol Tautkan aktif setelah keduanya dipilih."
-            )}
-          </p>
-          <button
-            type="button"
-            className="tombol"
-            onClick={tanganiTambahTautan}
-            disabled={
-              sedangSimpanTautan ||
-              daftarWali.length === 0 ||
-              !waliPilih ||
-              !santriPilih
-            }
-          >
-            {sedangSimpanTautan && <Putaran />} {sedangSimpanTautan ? "Menyimpan…" : "Tautkan"}
-          </button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Link href="/admin?tab=akun&bagian=orangtua" className="tombol tombol-sekunder">
+            Penautan orang tua
+          </Link>
         </div>
-        </details>
-        {pesanTautan && (
-          <p className={ui.feedback} role="status" style={{ marginTop: 10 }}>
-            {pesanTautan}
-          </p>
-        )}
 
         <div className={ui.listHeading}><h3>Laporan WhatsApp ke wali</h3><span>{saklarWhatsapp ? "Menyala" : "Mati"}</span></div>
         <p className="catatan-kaki" style={{ marginTop: 0 }}>
@@ -1738,122 +1929,45 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
             {konfirmasiRekap}
           </p>
         )}
-        <div className={ui.listHeading}><h3>Daftar wali</h3><span>{waliTersaring.length} dari {daftarWali.length}</span></div>
-        <label>Cari akun wali<input type="search" value={cariWali} onChange={e=>setCariWali(e.target.value)} placeholder="Nama wali" /></label>
-        {cariWali && <button type="button" className="tombol tombol-sekunder" onClick={()=>setCariWali("")}>Reset pencarian</button>}
-        {daftarWali.length === 0 ? (
-          <p>
-            Belum ada akun berperan wali di tabel profiles. Buat akunnya
-            lewat tab Akun terlebih dahulu, atau minta wali mendaftar
-            sendiri di halaman Daftar.
-          </p>
-        ) : (
-          <div className={ui.list}>
-            {waliTersaring.length === 0 && <p className={ui.empty}>Tidak ada wali yang cocok.</p>}
-            {waliTersaring.map((wali) => {
-              const tautanWali = daftarTautan.filter(
-                (t) => t.profileId === wali.id,
-              );
-              return (
-                <div
-                  key={wali.id}
-                  className={ui.listCard}
-                >
-                  <div
-                    style={{ display: "flex", alignItems: "center", gap: 10 }}
-                  >
-                    <AvatarInisial nama={wali.nama} ukuran="kecil" />
-                    <div className="admin-nama-v2">{wali.nama}<small className={ui.caption}>{wali.labelPeran ? `${wali.labelPeran} · ` : ""}{tautanWali.length} santri tertaut</small></div>
-                  </div>
-                  {tautanWali.length === 0 ? (
-                    <p className="catatan-kaki" style={{ marginTop: 6 }}>
-                      Belum tertaut ke santri mana pun — wali ini belum
-                      dapat melihat data santri apa pun.
-                    </p>
-                  ) : (
-                    <div
-                      style={{ display: "grid", gap: 8, marginTop: 8 }}
-                      aria-label={`Santri tertaut untuk ${wali.nama}`}
-                    >
-                      {tautanWali.map((t) => {
-                        const santri = santriDariId(t.santriId);
-                        return (
-                          <div
-                            key={t.santriId}
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 10,
-                              flexWrap: "wrap",
-                            }}
-                          >
-                            <span
-                              style={{ flex: "1 1 160px", fontWeight: 600 }}
-                            >
-                              {santri
-                                ? `${santri.nama} · ${santri.kelasNama}`
-                                : t.santriId}
-                            </span>
-                            <button
-                              type="button"
-                              className="tombol tombol-kecil tombol-sekunder"
-                              aria-label={`Lepas tautan ${wali.nama} dari ${santri?.nama ?? "santri ini"}`}
-                              onClick={() =>
-                                tanganiLepasTautan(wali.id, t.santriId)
-                              }
-                            >
-                              Lepas
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end", marginTop: 10 }}>
-                    <label style={{ flex: "1 1 200px" }}>
-                      Nomor WhatsApp wali
-                      <input
-                        type="tel"
-                        inputMode="tel"
-                        className="masukan"
-                        placeholder="Mis. 0812 3456 7890"
-                        value={nomorEdit[wali.id] ?? ""}
-                        onChange={(e) =>
-                          setNomorEdit((lama) => ({ ...lama, [wali.id]: e.target.value }))
-                        }
-                        aria-label={`Nomor WhatsApp ${wali.nama}`}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      className="tombol tombol-kecil"
-                      disabled={
-                        sedangSimpanWhatsapp ||
-                        (nomorEdit[wali.id] ?? "") === (nomorWali[wali.id] ?? "")
-                      }
-                      onClick={() => void tanganiSimpanNomor(wali.id, wali.nama)}
-                    >
-                      Simpan nomor
-                    </button>
-                  </div>
-                  <small className={ui.caption}>
-                    {nomorWali[wali.id]
-                      ? `Tersimpan: ${samarkanNomor(nomorWali[wali.id])}. Kosongkan lalu simpan untuk menghapus.`
-                      : "Belum ada nomor — wali ini tidak menerima laporan WhatsApp."}
-                  </small>
-
-                </div>
-              );
-            })}
-          </div>
-        )}
-
       </section>
       )}
 
-      {/* ------------ 4) Buat akun pengguna ------------ */}
-      {tab === "akun" && (
+      {/* ------------ 4) Akun: menu pilihan ------------ */}
+      {tab === "akun" && bagianAkun === "menu" && (
+      <section className="admin-bagian admin-panel-v2">
+        <h2>Akun pengguna</h2>
+        <p>Pilih bagian yang ingin dikelola.</p>
+        <div>
+          {DAFTAR_BAGIAN_AKUN.map((b) => (
+            <Link key={b.kunci} href={b.href} className="tautan-baris">
+              <span className={ui.rowLabel}>
+                <Ikon nama={b.ikon} ukuran={19} />
+                <span>
+                  {b.label}
+                  <small className={ui.caption} style={{ display: "block" }}>
+                    {b.keterangan}
+                  </small>
+                </span>
+              </span>
+              <span className="baris-kanan">
+                <Ikon nama="chevron-kanan" ukuran={16} />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+      )}
+
+      {tab === "akun" && bagianAkun !== "menu" && (
       <>
+      <Link href="/admin?tab=akun" className="tautan-baris">
+        <span className={ui.rowLabel}>
+          <Ikon nama="panah-kiri" ukuran={19} /> Kembali ke menu Akun
+        </span>
+      </Link>
+
+      {/* ------------ 4a) Membuat akun ------------ */}
+      {bagianAkun === "buat" && (
       <section className="admin-bagian admin-panel-v2">
         <h2>Buat akun pengguna</h2>
         <p>
@@ -1864,7 +1978,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
           kata sandi sementara yang kuat — serahkan langsung ke pemilik
           akun dan minta ia mengubahnya lewat halaman Akun setelah
           masuk pertama kali. Kredensial setiap akun yang dibuat juga
-          tersimpan di bagian Arsip Kredensial di bawah, khusus admin.
+          tersimpan di menu Arsip Kredensial, khusus admin.
         </p>
         {akunBelumAktif && (
           <p className="pesan-galat" role="alert">
@@ -1944,8 +2058,8 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
             </div>
             {hasilAkun.arsipTercatat ? (
               <p className="catatan-kaki" style={{ marginTop: 8 }}>
-                Kredensial ini juga tersimpan di bagian Arsip
-                Kredensial di bawah (hanya dapat dibuka admin), jadi
+                Kredensial ini juga tersimpan di menu Arsip
+                Kredensial (hanya dapat dibuka admin), jadi
                 dapat disalin lagi kapan pun. Serahkan ke pemilik akun;
                 setelah masuk, ia dapat mengubah kata sandinya di
                 halaman Akun.
@@ -1963,7 +2077,10 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       </section>
 
 
-      {/* ------------ Peran rangkap pengajar ------------ */}
+      )}
+
+      {/* ------------ 4b) Peran guru (rangkap) ------------ */}
+      {bagianAkun === "peran" && (
       <section className="admin-bagian admin-panel-v2">
         <h2>Peran rangkap pengajar</h2>
         <p>
@@ -2111,7 +2228,10 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
         )}
       </section>
 
-      {/* ------------ Unduh akun guru (khusus admin) ------------ */}
+      )}
+
+      {/* ------------ 4c) Akun guru (khusus admin) ------------ */}
+      {bagianAkun === "guru" && (
       <section className="admin-bagian admin-panel-v2">
         <h2>Unduh akun guru</h2>
         <p>
@@ -2183,7 +2303,26 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
         {pesanGuru && <p className="catatan-kaki" role="status" style={{ marginTop: 10 }}>{pesanGuru}</p>}
       </section>
 
-      {/* ------------ 5) Arsip kredensial (khusus admin) ------------ */}
+      )}
+
+      {/* ------------ 4d) Penautan orang tua/wali ------------ */}
+      {bagianAkun === "orangtua" && (
+      <section className="admin-bagian admin-panel-v2">
+        <h2>Penautan orang tua/wali</h2>
+        <p>
+          Orang tua mendaftar sendiri di halaman Daftar dan mengisi
+          nomor WhatsApp-nya di sana; admin tidak membuatkan akunnya.
+          Tugas admin di sini menautkan akun orang tua yang sudah
+          terdaftar ke santri anaknya — wali hanya dapat melihat
+          data santri yang tertaut ke akunnya. Nomor WhatsApp tiap
+          wali juga dapat diperiksa dan diubah pada daftar di bawah.
+        </p>
+{isiPenautanOrangTua}
+      </section>
+      )}
+
+      {/* ------------ 4e) Arsip kredensial (khusus admin) ------------ */}
+      {bagianAkun === "arsip" && (
       <section className="admin-bagian admin-panel-v2">
         <h2>Arsip kredensial</h2>
         <p>
@@ -2208,7 +2347,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
         ) : daftarArsip.length === 0 ? (
           <p>
             Belum ada arsip kredensial. Kredensial akun pertama yang
-            dibuat lewat formulir di atas akan tercatat di sini.
+            dibuat lewat menu Membuat Akun akan tercatat di sini.
           </p>
         ) : (
           <div className={ui.list}>
@@ -2272,6 +2411,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
           </p>
         )}
       </section>
+      )}
       </>
       )}
       </>}

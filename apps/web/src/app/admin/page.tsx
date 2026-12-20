@@ -12,14 +12,14 @@
  * langsung; penegakan asli tetap RLS di database.
  */
 import PenjagaModul from "@/components/PenjagaModul";
-import IsiHalamanAdmin, { type TabAdmin } from "./IsiAdmin";
+import IsiHalamanAdmin, { type BagianAkun, type TabAdmin } from "./IsiAdmin";
 
 export default async function HalamanAdmin({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string | string[] }>;
+  searchParams: Promise<{ tab?: string | string[]; bagian?: string | string[] }>;
 }) {
-  const { tab: tabMentah } = await searchParams;
+  const { tab: tabMentah, bagian: bagianMentah } = await searchParams;
   const tab: TabAdmin =
     tabMentah === "semester"
       ? "semester"
@@ -29,9 +29,18 @@ export default async function HalamanAdmin({
           ? "akun"
           : "santri";
 
+  const bagianAkun: BagianAkun =
+    bagianMentah === "buat" ||
+    bagianMentah === "peran" ||
+    bagianMentah === "guru" ||
+    bagianMentah === "orangtua" ||
+    bagianMentah === "arsip"
+      ? bagianMentah
+      : "menu";
+
   return (
     <PenjagaModul modul="admin">
-      <IsiHalamanAdmin tab={tab} />
+      <IsiHalamanAdmin tab={tab} bagianAkun={bagianAkun} />
     </PenjagaModul>
   );
 }
