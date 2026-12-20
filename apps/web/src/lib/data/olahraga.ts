@@ -30,6 +30,7 @@
  * Halaman TIDAK boleh mengakses tabel / gudang contoh secara langsung;
  * selalu lewat fungsi di file ini.
  */
+import { PESAN_ANAK_SENDIRI, pisahkanAnakSendiri } from "@/lib/data/anak-sendiri";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung, type HasilSantri } from "@/lib/data/santri";
 import {
@@ -521,17 +522,26 @@ export async function ambilKehadiranSesi(
 export async function simpanKehadiranSesi(
   sesiId: string,
   entri: EntriKehadiranOlahraga[],
-): Promise<HasilSantri<{ tersimpan: number }>> {
+): Promise<HasilSantri<{ tersimpan: number; dilewatiAnakSendiri: number }>> {
   if (entri.length === 0) {
     throw new Error("Belum ada santri yang diberi status kehadiran.");
   }
+  const pisah = await pisahkanAnakSendiri(entri);
+  if (pisah.entri.length === 0) throw new Error(PESAN_ANAK_SENDIRI);
+  entri = pisah.entri;
 
   if (!supabaseTerhubung()) {
     // MODE CONTOH: tulis ke gudang contoh di memori (hilang saat muat ulang).
     for (const e of entri) {
       simpanKehadiranOlahragaContoh(sesiId, e.santriId, e.status);
     }
-    return { data: { tersimpan: entri.length }, sumberContoh: true };
+    return {
+      data: {
+        tersimpan: entri.length,
+        dilewatiAnakSendiri: pisah.dilewatiAnakSendiri,
+      },
+      sumberContoh: true,
+    };
   }
 
   const supabase = buatKlienBrowser();
@@ -546,5 +556,11 @@ export async function simpanKehadiranSesi(
   if (error) {
     throw new Error(`Gagal menyimpan kehadiran olahraga: ${error.message}`);
   }
-  return { data: { tersimpan: entri.length }, sumberContoh: false };
+  return {
+    data: {
+      tersimpan: entri.length,
+      dilewatiAnakSendiri: pisah.dilewatiAnakSendiri,
+    },
+    sumberContoh: false,
+  };
 }

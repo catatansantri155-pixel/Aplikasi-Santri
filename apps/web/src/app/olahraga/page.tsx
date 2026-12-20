@@ -367,6 +367,9 @@ function IsiHalamanOlahraga() {
       const hasil = await simpanKehadiranSesi(sesiTerpilih.id, entri);
       setPesanSimpan(
         `Tersimpan: kehadiran ${hasil.data.tersimpan} santri untuk sesi ${formatTanggalPanjang(sesiTerpilih.tanggal)}.` +
+          (hasil.data.dilewatiAnakSendiri > 0
+            ? " Kehadiran anak Anda sendiri dilewati — perlu diisi pengajar lain."
+            : "") +
           (hasil.sumberContoh
             ? " (Data contoh — tersimpan sementara, hilang saat halaman dimuat ulang penuh.)"
             : ""),

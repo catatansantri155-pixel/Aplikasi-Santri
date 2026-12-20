@@ -26,6 +26,7 @@
  * Halaman TIDAK boleh mengakses tabel / gudang contoh secara
  * langsung; selalu lewat fungsi di file ini.
  */
+import { pastikanBukanAnakSendiri } from "@/lib/data/anak-sendiri";
 import { semuaBaris } from "@/lib/data/halaman";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung, type HasilSantri } from "@/lib/data/santri";
@@ -409,6 +410,7 @@ export interface NilaiHarianEkstrakurikulerBaru {
 export async function simpanNilaiHarian(
   masukan: NilaiHarianEkstrakurikulerBaru,
 ): Promise<HasilSantri<NilaiHarianEkstrakurikuler>> {
+  await pastikanBukanAnakSendiri(masukan.santriId);
   const kegiatan = masukan.kegiatan.trim();
   if (!kegiatan) throw new Error("Kegiatan wajib dipilih.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(masukan.tanggal)) {
@@ -482,6 +484,7 @@ export interface NilaiUjianEkstrakurikulerBaru {
 export async function simpanNilaiUjian(
   masukan: NilaiUjianEkstrakurikulerBaru,
 ): Promise<HasilSantri<NilaiUjianEkstrakurikuler>> {
+  await pastikanBukanAnakSendiri(masukan.santriId);
   const kegiatan = masukan.kegiatan.trim();
   if (!kegiatan) throw new Error("Kegiatan wajib dipilih.");
   periksaNilai(masukan.nilai);

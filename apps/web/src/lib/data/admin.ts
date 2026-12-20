@@ -39,6 +39,7 @@ import {
   type Santri,
 } from "@/lib/data/santri";
 import { LABEL_SEMESTER, type JenisSemester } from "@/lib/data/diniyyah";
+import { LABEL_PERAN, type Peran } from "@/lib/peran";
 import { KELAS_CONTOH } from "@/lib/contoh/santri-contoh";
 import {
   AKUN_WALI_CONTOH,
@@ -614,6 +615,8 @@ export async function hapusSemesterAdmin(
 export interface AkunWali {
   id: string;
   nama: string;
+  /** Keterangan peran, mis. "Pengajar Hifzh + Wali" untuk akun rangkap. */
+  labelPeran?: string;
 }
 
 export interface TautanWali {
@@ -628,16 +631,45 @@ export async function ambilAkunWali(): Promise<HasilSantri<AkunWali[]>> {
     return { data: [...AKUN_WALI_CONTOH], sumberContoh: true };
   }
   const supabase = buatKlienBrowser();
-  const { data, error } = await supabase
+  // Wali utama ATAU akun staf berperan tambahan wali (pengajar yang
+  // anaknya belajar di sini). Bila kolom peran_tambahan belum ada
+  // (migrasi belum diterapkan), kembali ke query lama agar UI aman.
+  let hasil: {
+    data: unknown;
+    error: { message: string } | null;
+  } = await supabase
     .from("profiles")
-    .select("id, nama")
-    .eq("peran", "wali")
+    .select("id, nama, peran, peran_tambahan")
     .order("nama", { ascending: true });
-  if (error) {
-    throw new Error(`Gagal membaca daftar akun wali: ${error.message}`);
+  if (hasil.error) {
+    hasil = await supabase
+      .from("profiles")
+      .select("id, nama, peran")
+      .eq("peran", "wali")
+      .order("nama", { ascending: true });
   }
+  if (hasil.error) {
+    throw new Error(`Gagal membaca daftar akun wali: ${hasil.error.message}`);
+  }
+  const baris = hasil.data as {
+    id: string;
+    nama: string;
+    peran: Peran;
+    peran_tambahan?: Peran[] | null;
+  }[];
   return {
-    data: data as AkunWali[],
+    data: baris
+      .filter(
+        (b) => b.peran === "wali" || (b.peran_tambahan ?? []).includes("wali"),
+      )
+      .map((b) => ({
+        id: b.id,
+        nama: b.nama,
+        labelPeran:
+          b.peran === "wali"
+            ? "Orang Tua / Wali"
+            : `${LABEL_PERAN[b.peran]} + Wali`,
+      })),
     sumberContoh: false,
   };
 }

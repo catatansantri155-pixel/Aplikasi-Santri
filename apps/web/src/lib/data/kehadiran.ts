@@ -15,6 +15,7 @@
  * Halaman TIDAK boleh mengakses tabel / gudang contoh secara langsung;
  * selalu lewat fungsi di file ini.
  */
+import { PESAN_ANAK_SENDIRI, pisahkanAnakSendiri } from "@/lib/data/anak-sendiri";
 import { semuaBaris } from "@/lib/data/halaman";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung, type HasilSantri } from "@/lib/data/santri";
@@ -387,10 +388,16 @@ export interface PermintaanSimpanKehadiran {
  */
 export async function simpanKehadiranMassal(
   permintaan: PermintaanSimpanKehadiran,
-): Promise<HasilSantri<{ tersimpan: number }>> {
+): Promise<HasilSantri<{ tersimpan: number; dilewatiAnakSendiri: number }>> {
   if (permintaan.entri.length === 0) {
     throw new Error("Belum ada santri yang diberi status kehadiran.");
   }
+  // Anak sendiri dilewati (diisi pengajar lain); santri lain tetap
+  // tersimpan agar satu kelas tidak gagal seluruhnya.
+  const { entri: entriBersih, dilewatiAnakSendiri } =
+    await pisahkanAnakSendiri(permintaan.entri);
+  if (entriBersih.length === 0) throw new Error(PESAN_ANAK_SENDIRI);
+  permintaan = { ...permintaan, entri: entriBersih };
   const profil = await ambilProfilSaya();
 
   if (!supabaseTerhubung()) {
@@ -409,7 +416,7 @@ export async function simpanKehadiranMassal(
       });
     }
     return {
-      data: { tersimpan: permintaan.entri.length },
+      data: { tersimpan: permintaan.entri.length, dilewatiAnakSendiri },
       sumberContoh: true,
     };
   }
@@ -429,7 +436,10 @@ export async function simpanKehadiranMassal(
   if (error) {
     throw new Error(`Gagal menyimpan kehadiran: ${error.message}`);
   }
-  return { data: { tersimpan: baris.length }, sumberContoh: false };
+  return {
+    data: { tersimpan: baris.length, dilewatiAnakSendiri },
+    sumberContoh: false,
+  };
 }
 
 /* ------------------------------------------------------------------ */

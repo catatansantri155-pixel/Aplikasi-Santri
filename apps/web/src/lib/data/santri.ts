@@ -17,6 +17,7 @@
 import { semuaBaris } from "@/lib/data/halaman";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { KELAS_CONTOH, SANTRI_CONTOH } from "@/lib/contoh/santri-contoh";
+import { saringanAnakModeWali } from "@/lib/data/anak-sendiri";
 
 /** True bila env Supabase belum terisi → aplikasi berjalan dalam mode contoh. */
 export function supabaseTerhubung(): boolean {
@@ -93,9 +94,16 @@ const PILIHAN_SANTRI =
 
 /** Daftar semua santri aktif, terurut nama, lengkap dengan kelasnya. */
 export async function ambilDaftarSantri(): Promise<HasilSantri<Santri[]>> {
+  // Mode wali pada akun rangkap pengajar+wali: hanya anak tertaut,
+  // walau RLS staf dapat melihat semua santri.
+  const saringan = await saringanAnakModeWali();
   if (!supabaseTerhubung()) {
     // MODE CONTOH: env Supabase belum terisi → data fiksi dari src/lib/contoh/.
-    return { data: santriContohKeSantri(), sumberContoh: true };
+    const semua = santriContohKeSantri();
+    return {
+      data: saringan ? semua.filter((x) => saringan.has(x.id)) : semua,
+      sumberContoh: true,
+    };
   }
   const supabase = buatKlienBrowser();
   const data = await semuaBaris<BarisSantriDb>(() =>
@@ -106,8 +114,9 @@ export async function ambilDaftarSantri(): Promise<HasilSantri<Santri[]>> {
       .order("nama")
       .order("id"),
   );
+  const semua = (data as unknown as BarisSantriDb[]).map(barisDbKeSantri);
   return {
-    data: (data as unknown as BarisSantriDb[]).map(barisDbKeSantri),
+    data: saringan ? semua.filter((x) => saringan.has(x.id)) : semua,
     sumberContoh: false,
   };
 }
@@ -143,6 +152,10 @@ export async function ambilSantriPerKelas(): Promise<
 export async function ambilDetailSantri(
   id: string,
 ): Promise<HasilSantri<Santri | null>> {
+  const saringan = await saringanAnakModeWali();
+  if (saringan && !saringan.has(id)) {
+    return { data: null, sumberContoh: !supabaseTerhubung() };
+  }
   if (!supabaseTerhubung()) {
     // MODE CONTOH: cari di data fiksi.
     const ditemukan = santriContohKeSantri().find((s) => s.id === id) ?? null;

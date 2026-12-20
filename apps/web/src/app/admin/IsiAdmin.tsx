@@ -1559,7 +1559,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
         <div className="formulir" style={{ maxWidth: "100%" }}>
           <label>
             Akun wali
-            <PilihCari ariaLabel="Akun wali" nilai={waliPilih} onUbah={setWaliPilih} placeholder="Ketik nama wali…" opsi={[{nilai:"",label:"Pilih wali…"},...daftarWali.map(w=>({nilai:w.id,label:w.nama}))]} />
+            <PilihCari ariaLabel="Akun wali" nilai={waliPilih} onUbah={setWaliPilih} placeholder="Ketik nama wali…" opsi={[{nilai:"",label:"Pilih wali…"},...daftarWali.map(w=>({nilai:w.id,label:w.labelPeran?`${w.nama} — ${w.labelPeran}`:w.nama,cari:`${w.nama} ${w.labelPeran??""}`}))]} />
           </label>
           <label>
             Santri (anaknya)
@@ -1763,7 +1763,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                     style={{ display: "flex", alignItems: "center", gap: 10 }}
                   >
                     <AvatarInisial nama={wali.nama} ukuran="kecil" />
-                    <div className="admin-nama-v2">{wali.nama}<small className={ui.caption}>{tautanWali.length} santri tertaut</small></div>
+                    <div className="admin-nama-v2">{wali.nama}<small className={ui.caption}>{wali.labelPeran ? `${wali.labelPeran} · ` : ""}{tautanWali.length} santri tertaut</small></div>
                   </div>
                   {tautanWali.length === 0 ? (
                     <p className="catatan-kaki" style={{ marginTop: 6 }}>
@@ -1967,13 +1967,17 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       <section className="admin-bagian admin-panel-v2">
         <h2>Peran rangkap pengajar</h2>
         <p>
-          Satu akun staf dapat memegang beberapa peran pengajar
-          sekaligus. Centang peran TAMBAHAN untuk tiap akun, lalu
-          simpan — peran utamanya tidak perlu dicentang, dan peran
-          admin/wali tidak dapat diberikan sebagai peran tambahan.
-          Pemilik akun memilih peran yang sedang dipakai lewat
-          pemilih Peran aktif di kerangka aplikasi; menu dan modul
-          mengikuti peran aktif itu.
+          Satu akun staf dapat memegang beberapa peran sekaligus.
+          Centang peran TAMBAHAN untuk tiap akun, lalu simpan —
+          peran utamanya tidak perlu dicentang, dan peran admin
+          tidak dapat diberikan sebagai peran tambahan. Centang
+          Orang Tua / Wali untuk pengajar yang anaknya belajar di
+          pondok ini, lalu tautkan akunnya ke anaknya di tab Wali:
+          mode wali hanya menampilkan laporan anaknya, dan setoran,
+          penilaian, ujian, catatan, serta kehadiran anaknya perlu
+          diisi pengajar lain. Pemilik akun memilih peran yang
+          sedang dipakai lewat pemilih Peran aktif di kerangka
+          aplikasi; menu dan modul mengikuti peran aktif itu.
         </p>
         {contohRangkap && (
           <p className="catatan-kaki" role="status">

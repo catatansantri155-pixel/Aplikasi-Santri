@@ -1,3 +1,4 @@
+import { saringanAnakModeWali } from "@/lib/data/anak-sendiri";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung } from "@/lib/data/santri";
 import { batasBulan } from "@/lib/pondok-layanan";
@@ -72,7 +73,20 @@ export async function ambilAgenda(
   galat(error);
   if ((data?.length ?? 0) > 500)
     throw Error("Agenda bulan ini melebihi 500 entri. Hubungi admin.");
-  return (data ?? []).map((x) => ({
+  let barisAgenda = data ?? [];
+  const saringan = await saringanAnakModeWali();
+  if (saringan) {
+    // Mode wali: agenda umum + agenda kelas anak tertaut saja.
+    const { data: anak } = await cek()
+      .from("santri")
+      .select("kelas_id")
+      .in("id", [...saringan]);
+    const kelasAnak = new Set((anak ?? []).map((a) => a.kelas_id));
+    barisAgenda = barisAgenda.filter(
+      (x) => !x.kelas_id || kelasAnak.has(x.kelas_id),
+    );
+  }
+  return barisAgenda.map((x) => ({
     ...x,
     kelas_nama: (x.kelas as { nama: string } | null)?.nama,
   }));
@@ -93,16 +107,30 @@ export async function ambilSehat(
   halaman: number,
 ): Promise<{ jumlah: number; data: CatatanSehat[] }> {
   const b = batasPeriode(periode);
-  const { data, error } = await cek().rpc("daftar_kesehatan", {
-    p_mulai: b?.mulai ?? null,
-    p_selesai: b?.selesai ?? null,
-    p_status: status,
-    p_cari: cari,
-    p_arsip: arsip,
-    p_halaman: halaman,
-  });
-  galat(error);
-  return data;
+  const ambil = async (h: number) => {
+    const { data, error } = await cek().rpc("daftar_kesehatan", {
+      p_mulai: b?.mulai ?? null,
+      p_selesai: b?.selesai ?? null,
+      p_status: status,
+      p_cari: cari,
+      p_arsip: arsip,
+      p_halaman: h,
+    });
+    galat(error);
+    return data as { jumlah: number; data: CatatanSehat[] };
+  };
+  const saringan = await saringanAnakModeWali();
+  if (!saringan) return ambil(halaman);
+  const semua: CatatanSehat[] = [];
+  for (let h = 0; h < 100; h++) {
+    const hasil = await ambil(h);
+    semua.push(...hasil.data.filter((x) => saringan.has(x.santri_id)));
+    if ((h + 1) * 20 >= hasil.jumlah) break;
+  }
+  return {
+    jumlah: semua.length,
+    data: semua.slice(halaman * 20, halaman * 20 + 20),
+  };
 }
 export async function simpanLayanan(
   modul: "kalender" | "kesehatan" | "banner",

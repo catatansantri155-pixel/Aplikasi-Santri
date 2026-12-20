@@ -46,6 +46,7 @@ import {
 } from "@/lib/data/santri";
 import { ambilSetoranTerakhir, type SetoranHifzh } from "@/lib/data/hifzh";
 import { semuaKehadiranContoh } from "@/lib/contoh/kehadiran-contoh";
+import { saringanAnakModeWali } from "@/lib/data/anak-sendiri";
 import type {
   SesiKehadiran,
   StatusKehadiran,
@@ -273,6 +274,7 @@ export function ringkasPerKelas(baris: RekapSantriInti[]): RingkasanKelas[] {
 export async function ambilRekapPekanan(
   sesi?: SesiKehadiran,
 ): Promise<HasilSantri<BarisRekapPekanan[]>> {
+  const saringan = await saringanAnakModeWali();
   const peta = await petaSantri();
 
   if (!supabaseTerhubung()) {
@@ -322,7 +324,10 @@ export async function ambilRekapPekanan(
         b.pekanMulai.localeCompare(a.pekanMulai) ||
         a.santriNama.localeCompare(b.santriNama),
     );
-    return { data, sumberContoh: true };
+    return {
+      data: saringan ? data.filter((b) => saringan.has(b.santriId)) : data,
+      sumberContoh: true,
+    };
   }
 
   const supabase = buatKlienBrowser();
@@ -339,7 +344,9 @@ export async function ambilRekapPekanan(
       .order("santri_id");
   });
   return {
-    data: barisDb.map((b) => {
+    data: barisDb
+      .filter((b) => !saringan || saringan.has(String(b.santri_id)))
+      .map((b) => {
       const s = peta.get(String(b.santri_id));
       return lengkapiInti({
         santriId: String(b.santri_id),
@@ -359,7 +366,7 @@ export async function ambilRekapPekanan(
             ? b.sesi_jenis
             : undefined,
       });
-    }),
+      }),
     sumberContoh: false,
   };
 }
@@ -371,6 +378,7 @@ export async function ambilRekapPekanan(
 export async function ambilRekapSemester(
   sesi?: SesiKehadiran,
 ): Promise<HasilSantri<BarisRekapSemester[]>> {
+  const saringan = await saringanAnakModeWali();
   const peta = await petaSantri();
 
   if (!supabaseTerhubung()) {
@@ -421,7 +429,10 @@ export async function ambilRekapSemester(
       });
     });
     data.sort((a, b) => a.santriNama.localeCompare(b.santriNama));
-    return { data, sumberContoh: true };
+    return {
+      data: saringan ? data.filter((b) => saringan.has(b.santriId)) : data,
+      sumberContoh: true,
+    };
   }
 
   const supabase = buatKlienBrowser();
@@ -438,7 +449,9 @@ export async function ambilRekapSemester(
       .order("santri_id");
   });
   return {
-    data: barisDb.map((b) => {
+    data: barisDb
+      .filter((b) => !saringan || saringan.has(String(b.santri_id)))
+      .map((b) => {
       const s = peta.get(String(b.santri_id));
       return lengkapiInti({
         santriId: String(b.santri_id),
@@ -460,7 +473,7 @@ export async function ambilRekapSemester(
             ? b.sesi_jenis
             : undefined,
       });
-    }),
+      }),
     sumberContoh: false,
   };
 }
@@ -505,16 +518,21 @@ async function agregatCadangan(): Promise<{
   sumberContoh: boolean;
 }> {
   const hasil = await ambilSetoranTerakhir(500);
+  const saringan = await saringanAnakModeWali();
+  const setoran = saringan
+    ? hasil.data.filter((x) => saringan.has(x.santriId))
+    : hasil.data;
   return {
     agregat: {
-      mingguan: agregatDariSetoran(hasil.data, seninPekan),
-      bulanan: agregatDariSetoran(hasil.data, awalBulan),
+      mingguan: agregatDariSetoran(setoran, seninPekan),
+      bulanan: agregatDariSetoran(setoran, awalBulan),
     },
     sumberContoh: hasil.sumber === "contoh",
   };
 }
 
 interface BarisGrafikDb extends Record<string, unknown> {
+  santri_id?: string;
   jenis: JenisSetoran;
   jumlah_setoran: number | string;
   total_halaman: number | string;
@@ -568,7 +586,7 @@ export async function ambilAgregatGrafikHifzh(): Promise<
         supabase
           .from("grafik_hifzh_mingguan")
           .select(
-            "pekan_mulai,jenis,jumlah_setoran,total_halaman,jumlah_l,jumlah_u",
+            "santri_id,pekan_mulai,jenis,jumlah_setoran,total_halaman,jumlah_l,jumlah_u",
             { count: "exact" },
           )
           .order("pekan_mulai")
@@ -578,17 +596,22 @@ export async function ambilAgregatGrafikHifzh(): Promise<
         supabase
           .from("grafik_hifzh_bulanan")
           .select(
-            "bulan_mulai,jenis,jumlah_setoran,total_halaman,jumlah_l,jumlah_u",
+            "santri_id,bulan_mulai,jenis,jumlah_setoran,total_halaman,jumlah_l,jumlah_u",
             { count: "exact" },
           )
           .order("bulan_mulai")
           .order("jenis"),
       ),
     ]);
+    const saringan = await saringanAnakModeWali();
+    const saring = (baris: BarisGrafikDb[]) =>
+      saringan
+        ? baris.filter((b) => b.santri_id && saringan.has(b.santri_id))
+        : baris;
     return {
       data: {
-        mingguan: jumlahkanBarisView(mingguan, "pekan_mulai"),
-        bulanan: jumlahkanBarisView(bulanan, "bulan_mulai"),
+        mingguan: jumlahkanBarisView(saring(mingguan), "pekan_mulai"),
+        bulanan: jumlahkanBarisView(saring(bulanan), "bulan_mulai"),
       },
       sumberContoh: false,
     };

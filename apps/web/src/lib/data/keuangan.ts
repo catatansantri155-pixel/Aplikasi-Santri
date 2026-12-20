@@ -1,3 +1,4 @@
+import { saringanAnakModeWali } from "@/lib/data/anak-sendiri";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung } from "@/lib/data/santri";
 import { ambilProfilLogin } from "@/lib/sesi";
@@ -85,24 +86,47 @@ async function rpc<T>(
   }
   return data as T;
 }
-export function daftarTagihan(
+export async function daftarTagihan(
   status: string,
   periode: FilterPeriode,
   cari: string,
   halaman: number,
-) {
+): Promise<DaftarTagihan> {
   const b = batasPeriode(periode);
-  return rpc<DaftarTagihan>("daftar_tagihan", {
-    p_status: status,
-    p_mulai: b?.mulai ?? null,
-    p_selesai: b?.selesai ?? null,
-    p_cari: cari,
-    p_halaman: halaman,
-  });
+  const ambil = (h: number) =>
+    rpc<DaftarTagihan>("daftar_tagihan", {
+      p_status: status,
+      p_mulai: b?.mulai ?? null,
+      p_selesai: b?.selesai ?? null,
+      p_cari: cari,
+      p_halaman: h,
+    });
+  const saringan = await saringanAnakModeWali();
+  if (!saringan) return ambil(halaman);
+  const semua: Tagihan[] = [];
+  for (let h = 0; h < 100; h++) {
+    const hasil = await ambil(h);
+    semua.push(...hasil.data.filter((x) => saringan.has(x.santri_id)));
+    if ((h + 1) * 20 >= hasil.jumlah) break;
+  }
+  const jumlah = (f: (t: Tagihan) => number) =>
+    semua.reduce((n, t) => n + f(t), 0);
+  return {
+    jumlah: semua.length,
+    ringkasan: {
+      tagihan: jumlah((t) => t.nominal),
+      terbayar: jumlah((t) => t.terbayar),
+      sisa: jumlah((t) => t.sisa),
+      menunggu: jumlah((t) => t.menunggu),
+    },
+    data: semua.slice(halaman * 20, halaman * 20 + 20),
+  };
 }
 export async function detailTagihan(id: string) {
   const d = await rpc<DetailTagihan | null>("detail_tagihan", { p_id: id });
-  if (!d) throw Error("Tagihan tidak tersedia untuk akun ini.");
+  const saringan = await saringanAnakModeWali();
+  if (!d || (saringan && !saringan.has(d.santri_id)))
+    throw Error("Tagihan tidak tersedia untuk akun ini.");
   return d;
 }
 export async function terbitkanTagihan(d: TagihanBaru) {

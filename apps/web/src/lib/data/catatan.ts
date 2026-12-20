@@ -1,3 +1,4 @@
+import { pastikanBukanAnakSendiri, pastikanBukanAnakSendiriDariBaris } from "@/lib/data/anak-sendiri";
 import {
   batasPeriode,
   cocokPeriode,
@@ -297,6 +298,7 @@ export interface CatatanBaru {
 export async function simpanCatatan(
   masukan: CatatanBaru,
 ): Promise<HasilSantri<CatatanMusyrif>> {
+  await pastikanBukanAnakSendiri(masukan.santriId);
   if (!masukan.isi.trim()) {
     throw new Error("Isi catatan wajib diisi.");
   }
@@ -365,6 +367,7 @@ export async function ubahCatatan(
   id: string,
   masukan: MasukanUbahCatatan,
 ): Promise<HasilSantri<CatatanMusyrif>> {
+  await pastikanBukanAnakSendiriDariBaris("catatan_musyrif", id);
   if (!masukan.isi.trim()) {
     throw new Error("Isi catatan wajib diisi.");
   }
@@ -372,6 +375,7 @@ export async function ubahCatatan(
     // MODE CONTOH: ubah gudang contoh di memori.
     const lama = gudangCatatanContoh.find((c) => c.id === id);
     if (!lama) throw new Error("Catatan contoh tidak ditemukan.");
+    await pastikanBukanAnakSendiri(lama.santriId);
     lama.kategori = masukan.kategori;
     lama.isi = masukan.isi.trim();
     return { data: lama, sumberContoh: true };
@@ -401,8 +405,11 @@ export async function ubahCatatan(
 export async function hapusCatatan(
   id: string,
 ): Promise<HasilSantri<{ terhapus: boolean }>> {
+  await pastikanBukanAnakSendiriDariBaris("catatan_musyrif", id);
   if (!supabaseTerhubung()) {
     // MODE CONTOH: hapus dari gudang contoh di memori.
+    const lamaHapus = gudangCatatanContoh.find((c) => c.id === id);
+    if (lamaHapus) await pastikanBukanAnakSendiri(lamaHapus.santriId);
     const indeks = gudangCatatanContoh.findIndex((c) => c.id === id);
     if (indeks < 0) throw new Error("Catatan contoh tidak ditemukan.");
     gudangCatatanContoh.splice(indeks, 1);

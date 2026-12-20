@@ -17,6 +17,7 @@
  * File ini TIDAK memakai src/lib/contoh/ (milik jalur lain).
  */
 
+import { pastikanBukanAnakSendiri, pastikanBukanAnakSendiriDariBaris } from "@/lib/data/anak-sendiri";
 import { semuaBaris } from "@/lib/data/halaman";
 import { ambilSemesterAdmin } from "@/lib/data/admin";
 import { tanggalIsoHariIni } from "@/lib/tanggal";
@@ -491,6 +492,7 @@ export async function ambilUjianSemester(
 export async function simpanSetoran(
   masukan: SetoranBaru,
 ): Promise<HasilSimpan> {
+  await pastikanBukanAnakSendiri(masukan.santriId);
   if (!envSupabaseTerisi()) {
     return { sumber: "contoh", tersimpanKeDatabase: false };
   }
@@ -535,8 +537,10 @@ export async function ubahSetoran(
   id: string,
   masukan: MasukanUbahSetoran,
 ): Promise<HasilSimpan> {
+  await pastikanBukanAnakSendiriDariBaris("hifzh_setoran", id);
   if (!envSupabaseTerisi()) {
     const lama = SETORAN_CONTOH.find((s) => s.id === id);
+    if (lama) await pastikanBukanAnakSendiri(lama.santriId);
     if (lama) {
       Object.assign(lama, masukan);
       lama.nilaiHuruf = nilaiSetoran(lama.jenis, lama.rg, lama.kk, lama.kb);
@@ -577,7 +581,10 @@ export async function ubahSetoran(
  * di memori bila entrinya ada di sana.
  */
 export async function hapusSetoran(id: string): Promise<HasilSimpan> {
+  await pastikanBukanAnakSendiriDariBaris("hifzh_setoran", id);
   if (!envSupabaseTerisi()) {
+    const lama = SETORAN_CONTOH.find((s) => s.id === id);
+    if (lama) await pastikanBukanAnakSendiri(lama.santriId);
     const indeks = SETORAN_CONTOH.findIndex((s) => s.id === id);
     if (indeks >= 0) SETORAN_CONTOH.splice(indeks, 1);
     return { sumber: "contoh", tersimpanKeDatabase: false };
@@ -603,6 +610,7 @@ export async function simpanBarisUjian(
   semesterId?: string,
   id?: string,
 ): Promise<HasilSimpan> {
+  await pastikanBukanAnakSendiri(masukan.santriId);
   if (!semesterId) throw new Error("Pilih semester ujian terlebih dahulu.");
   if (
     !Number.isInteger(masukan.juz) ||

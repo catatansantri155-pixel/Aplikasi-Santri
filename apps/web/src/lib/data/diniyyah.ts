@@ -25,6 +25,7 @@
  * Halaman TIDAK boleh mengakses tabel / gudang contoh secara langsung;
  * selalu lewat fungsi di file ini.
  */
+import { pastikanBukanAnakSendiri, pastikanBukanAnakSendiriDariBaris } from "@/lib/data/anak-sendiri";
 import { semuaBaris } from "@/lib/data/halaman";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung, type HasilSantri } from "@/lib/data/santri";
@@ -429,6 +430,7 @@ export interface NilaiHarianBaru {
 export async function simpanNilaiHarian(
   masukan: NilaiHarianBaru,
 ): Promise<HasilSantri<NilaiHarian>> {
+  await pastikanBukanAnakSendiri(masukan.santriId);
   if (!masukan.mapel.trim()) throw new Error("Mata pelajaran wajib dipilih.");
   periksaNilai(masukan.nilai);
 
@@ -498,6 +500,7 @@ export interface NilaiUjianBaru {
 export async function simpanNilaiUjian(
   masukan: NilaiUjianBaru,
 ): Promise<HasilSantri<NilaiUjian>> {
+  await pastikanBukanAnakSendiri(masukan.santriId);
   if (!masukan.mapel.trim()) throw new Error("Mata pelajaran wajib dipilih.");
   periksaNilai(masukan.nilai);
 
@@ -585,11 +588,13 @@ export async function ubahNilaiHarian(
   id: string,
   nilai: number,
 ): Promise<HasilSantri<NilaiHarian>> {
+  await pastikanBukanAnakSendiriDariBaris("diniyyah_nilai_harian", id);
   periksaNilai(nilai);
   if (!supabaseTerhubung()) {
     // MODE CONTOH: ubah gudang contoh di memori.
     const lama = gudangHarianContoh.find((n) => n.id === id);
     if (!lama) throw new Error("Nilai harian contoh tidak ditemukan.");
+    await pastikanBukanAnakSendiri(lama.santriId);
     lama.nilai = nilai;
     return { data: lama, sumberContoh: true };
   }
@@ -620,8 +625,11 @@ export async function ubahNilaiHarian(
 export async function hapusNilaiHarian(
   id: string,
 ): Promise<HasilSantri<{ terhapus: boolean }>> {
+  await pastikanBukanAnakSendiriDariBaris("diniyyah_nilai_harian", id);
   if (!supabaseTerhubung()) {
     // MODE CONTOH: hapus dari gudang contoh di memori.
+    const lamaHapus = gudangHarianContoh.find((n) => n.id === id);
+    if (lamaHapus) await pastikanBukanAnakSendiri(lamaHapus.santriId);
     const indeks = gudangHarianContoh.findIndex((n) => n.id === id);
     if (indeks < 0) throw new Error("Nilai harian contoh tidak ditemukan.");
     gudangHarianContoh.splice(indeks, 1);
@@ -653,11 +661,13 @@ export async function ubahNilaiUjian(
   id: string,
   nilai: number,
 ): Promise<HasilSantri<NilaiUjian>> {
+  await pastikanBukanAnakSendiriDariBaris("diniyyah_ujian", id);
   periksaNilai(nilai);
   if (!supabaseTerhubung()) {
     // MODE CONTOH: ubah gudang contoh di memori.
     const lama = gudangUjianContoh.find((u) => u.id === id);
     if (!lama) throw new Error("Nilai ujian contoh tidak ditemukan.");
+    await pastikanBukanAnakSendiri(lama.santriId);
     lama.nilai = nilai;
     return { data: lama, sumberContoh: true };
   }
@@ -688,8 +698,11 @@ export async function ubahNilaiUjian(
 export async function hapusNilaiUjian(
   id: string,
 ): Promise<HasilSantri<{ terhapus: boolean }>> {
+  await pastikanBukanAnakSendiriDariBaris("diniyyah_ujian", id);
   if (!supabaseTerhubung()) {
     // MODE CONTOH: hapus dari gudang contoh di memori.
+    const lamaHapus = gudangUjianContoh.find((u) => u.id === id);
+    if (lamaHapus) await pastikanBukanAnakSendiri(lamaHapus.santriId);
     const indeks = gudangUjianContoh.findIndex((u) => u.id === id);
     if (indeks < 0) throw new Error("Nilai ujian contoh tidak ditemukan.");
     gudangUjianContoh.splice(indeks, 1);

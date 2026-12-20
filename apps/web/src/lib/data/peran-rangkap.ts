@@ -8,11 +8,12 @@
  * aktif" di kerangka (components/InfoPengguna.tsx + lib/sesi.ts).
  *
  * Aturan yang dijaga lapisan ini:
- * - Daftar hanya akun staf (profiles.peran != 'wali'); wali tidak
- *   pernah berperan rangkap.
- * - Peran tambahan yang boleh diberikan hanya peran pengajar/musyrif
- *   (hifzh, diniyyah, ekstrakurikuler, musyrif) — TIDAK PERNAH admin
- *   atau wali, dan tidak mengulang peran utama akun itu sendiri.
+ * - Daftar hanya akun staf (profiles.peran != 'wali').
+ * - Peran tambahan yang boleh diberikan: pengajar/musyrif (hifzh,
+ *   diniyyah, ekstrakurikuler, musyrif) DAN wali — untuk pengajar
+ *   yang anaknya belajar di pondok yang sama; admin kemudian
+ *   menautkan akun itu ke anaknya di tab Wali. TIDAK PERNAH admin,
+ *   dan tidak mengulang peran utama akun itu sendiri.
  * - Penegakan asli tetap RLS: baca profiles untuk staf, ubah profil
  *   orang lain hanya admin (kebijakan profiles_ubah di 0003_rls.sql);
  *   gerbang tampilan panel admin ada di lib/akses.ts (modul "admin").
@@ -36,6 +37,7 @@ export const PERAN_TAMBAHAN_BOLEH = [
   PERAN.PENGAJAR_DINIYYAH,
   PERAN.PENGAJAR_EKSTRAKURIKULER,
   PERAN.MUSYRIF,
+  PERAN.WALI,
 ] as const;
 
 export type PeranTambahan = (typeof PERAN_TAMBAHAN_BOLEH)[number];
@@ -81,7 +83,7 @@ function bersihkanPeranTambahan(
   pilihan: readonly Peran[],
 ): PeranTambahan[] {
   // Urutan mengikuti PERAN_TAMBAHAN_BOLEH agar tersimpan rapi;
-  // peran utama, admin, wali, dan duplikat otomatis tersisih.
+  // peran utama, admin, dan duplikat otomatis tersisih.
   return PERAN_TAMBAHAN_BOLEH.filter(
     (peran) => peran !== peranUtama && pilihan.includes(peran),
   );
@@ -93,7 +95,7 @@ const AKUN_STAF_CONTOH: AkunStafPeranRangkap[] = [
     id: "contoh-staf-1",
     nama: "Ust. Fulan Contoh",
     peranUtama: PERAN.PENGAJAR_HIFZH,
-    peranTambahan: [PERAN.PENGAJAR_EKSTRAKURIKULER],
+    peranTambahan: [PERAN.PENGAJAR_EKSTRAKURIKULER, PERAN.WALI],
   },
   {
     id: "contoh-staf-2",
@@ -158,7 +160,7 @@ export async function ambilAkunStafPeranRangkap(): Promise<
 
 /**
  * Simpan peran tambahan satu akun staf ke profiles.peran_tambahan.
- * Pilihan dibersihkan dulu (tanpa peran utama, tanpa admin/wali,
+ * Pilihan dibersihkan dulu (tanpa peran utama, tanpa admin,
  * tanpa duplikat). Mengembalikan daftar bersih yang tersimpan.
  */
 export async function simpanPeranTambahan(

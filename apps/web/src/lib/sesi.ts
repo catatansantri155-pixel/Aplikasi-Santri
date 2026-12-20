@@ -75,6 +75,24 @@ function apakahGalatKolomBelumAda(error: {
 export async function ambilProfilLogin(): Promise<ProfilLogin | null> {
   if (!supabaseTerhubung()) {
     // MODE CONTOH: tidak ada sesi asli; pemanggil memakai data contoh.
+    // Penanda lokal khusus uji tangkapan layar switch peran wali;
+    // hanya dibaca tanpa env Supabase, inert di produksi.
+    try {
+      if (localStorage.getItem("santri.contohProfilWali") === "1") {
+        const semuaPeran: Peran[] = ["pengajar_hifzh", "wali"];
+        return {
+          id: "contoh-ayah-pengajar",
+          nama: "Ustadz Contoh (ayah)",
+          peran: bacaPeranAktif(semuaPeran, "pengajar_hifzh"),
+          peranUtama: "pengajar_hifzh",
+          semuaPeran,
+          nomorWhatsapp: null,
+          email: null,
+        };
+      }
+    } catch {
+      // abaikan
+    }
     return null;
   }
   const supabase = buatKlienBrowser();

@@ -338,6 +338,9 @@ function IsiHalamanKehadiran() {
       });
       setPesanSimpan(
         `Tersimpan: ${hasil.data.tersimpan} santri untuk sesi ${LABEL_SESI[sesiEfektif]} tanggal ${tanggal}.` +
+          (hasil.data.dilewatiAnakSendiri > 0
+            ? " Kehadiran anak Anda sendiri dilewati — perlu diisi pengajar lain."
+            : "") +
           (hasil.sumberContoh
             ? " (Data contoh — tersimpan sementara, hilang saat halaman dimuat ulang penuh.)"
             : ""),

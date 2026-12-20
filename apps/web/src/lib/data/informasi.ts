@@ -1,4 +1,5 @@
 import { SEMUA_PERAN } from "@/lib/peran";
+import { saringanAnakModeWali } from "@/lib/data/anak-sendiri";
 import { kabariNotifikasi, type SasaranInformasi } from "./notifikasi";
 import { BUCKET_INFORMASI, POLA_GAMBAR } from "./gambar-informasi";
 import { TEMA_INFORMASI, type TemaInformasi } from "@/lib/template-informasi";
@@ -140,12 +141,43 @@ export async function ambilInformasi({
   q = arsip ? q.not("dihapus_pada", "is", null) : q.is("dihapus_pada", null);
   if (ringkas) q = q.eq("status", "terbit");
   if (b) q = q.gte("tanggal", b.mulai).lte("tanggal", b.selesai);
-  const { data, error, count } = await q.range(
-    halaman * batas,
-    halaman * batas + batas - 1,
-  );
-  if (error) throw Error("Informasi pondok belum dapat dimuat. Coba lagi.");
-  const baris = (data ?? []) as InformasiPondok[];
+  const saringan = await saringanAnakModeWali();
+  let baris: InformasiPondok[];
+  let jumlah: number;
+  if (!saringan) {
+    const { data, error, count } = await q.range(
+      halaman * batas,
+      halaman * batas + batas - 1,
+    );
+    if (error) throw Error("Informasi pondok belum dapat dimuat. Coba lagi.");
+    baris = (data ?? []) as InformasiPondok[];
+    jumlah = count ?? 0;
+  } else {
+    // Mode wali akun rangkap: hanya informasi untuk semua, peran
+    // wali, anak tertaut, kelas anak, atau pengguna ini sendiri.
+    const db = buatKlienBrowser();
+    const [{ data, error }, { data: anak }, { data: auth }] =
+      await Promise.all([
+        q.range(0, 999),
+        db.from("santri").select("kelas_id").in("id", [...saringan]),
+        db.auth.getUser(),
+      ]);
+    if (error) throw Error("Informasi pondok belum dapat dimuat. Coba lagi.");
+    const kelasAnak = new Set((anak ?? []).map((a) => a.kelas_id));
+    const untukWali = ((data ?? []) as InformasiPondok[]).filter((x) => {
+      const sasaran = x.sasaran ?? "semua";
+      if (sasaran === "semua") return true;
+      if (sasaran === "peran") return x.sasaran_peran === "wali";
+      if (sasaran === "santri")
+        return Boolean(x.sasaran_id && saringan.has(x.sasaran_id));
+      if (sasaran === "kelas")
+        return Boolean(x.sasaran_id && kelasAnak.has(x.sasaran_id));
+      if (sasaran === "pengguna") return x.sasaran_id === auth.user?.id;
+      return false;
+    });
+    jumlah = untukWali.length;
+    baris = untukWali.slice(halaman * batas, halaman * batas + batas);
+  }
   const paths = [
     ...new Set(baris.flatMap((b) => (b.gambar_path ? [b.gambar_path] : []))),
   ];
@@ -157,7 +189,7 @@ export async function ambilInformasi({
       b.gambar_url =
         urls?.find((u) => u.path === b.gambar_path)?.signedUrl ?? undefined;
   }
-  return { data: baris, jumlah: count ?? 0 };
+  return { data: baris, jumlah };
 }
 export async function simpanInformasi(v: IsianInformasi, id?: string) {
   const nilai = validasiInformasi(v);

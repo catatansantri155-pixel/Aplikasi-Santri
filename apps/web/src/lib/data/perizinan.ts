@@ -1,3 +1,4 @@
+import { saringanAnakModeWali } from "@/lib/data/anak-sendiri";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung } from "@/lib/data/santri";
 import { kabariNotifikasi } from "@/lib/data/notifikasi";
@@ -66,22 +67,44 @@ async function rpc<T>(
     );
   return data as T;
 }
-export function daftarIzin(
+export async function daftarIzin(
   status: string,
   periode: FilterPeriode,
   halaman: number,
-) {
+): Promise<DaftarIzin> {
   const b = batasPeriode(periode);
-  return rpc<DaftarIzin>("daftar_perizinan", {
-    p_status: status,
-    p_mulai: b?.mulai ?? null,
-    p_selesai: b?.selesai ?? null,
-    p_halaman: halaman,
-  });
+  const ambil = (h: number) =>
+    rpc<DaftarIzin>("daftar_perizinan", {
+      p_status: status,
+      p_mulai: b?.mulai ?? null,
+      p_selesai: b?.selesai ?? null,
+      p_halaman: h,
+    });
+  const saringan = await saringanAnakModeWali();
+  if (!saringan) return ambil(halaman);
+  // Mode wali akun rangkap: saring ke anak tertaut dari semua halaman.
+  const semua: IzinRingkas[] = [];
+  for (let h = 0; h < 100; h++) {
+    const hasil = await ambil(h);
+    semua.push(...hasil.data.filter((x) => saringan.has(x.santri_id)));
+    if ((h + 1) * 20 >= hasil.jumlah) break;
+  }
+  return {
+    jumlah: semua.length,
+    ringkasan: {
+      menunggu: semua.filter((x) => x.status === "menunggu").length,
+      disetujui: semua.filter((x) => x.status === "disetujui").length,
+      sedang_izin: semua.filter((x) => x.status === "sedang_izin").length,
+      terlambat: semua.filter((x) => x.terlambat).length,
+    },
+    data: semua.slice(halaman * 20, halaman * 20 + 20),
+  };
 }
 export async function detailIzin(id: string) {
   const d = await rpc<IzinDetail | null>("detail_perizinan", { p_id: id });
-  if (!d) throw Error("Pengajuan tidak tersedia untuk akun ini.");
+  const saringan = await saringanAnakModeWali();
+  if (!d || (saringan && !saringan.has(d.santri_id)))
+    throw Error("Pengajuan tidak tersedia untuk akun ini.");
   return d;
 }
 export async function simpanIzin(

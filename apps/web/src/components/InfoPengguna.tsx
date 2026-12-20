@@ -135,13 +135,13 @@ export default function InfoPengguna({
   const [cekSelesai, setCekSelesai] = useState(false);
 
   useEffect(() => {
-    if (!modeSupabase) return;
     let aktif = true;
     (async () => {
       const p = await ambilProfilLogin();
       if (!aktif) return;
       setProfil(p);
       setCekSelesai(true);
+      if (!modeSupabase) return;
       if (!p && pathname !== "/login") {
         // Ke halaman masuk. Bedakan sebabnya (audit Fase 1): sesi
         // Auth ADA tetapi baris profilnya belum disiapkan → setel
@@ -167,8 +167,9 @@ export default function InfoPengguna({
     };
   }, [modeSupabase, pathname, router]);
 
-  // Mode contoh: perilaku lama persis (tautan Masuk).
-  if (!modeSupabase) return <TautanMasuk varian={varian} />;
+  // Mode contoh: perilaku lama persis (tautan Masuk), kecuali
+  // penanda uji profil rangkap contoh sedang aktif.
+  if (!modeSupabase && !profil) return <TautanMasuk varian={varian} />;
   // Mode Supabase: tunggu hasil cek sesi agar tidak berkedip.
   if (!cekSelesai) return null;
   if (!profil) return <TautanMasuk varian={varian} />;
