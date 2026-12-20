@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import PenjagaModul from "@/components/PenjagaModul";
-import { modulBeranda } from "@/lib/beranda";
+import { gambarMenu, modulBeranda } from "@/lib/beranda";
 import { fiturTambahan } from "@/lib/fitur-tambahan";
 import { ambilProfilLogin } from "@/lib/sesi";
 import { supabaseTerhubung } from "@/lib/data/santri";
@@ -51,7 +51,7 @@ export default function Lainnya() {
       items: modulBeranda(peran).map((m) => ({
         href: m.href,
         label: m.label,
-        gambar: `/images/menu/${m.modul === "laporan" ? "rekap" : m.modul}.webp`,
+        gambar: gambarMenu(m),
       })),
     },
   ];

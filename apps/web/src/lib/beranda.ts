@@ -8,6 +8,7 @@ const URUTAN = [
   "kehadiran",
   "hifzh",
   "diniyyah",
+  "ekstrakurikuler",
   "catatan",
   "olahraga",
   "laporan",

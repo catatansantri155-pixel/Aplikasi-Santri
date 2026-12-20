@@ -8,6 +8,7 @@
  */
 import type { KunciModul } from "@/lib/akses";
 import type { NamaIkon, WarnaTint } from "@/components/Ikon";
+import { IKON_MODUL_GAMBAR } from "@/lib/ikon-modul";
 
 export interface InfoModul {
   href: string;
@@ -52,6 +53,7 @@ export const DAFTAR_MODUL: InfoModul[] = [
     keterangan:
       "Kegiatan komputer dan bela diri, kehadiran serta penilaian per santri.",
     modul: "ekstrakurikuler",
+    gambar: IKON_MODUL_GAMBAR.ekstrakurikuler,
     ikon: "bintang",
     warna: "emas",
   },
