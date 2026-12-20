@@ -504,6 +504,72 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
     } finally { setSedangUnduhGuru(null); }
   }
 
+  // Slip per guru + salin teks (perintah user 20 Des 2026): berkas
+  // gabungan tetap untuk arsip admin; yang dibagikan ke guru adalah
+  // slip akunnya sendiri saja, agar kata sandi guru lain tidak ikut
+  // tersebar.
+  const [slipGuruId, setSlipGuruId] = useState<string | null>(null);
+
+  function dokumenSlipGuru(g: AkunGuru): DokumenLaporan {
+    const alamat = typeof window !== "undefined" ? window.location.origin : "";
+    return {
+      judul: `Slip Akun Guru — ${g.nama}`,
+      cakupan: "Khusus guru yang bersangkutan · jangan diteruskan",
+      contoh: sumberContoh,
+      catatan: "Simpan slip ini di tempat aman. Kata sandi adalah sandi awal/terakhir direset admin; ganti kata sandi Anda sendiri sesudah masuk pertama kali.",
+      bagian: [bagian("Akun Anda", ["Keterangan", "Isi"], [
+        ["Nama", g.nama],
+        ["Peran", (LABEL_PERAN as Record<string, string>)[g.peran] ?? g.peran],
+        ["Email", g.email || "—"],
+        ["Kata sandi", g.sandi ?? "Perlu reset — hubungi admin untuk kata sandi baru"],
+        ["Alamat aplikasi", alamat],
+      ])],
+    };
+  }
+
+  function teksSlipGuru(g: AkunGuru): string {
+    const alamat = typeof window !== "undefined" ? window.location.origin : "";
+    const peran = (LABEL_PERAN as Record<string, string>)[g.peran] ?? g.peran;
+    return [
+      "Bismillah. Berikut akun Aplikasi Monitoring Santri Anda:",
+      "",
+      `Nama: ${g.nama}`,
+      `Peran: ${peran}`,
+      `Email: ${g.email || "-"}`,
+      `Kata sandi: ${g.sandi ?? "perlu reset, hubungi admin untuk kata sandi baru"}`,
+      `Alamat aplikasi: ${alamat}`,
+      "",
+      "Simpan pesan ini di tempat aman dan jangan diteruskan. Baarakallahu fiikum.",
+    ].join("\n");
+  }
+
+  async function unduhSlipGuru(g: AkunGuru) {
+    if (slipGuruId) return;
+    setSlipGuruId(g.id); setPesanGuru(null);
+    try {
+      const d = dokumenSlipGuru(g);
+      const blob = await (await import("@/lib/laporan-pdf")).pdfLaporan(d);
+      simpanUnduhan(blob, namaFileLaporan(d.judul, "pdf"));
+      setPesanGuru(g.sandi
+        ? `Slip PDF ${g.nama} siap diunduh. Kirim hanya ke guru yang bersangkutan.`
+        : `Slip PDF ${g.nama} dibuat dengan penanda perlu reset. Reset sandinya dulu agar slip berisi kata sandi.`);
+    } catch (e: unknown) {
+      setPesanGuru(e instanceof Error ? e.message : "Slip PDF gagal dibuat. Coba lagi.");
+    } finally { setSlipGuruId(null); }
+  }
+
+  async function salinTeksGuru(g: AkunGuru) {
+    setPesanGuru(null);
+    try {
+      await navigator.clipboard.writeText(teksSlipGuru(g));
+      setPesanGuru(g.sandi
+        ? `Teks akun ${g.nama} tersalin. Tempel ke WhatsApp guru yang bersangkutan.`
+        : `Teks akun ${g.nama} tersalin dengan penanda perlu reset. Reset sandinya dulu agar teks berisi kata sandi.`);
+    } catch {
+      setPesanGuru("Gagal menyalin teks. Coba lagi, atau unduh Slip PDF-nya.");
+    }
+  }
+
   async function tanganiResetGuru(g: AkunGuru) {
     if (!window.confirm(`Reset kata sandi ${g.nama} (${g.email})? Kata sandi lamanya langsung tidak berlaku; sandi baru tercatat di arsip dan masuk lembar unduhan.`)) return;
     setResetGuruId(g.id); setPesanGuru(null);
@@ -2032,8 +2098,11 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
           pengajar diniyyah, pengajar ekstrakurikuler, musyrif)
           dalam satu berkas, agar admin
           tidak memberi satu-satu manual. Hanya Admin Utama yang
-          dapat mengunduhnya — simpan berkasnya di tempat aman dan
-          jangan sebarkan ke grup.
+          dapat mengunduhnya — berkas gabungan ini khusus arsip
+          admin, simpan di tempat aman dan jangan sebarkan ke guru
+          atau grup. Untuk membagikan ke guru, pakai tombol Slip PDF
+          atau Salin teks di baris guru yang bersangkutan, isinya
+          akun guru itu saja.
         </p>
         <p className="catatan-kaki">
           Kata sandi yang tampil adalah sandi awal saat akun dibuat
@@ -2069,6 +2138,15 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                       {g.sandi ? "" : " · perlu reset (belum ada catatan sandi)"}
                     </div>
                   </div>
+                  <button type="button" className="tombol tombol-kecil tombol-sekunder"
+                    disabled={slipGuruId === g.id}
+                    onClick={() => void unduhSlipGuru(g)}>
+                    {slipGuruId === g.id ? "Membuat slip…" : "Slip PDF"}
+                  </button>
+                  <button type="button" className="tombol tombol-kecil tombol-sekunder"
+                    onClick={() => void salinTeksGuru(g)}>
+                    Salin teks
+                  </button>
                   {!sumberContoh && (
                     <button type="button" className="tombol tombol-kecil tombol-sekunder"
                       disabled={resetGuruId === g.id}
