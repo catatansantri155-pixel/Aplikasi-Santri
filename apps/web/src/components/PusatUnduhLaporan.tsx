@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import PilihCari from "@/components/PilihCari";
 import { ambilProfilLogin } from "@/lib/sesi";
 import { daftarSesiUntukPeran, sesiBolehDilihat, bolehAksesModul } from "@/lib/akses";
 import type { Peran } from "@/lib/peran";
@@ -103,9 +104,9 @@ export default function PusatUnduhLaporan(){
       <div className={styles.grid}>
         <label>Jenis laporan<select aria-label="Jenis laporan" value={modul} onChange={e=>setModul(e.target.value as Jenis)}>{boleh.map(j=><option key={j.id} value={j.id}>{j.label}</option>)}</select></label>
         <label>Cakupan<select aria-label="Pilih cakupan laporan" value={scope} onChange={e=>setScope(e.target.value)}><option value="semua">{profil==="wali"?"Semua anak tertaut":"Seluruh pondok (santri aktif berizin)"}</option><option value="kelas">Per kelas</option><option value="santri">Per santri</option></select></label>
-        {scope==="kelas"&&<label>Kelas<select aria-label="Kelas laporan" value={kelasId} onChange={e=>setKelasId(e.target.value)}><option value="">Pilih kelas</option>{kelas.map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label>}
-        {scope==="santri"&&<label>Santri<select aria-label="Santri laporan" value={santriId} onChange={e=>setSantriId(e.target.value)}><option value="">Pilih santri</option>{santri.map(s=><option key={s.id} value={s.id}>{s.nama} · {s.kelasNama}{s.nis?" · "+s.nis:""}</option>)}</select></label>}
-        {aktif?.semester&&<label>Semester<select aria-label="Semester laporan" value={semesterId} onChange={e=>setSemesterId(e.target.value)}><option value="">Pilih semester</option>{semesters.map(s=><option key={s.id} value={s.id}>{s.nama}</option>)}</select></label>}
+        {scope==="kelas"&&<label>Kelas<PilihCari ariaLabel="Kelas laporan" nilai={kelasId} onUbah={setKelasId} placeholder="Ketik nama kelas…" opsi={[{nilai:"",label:"Pilih kelas"},...kelas.map(([id,n])=>({nilai:id,label:n}))]} /></label>}
+        {scope==="santri"&&<label>Santri<PilihCari ariaLabel="Santri laporan" nilai={santriId} onUbah={setSantriId} placeholder="Ketik nama atau NIS…" opsi={[{nilai:"",label:"Pilih santri"},...santri.map(s=>({nilai:s.id,label:`${s.nama} · ${s.kelasNama}${s.nis?" · "+s.nis:""}`,cari:`${s.nis??""} ${s.namaAyahWali??""}`}))]} /></label>}
+        {aktif?.semester&&<label>Semester<PilihCari ariaLabel="Semester laporan" nilai={semesterId} onUbah={setSemesterId} placeholder="Ketik nama semester…" opsi={[{nilai:"",label:"Pilih semester"},...semesters.map(s=>({nilai:s.id,label:s.nama}))]} /></label>}
         {aktif?.periode&&<div className={styles.period}><FilterPeriode nilai={periode} onUbah={setPeriode}/></div>}
       </div>
       <p className={styles.count} role="status">{pilihan.length} santri dalam cakupan</p>

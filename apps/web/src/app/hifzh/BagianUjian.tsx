@@ -1,5 +1,6 @@
 "use client";
 import TombolLaporan from "@/components/TombolLaporan";
+import PilihCari from "@/components/PilihCari";
 import { ujianHifzhLaporan } from "@/lib/laporan-bagian";
 
 import styles from "../akademik-ui.module.css";
@@ -223,27 +224,7 @@ export default function BagianUjian({
     <div>
       <label style={{ ...gayaLabel, maxWidth: 420, marginBottom: 16 }}>
         Semester ujian
-        <select
-          disabled={mengirim}
-          value={semesterId}
-          onChange={(e) => {
-            setSemesterId(e.target.value);
-            setJuz("");
-            setHalaman("");
-            setRg("0");
-            setKk("0");
-            setKb("0");
-            setPesan(null);
-          }}
-          style={gayaMasukan}
-        >
-          <option value="">Pilih semester…</option>
-          {semesters.map((x) => (
-            <option key={x.id} value={x.id}>
-              {x.nama} · {x.tahunAjaran}
-            </option>
-          ))}
-        </select>
+        <PilihCari ariaLabel="Semester ujian" disabled={mengirim} nilai={semesterId} onUbah={(v)=>{setSemesterId(v);setJuz("");setHalaman("");setRg("0");setKk("0");setKb("0");setPesan(null);}} placeholder="Ketik nama semester…" opsi={[{nilai:"",label:"Pilih semester…"},...semesters.map(x=>({nilai:x.id,label:`${x.nama} · ${x.tahunAjaran}`}))]} />
       </label>
       {!semesters.length && (
         <p className="catatan-kaki">
@@ -264,22 +245,7 @@ export default function BagianUjian({
       )}
       <label style={{ ...gayaLabel, maxWidth: 420, marginBottom: 12 }}>
         Santri yang Diuji
-        <select
-          value={santriId}
-          disabled={mengirim}
-          onChange={(e) => setSantriId(e.target.value)}
-          style={gayaMasukan}
-        >
-          <option value="">
-            {daftarSantri.length === 0 ? "Belum ada santri" : "Pilih santri…"}
-          </option>
-          {daftarSantri.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.nama}
-              {s.kelasTingkat ? ` — Kelas ${s.kelasTingkat}` : ""}
-            </option>
-          ))}
-        </select>
+        <PilihCari ariaLabel="Santri yang diuji" disabled={mengirim} nilai={santriId} onUbah={setSantriId} placeholder={daftarSantri.length===0?"Belum ada santri":"Ketik nama santri…"} opsi={[{nilai:"",label:daftarSantri.length===0?"Belum ada santri":"Pilih santri…"},...daftarSantri.map(s=>({nilai:s.id,label:s.nama+(s.kelasTingkat?` — Kelas ${s.kelasTingkat}`:"")}))]} />
       </label>
 
       <details className={styles.help}>

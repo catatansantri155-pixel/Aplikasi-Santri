@@ -1,7 +1,8 @@
 "use client";
 import TombolLaporan from "@/components/TombolLaporan";
+import PilihCari from "@/components/PilihCari";
 import { daftarSantriLaporan } from "@/lib/laporan-bagian";
-import { bagian } from "@/lib/laporan-unduh";
+import { bagian, csvLaporan, namaFileLaporan, simpanUnduhan, type DokumenLaporan } from "@/lib/laporan-unduh";
 import ui from "../akun-admin-ui.module.css";
 import { RangkaKartu, Putaran } from "@/components/Muat";
 
@@ -427,6 +428,92 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
     }
   }, []);
 
+  // Unduh akun guru (tab Akun): daftar email + sandi tercatat untuk
+  // dibagikan admin tanpa manual satu-satu (perintah user 20 Des 2026).
+  interface AkunGuru { id: string; nama: string; peran: string; email: string; sandi: string | null }
+  const [daftarGuru, setDaftarGuru] = useState<AkunGuru[]>([]);
+  const [galatGuru, setGalatGuru] = useState<string | null>(null);
+  const [pesanGuru, setPesanGuru] = useState<string | null>(null);
+  const [sedangUnduhGuru, setSedangUnduhGuru] = useState<"csv" | "pdf" | null>(null);
+  const [resetGuruId, setResetGuruId] = useState<string | null>(null);
+
+  const tokenAdmin = useCallback(async (): Promise<string | null> => {
+    const supabase = buatKlienBrowser();
+    const { data: { session } } = await supabase.auth.getSession();
+    return session?.access_token ?? null;
+  }, []);
+
+  const muatGuru = useCallback(async () => {
+    if (!supabaseTerhubung()) {
+      // Mode contoh: daftar guru dari arsip contoh.
+      try {
+        const hasil = await ambilArsipKredensial();
+        setDaftarGuru(hasil.data.map((a) => ({ id: a.id, nama: a.nama, peran: a.peran, email: a.email, sandi: a.sandi })));
+        setGalatGuru(null);
+      } catch { setGalatGuru("Daftar akun guru contoh belum dapat dimuat."); }
+      return;
+    }
+    try {
+      const token = await tokenAdmin();
+      if (!token) { setGalatGuru("Sesi admin tidak ditemukan. Masuk kembali, lalu coba lagi."); return; }
+      const respons = await fetch("/api/admin/akun-guru", { headers: { Authorization: `Bearer ${token}` } });
+      const data: { guru?: AkunGuru[]; error?: string } = await respons.json().catch(() => ({}));
+      if (!respons.ok) { setGalatGuru(data.error ?? "Daftar akun guru belum dapat dimuat."); return; }
+      setDaftarGuru(Array.isArray(data.guru) ? data.guru : []);
+      setGalatGuru(null);
+    } catch { setGalatGuru("Gagal menghubungi server. Coba lagi beberapa saat lagi."); }
+  }, [tokenAdmin]);
+
+  function dokumenGuru(): DokumenLaporan {
+    const alamat = typeof window !== "undefined" ? window.location.origin : "";
+    return {
+      judul: "Akun Guru — Email dan Kata Sandi",
+      cakupan: "Khusus Admin Utama · simpan aman, jangan sebarkan",
+      contoh: sumberContoh,
+      catatan: `Alamat aplikasi: ${alamat} · Kata sandi adalah sandi awal/terakhir direset admin; guru yang mengganti sandinya sendiri tidak tercatat di sini. Baris bertanda perlu reset belum punya catatan sandi.`,
+      bagian: [bagian("Akun guru", ["Nama", "Peran", "Email", "Kata sandi", "Alamat aplikasi"],
+        daftarGuru.map((g) => [g.nama, (LABEL_PERAN as Record<string, string>)[g.peran] ?? g.peran, g.email || "—",
+          g.sandi ?? "Perlu reset — belum ada catatan sandi", alamat]))],
+    };
+  }
+
+  async function unduhGuru(format: "csv" | "pdf") {
+    if (!daftarGuru.length || sedangUnduhGuru) return;
+    setSedangUnduhGuru(format); setPesanGuru(null);
+    try {
+      const d = dokumenGuru();
+      const blob = format === "csv"
+        ? new Blob([csvLaporan(d)], { type: "text/csv;charset=utf-8" })
+        : await (await import("@/lib/laporan-pdf")).pdfLaporan(d);
+      simpanUnduhan(blob, namaFileLaporan(d.judul, format));
+      setPesanGuru(`File ${format.toUpperCase()} akun guru siap diunduh. Simpan di tempat aman.`);
+    } catch (e: unknown) {
+      setPesanGuru(e instanceof Error ? e.message : "Unduhan gagal dibuat. Coba lagi.");
+    } finally { setSedangUnduhGuru(null); }
+  }
+
+  async function tanganiResetGuru(g: AkunGuru) {
+    if (!window.confirm(`Reset kata sandi ${g.nama} (${g.email})? Kata sandi lamanya langsung tidak berlaku; sandi baru tercatat di arsip dan masuk lembar unduhan.`)) return;
+    setResetGuruId(g.id); setPesanGuru(null);
+    try {
+      const token = await tokenAdmin();
+      if (!token) { setPesanGuru("Sesi admin tidak ditemukan. Masuk kembali, lalu coba lagi."); return; }
+      const respons = await fetch("/api/admin/akun-guru", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ profileId: g.id }),
+      });
+      const data: { error?: string; arsipTercatat?: boolean } = await respons.json().catch(() => ({}));
+      if (!respons.ok) { setPesanGuru(data.error ?? "Reset kata sandi gagal. Coba lagi."); return; }
+      setPesanGuru(data.arsipTercatat
+        ? `Kata sandi ${g.nama} sudah direset dan tercatat. Unduh CSV/PDF terbaru untuk membagikannya.`
+        : `Kata sandi ${g.nama} sudah direset tetapi gagal tercatat ke arsip. Reset ulang agar tercatat.`);
+      await Promise.all([muatGuru(), muatArsip()]);
+    } catch { setPesanGuru("Gagal menghubungi server. Periksa status akun sebelum mencoba lagi."); }
+    finally { setResetGuruId(null); }
+  }
+
+
   const muatSemua = useCallback(async () => {
     const [kelasHasil, santriHasil, semesterHasil, waliHasil, tautanHasil] =
       await Promise.all([
@@ -477,9 +564,9 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
     void muatAwal();
   }, [muatAwal]);
   useEffect(() => {
-    if (tab === "akun") void muatArsip();
+    if (tab === "akun") { void muatArsip(); void muatGuru(); }
     if (tab === "wali") void muatWhatsapp();
-  }, [tab, muatArsip, muatWhatsapp]);
+  }, [tab, muatArsip, muatGuru, muatWhatsapp]);
 
   /* Kelompok santri per kelas, mengikuti urutan tingkat kelas. */
   const santriTersaring = useMemo(() => {
@@ -828,7 +915,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
       setEmailAkun("");
       // Segarkan daftar arsip agar kredensial yang baru dicatat
       // langsung tampil di bagian Arsip Kredensial.
-      await muatArsip();
+      await Promise.all([muatArsip(), muatGuru()]);
     } catch {
       setPesanAkun("Gagal menghubungi server. Coba lagi beberapa saat lagi.");
     } finally {
@@ -937,17 +1024,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
           </label>
           <label>
             Kelas
-            <select
-              className="masukan"
-              value={kelasBaruId}
-              onChange={(e) => setKelasBaruId(e.target.value)}
-            >
-              {daftarKelas.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.nama} (Tingkat {k.tingkat})
-                </option>
-              ))}
-            </select>
+            <PilihCari ariaLabel="Kelas santri baru" nilai={kelasBaruId} onUbah={setKelasBaruId} placeholder="Ketik nama kelas…" opsi={daftarKelas.map(k=>({nilai:k.id,label:`${k.nama} (Tingkat ${k.tingkat})`}))} />
           </label>
           <button
             type="button"
@@ -964,10 +1041,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
         <div className={ui.listHeading}><h3>Daftar santri</h3><span role="status">{santriTersaring.length} dari {semuaSantri.length}</span></div>
         <div className={ui.filters}>
           <label className={ui.search}>Cari santri<input type="search" value={cariSantri} onChange={e => setCariSantri(e.target.value)} placeholder="Nama, wali, atau NIS" /></label>
-          <label>Kelas<select aria-label="Filter kelas" value={filterKelas} onChange={e => setFilterKelas(e.target.value)}>
-            <option value="semua">Semua kelas</option>{daftarKelas.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}
-            {semuaSantri.some(s => !daftarKelas.some(k => k.id === s.kelasId)) && <option value="tanpa-kelas">Tanpa kelas</option>}
-          </select></label>
+          <label>Kelas<PilihCari ariaLabel="Filter kelas" nilai={filterKelas} onUbah={setFilterKelas} placeholder="Ketik nama kelas…" opsi={[{nilai:"semua",label:"Semua kelas"},...daftarKelas.map(k=>({nilai:k.id,label:k.nama})),...(semuaSantri.some(s=>!daftarKelas.some(k=>k.id===s.kelasId))?[{nilai:"tanpa-kelas",label:"Tanpa kelas"}]:[])]} /></label>
           <label>Status<select aria-label="Filter status" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
             <option value="semua">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option>
           </select></label>
@@ -1050,17 +1124,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
                         </label>
                         <label>
                           Kelas
-                          <select
-                            className="masukan"
-                            value={kelasEditId}
-                            onChange={(e) => setKelasEditId(e.target.value)}
-                          >
-                            {daftarKelas.map((k) => (
-                              <option key={k.id} value={k.id}>
-                                {k.nama} (Tingkat {k.tingkat})
-                              </option>
-                            ))}
-                          </select>
+                          <PilihCari ariaLabel="Kelas santri" nilai={kelasEditId} onUbah={setKelasEditId} placeholder="Ketik nama kelas…" opsi={daftarKelas.map(k=>({nilai:k.id,label:`${k.nama} (Tingkat ${k.tingkat})`}))} />
                         </label>
                         {pesanSantri && <p className={ui.feedback} role="status">{pesanSantri}</p>}
                         <div className={ui.actions}>
@@ -1343,34 +1407,11 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
         <div className="formulir" style={{ maxWidth: "100%" }}>
           <label>
             Akun wali
-            <select
-              className="masukan"
-              value={waliPilih}
-              onChange={(e) => setWaliPilih(e.target.value)}
-            >
-              <option value="">Pilih wali…</option>
-              {daftarWali.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.nama}
-                </option>
-              ))}
-            </select>
+            <PilihCari ariaLabel="Akun wali" nilai={waliPilih} onUbah={setWaliPilih} placeholder="Ketik nama wali…" opsi={[{nilai:"",label:"Pilih wali…"},...daftarWali.map(w=>({nilai:w.id,label:w.nama}))]} />
           </label>
           <label>
             Santri (anaknya)
-            <select
-              className="masukan"
-              value={santriPilih}
-              onChange={(e) => setSantriPilih(e.target.value)}
-            >
-              <option value="">Pilih santri…</option>
-              {semuaSantri.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nama} · {s.kelasNama}
-                  {s.statusAktif ? "" : " (nonaktif)"}
-                </option>
-              ))}
-            </select>
+            <PilihCari ariaLabel="Santri anaknya" nilai={santriPilih} onUbah={setSantriPilih} placeholder="Ketik nama atau NIS…" opsi={[{nilai:"",label:"Pilih santri…"},...semuaSantri.map(s=>({nilai:s.id,label:`${s.nama} · ${s.kelasNama}${s.statusAktif?"":" (nonaktif)"}`,cari:`${s.nis??""} ${s.namaAyahWali}`}))]} />
           </label>
           <p className="catatan-kaki" style={{ margin: 0 }}>
             {waliTerpilih && santriUntukTautan ? (
@@ -1518,21 +1559,7 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
           )}
           <label style={{ flex: "1 1 200px" }}>
             Penerima
-            <select
-              className="masukan"
-              value={santriRekap}
-              onChange={(e) => { setSantriRekap(e.target.value); setKonfirmasiRekap(null); }}
-              aria-label="Penerima rekap"
-            >
-              <option value="semua">Semua santri (wali bernomor)</option>
-              {semuaSantri
-                .filter((s) => s.statusAktif)
-                .map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nama} · {s.kelasNama}
-                  </option>
-                ))}
-            </select>
+            <PilihCari ariaLabel="Penerima rekap" nilai={santriRekap} onUbah={(v)=>{setSantriRekap(v);setKonfirmasiRekap(null);}} placeholder="Ketik nama atau NIS…" opsi={[{nilai:"semua",label:"Semua santri (wali bernomor)"},...semuaSantri.filter(s=>s.statusAktif).map(s=>({nilai:s.id,label:`${s.nama} · ${s.kelasNama}`,cari:`${s.nis??""} ${s.namaAyahWali}`}))]} />
           </label>
           <button
             type="button"
@@ -1780,6 +1807,66 @@ export default function IsiHalamanAdmin({ tab }: { tab: TabAdmin }) {
             )}
           </div>
         )}
+      </section>
+
+
+      {/* ------------ Unduh akun guru (khusus admin) ------------ */}
+      <section className="admin-bagian admin-panel-v2">
+        <h2>Unduh akun guru</h2>
+        <p>
+          Daftar email dan kata sandi semua guru (pengajar hifzh,
+          pengajar diniyyah, musyrif) dalam satu berkas, agar admin
+          tidak memberi satu-satu manual. Hanya Admin Utama yang
+          dapat mengunduhnya — simpan berkasnya di tempat aman dan
+          jangan sebarkan ke grup.
+        </p>
+        <p className="catatan-kaki">
+          Kata sandi yang tampil adalah sandi awal saat akun dibuat
+          admin atau terakhir direset admin. Guru lama yang belum
+          punya catatan ditandai perlu reset — tekan Reset sandi,
+          sandi barunya langsung tercatat dan masuk unduhan.
+        </p>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "10px 0" }}>
+          <button type="button" className="tombol" disabled={!daftarGuru.length || !!sedangUnduhGuru} onClick={() => void unduhGuru("pdf")}>
+            {sedangUnduhGuru === "pdf" ? "Membuat PDF…" : "Unduh PDF akun guru"}
+          </button>
+          <button type="button" className="tombol tombol-sekunder" disabled={!daftarGuru.length || !!sedangUnduhGuru} onClick={() => void unduhGuru("csv")}>
+            {sedangUnduhGuru === "csv" ? "Membuat CSV…" : "Unduh CSV akun guru"}
+          </button>
+          <button type="button" className="tombol tombol-sekunder" onClick={() => void muatGuru()}>
+            Muat ulang daftar
+          </button>
+        </div>
+        {galatGuru ? (
+          <p className="pesan-galat" role="alert">{galatGuru}</p>
+        ) : daftarGuru.length === 0 ? (
+          <p>Belum ada akun guru, atau daftarnya masih dimuat.</p>
+        ) : (
+          <div className={ui.list}>
+            {daftarGuru.map((g) => (
+              <div key={g.id} className={ui.listCard}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                  <AvatarInisial nama={g.nama} ukuran="kecil" />
+                  <div style={{ flex: "1 1 180px" }}>
+                    <div className="admin-nama-v2">{g.nama}</div>
+                    <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
+                      {(LABEL_PERAN as Record<string, string>)[g.peran] ?? g.peran} · {g.email || "email belum terbaca"}
+                      {g.sandi ? "" : " · perlu reset (belum ada catatan sandi)"}
+                    </div>
+                  </div>
+                  {!sumberContoh && (
+                    <button type="button" className="tombol tombol-kecil tombol-sekunder"
+                      disabled={resetGuruId === g.id}
+                      onClick={() => void tanganiResetGuru(g)}>
+                      {resetGuruId === g.id ? "Mereset…" : "Reset sandi"}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {pesanGuru && <p className="catatan-kaki" role="status" style={{ marginTop: 10 }}>{pesanGuru}</p>}
       </section>
 
       {/* ------------ 5) Arsip kredensial (khusus admin) ------------ */}

@@ -1,5 +1,6 @@
 "use client";
 import TombolLaporan from "@/components/TombolLaporan";
+import PilihCari from "@/components/PilihCari";
 import { agendaLaporan } from "@/lib/laporan-bagian";
 
 import styles from "@/app/akademik-ui.module.css";
@@ -218,14 +219,7 @@ export default function KalenderPondok() {
               </label>
               <label>
                 Penerima
-                <select name="kelas_id" defaultValue={editor?.kelas_id ?? ""}>
-                  <option value="">Seluruh pondok</option>
-                  {kelas.map((k) => (
-                    <option key={k.id} value={k.id}>
-                      {k.nama}
-                    </option>
-                  ))}
-                </select>
+                <PilihCari key={editor?.id??"baru"} name="kelas_id" ariaLabel="Penerima agenda" nilaiAwal={editor?.kelas_id??""} placeholder="Ketik nama kelas…" opsi={[{nilai:"",label:"Seluruh pondok"},...kelas.map(k=>({nilai:k.id,label:k.nama}))]} />
                 <small>
                   Agenda kelas hanya terlihat oleh wali anak di kelas tersebut
                   dan staf.

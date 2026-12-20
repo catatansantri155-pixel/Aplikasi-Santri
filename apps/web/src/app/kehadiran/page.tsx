@@ -1,5 +1,6 @@
 "use client";
 import TombolLaporan from "@/components/TombolLaporan";
+import PilihCari from "@/components/PilihCari";
 import { kehadiranLaporan } from "@/lib/laporan-bagian";
 
 import styles from "../akademik-ui.module.css";
@@ -445,25 +446,7 @@ function IsiHalamanKehadiran() {
         )}
         </div>
         <label className={styles.field}>Slot jadwal
-        <select
-          className="masukan"
-          aria-label="Slot jadwal"
-          value={jadwalId ?? ""}
-          onChange={(e) => {
-            const nilai = e.target.value || null;
-            mintaGantiKonteks(() => setJadwalId(nilai));
-          }}
-        >
-          {daftarJadwal.length === 0 && (
-            <option value="">Belum ada jadwal tersedia</option>
-          )}
-          {daftarJadwal.map((j) => (
-            <option key={j.id} value={j.id}>
-              {j.jamLabel}
-              {j.mapel ? ` · ${j.mapel}` : ""}
-            </option>
-          ))}
-        </select>
+        <PilihCari ariaLabel="Slot jadwal" nilai={jadwalId??""} onUbah={(v)=>{const nilai=v||null;mintaGantiKonteks(()=>setJadwalId(nilai));}} placeholder={daftarJadwal.length===0?"Belum ada jadwal tersedia":"Ketik jam atau mapel…"} opsi={daftarJadwal.map(j=>({nilai:j.id,label:j.jamLabel+(j.mapel?` · ${j.mapel}`:"")}))} />
         </label>
         <div className={styles.field}><span>Kelas</span>
         <div className={styles.choiceGrid} role="group" aria-label="Kelas">
@@ -685,22 +668,7 @@ function IsiHalamanKehadiran() {
           <div className="formulir" style={{ maxWidth: "100%" }}>
             <label>
               Kehadiran tersimpan
-              <select
-                className="masukan"
-                value={revisiId}
-                onChange={(e) => setRevisiId(e.target.value)}
-              >
-                {barisTersimpan.length === 0 && (
-                  <option value="">
-                    Belum ada data tersimpan
-                  </option>
-                )}
-                {barisTersimpan.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {namaSantri(b.santriId)} — {LABEL_STATUS[b.status]}
-                  </option>
-                ))}
-              </select>
+              <PilihCari ariaLabel="Kehadiran tersimpan" nilai={revisiId} onUbah={setRevisiId} placeholder={barisTersimpan.length===0?"Belum ada data tersimpan":"Ketik nama santri…"} opsi={barisTersimpan.map(b=>({nilai:b.id,label:`${namaSantri(b.santriId)} — ${LABEL_STATUS[b.status]}`}))} />
             </label>
             <label>
               Status baru

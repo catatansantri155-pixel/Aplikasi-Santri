@@ -1,5 +1,6 @@
 "use client";
 import TombolLaporan from "@/components/TombolLaporan";
+import PilihCari from "@/components/PilihCari";
 import { rekapSantriLaporan, rekapKelasLaporan, grafikHifzhLaporan } from "@/lib/laporan-bagian";
 import { bagian } from "@/lib/laporan-unduh";
 import { RangkaKartu, RangkaGrafik } from "@/components/Muat";
@@ -589,33 +590,9 @@ export default function KontenRekap() {
             </button>
           </div>
           {modeRekap === "pekanan" ? (
-            <select
-              aria-label="Pilih pekan"
-              className="masukan"
-              style={{ width: "auto" }}
-              value={pekanTerpilih}
-              onChange={(e) => setPekanTerpilih(e.target.value)}
-            >
-              {daftarPekan.map((p) => (
-                <option key={p} value={p}>
-                  Pekan mulai {formatTanggal(p)}
-                </option>
-              ))}
-            </select>
+            <PilihCari ariaLabel="Pilih pekan" style={{width:"auto",minWidth:230}} nilai={pekanTerpilih} onUbah={setPekanTerpilih} placeholder="Ketik tanggal pekan…" opsi={daftarPekan.map(p=>({nilai:p,label:`Pekan mulai ${formatTanggal(p)}`}))} />
           ) : (
-            <select
-              aria-label="Pilih semester"
-              className="masukan"
-              style={{ width: "auto" }}
-              value={semesterTerpilih}
-              onChange={(e) => setSemesterTerpilih(e.target.value)}
-            >
-              {daftarSemester.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nama}
-                </option>
-              ))}
-            </select>
+            <PilihCari ariaLabel="Pilih semester" style={{width:"auto",minWidth:230}} nilai={semesterTerpilih} onUbah={setSemesterTerpilih} placeholder="Ketik nama semester…" opsi={daftarSemester.map(s=>({nilai:s.id,label:s.nama}))} />
           )}
         </div>
 

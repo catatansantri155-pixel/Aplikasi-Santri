@@ -1,5 +1,6 @@
 "use client";
 import styles from "../akademik-ui.module.css";
+import PilihCari from "@/components/PilihCari";
 import { Putaran } from "@/components/Muat";
 
 /**
@@ -306,24 +307,7 @@ export default function FormSetoran({
             <div className="form-konteks">
               <label style={gayaLabel}>
                 Santri <span className="wajib-sr">(wajib)</span>
-                <select
-                  value={santriId}
-                  onChange={(e) => setSantriId(e.target.value)}
-                  style={gayaMasukan}
-                  required
-                >
-                  <option value="">
-                    {daftarSantri.length === 0
-                      ? "Belum ada santri"
-                      : "Pilih santri…"}
-                  </option>
-                  {daftarSantri.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.nama}
-                      {s.kelasTingkat ? ` — Kelas ${s.kelasTingkat}` : ""}
-                    </option>
-                  ))}
-                </select>
+                <PilihCari ariaLabel="Santri" required nilai={santriId} onUbah={setSantriId} placeholder={daftarSantri.length===0?"Belum ada santri":"Ketik nama santri…"} opsi={[{nilai:"",label:daftarSantri.length===0?"Belum ada santri":"Pilih santri…"},...daftarSantri.map(s=>({nilai:s.id,label:s.nama+(s.kelasTingkat?` — Kelas ${s.kelasTingkat}`:"")}))]} />
               </label>
               <label style={gayaLabel}>
                 Tanggal

@@ -1,5 +1,6 @@
 "use client";
 import ui from "@/app/kesantrian-ui.module.css";
+import PilihCari from "@/components/PilihCari";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -123,14 +124,7 @@ export default function FormPerizinan({
                 <input type="hidden" name="santri_id" value={izin.santri_id} />
               </>
             ) : (
-              <select name="santri_id" required defaultValue="">
-                <option value="">Pilih anak</option>
-                {anak.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nama} · {s.kelasNama}
-                  </option>
-                ))}
-              </select>
+              <PilihCari name="santri_id" ariaLabel="Anak" required placeholder="Ketik nama atau NIS…" opsi={[{nilai:"",label:"Pilih anak"},...anak.map(s=>({nilai:s.id,label:`${s.nama} · ${s.kelasNama}`,cari:`${s.nis??""} ${s.namaAyahWali}`}))]} />
             )}
           </label>
           <label>

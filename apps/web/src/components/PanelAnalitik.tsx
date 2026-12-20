@@ -1,4 +1,5 @@
 import { Putaran } from "@/components/Muat";
+import PilihCari from "@/components/PilihCari";
 import type { ReactNode } from "react";
 import { Ikon, type NamaIkon } from "@/components/Ikon";
 import {
@@ -237,20 +238,7 @@ export default function PanelAnalitik({
           aksi={
             <label className="analitik-filter">
               <span>Semester</span>
-              <select
-                value={semesterId}
-                onChange={(e) => onSemester(e.target.value)}
-                disabled={!semester.length}
-              >
-                {!semester.length && (
-                  <option value="">Belum ada semester</option>
-                )}
-                {semester.map((s) => (
-                  <option value={s.id} key={s.id}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
+              <PilihCari ariaLabel="Semester" disabled={!semester.length} nilai={semesterId} onUbah={onSemester} placeholder={semester.length?"Ketik nama semester…":"Belum ada semester"} opsi={semester.map(s=>({nilai:s.id,label:s.label}))} />
             </label>
           }
         >

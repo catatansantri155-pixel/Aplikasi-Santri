@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import PilihCari from "@/components/PilihCari";
 import { LABEL_PERAN, SEMUA_PERAN } from "@/lib/peran";
 import {
   LABEL_SASARAN,
@@ -103,22 +104,7 @@ export default function PenerimaInformasi({
               : mode === "santri"
                 ? "Pilih santri"
                 : "Pilih akun"}
-            <select
-              required
-              value={nilai.sasaran_id ?? ""}
-              onChange={(e) =>
-                onUbah({ ...nilai, sasaran_id: e.target.value || null })
-              }
-            >
-              <option value="">
-                {memuat ? "Memuat pilihan…" : "Pilih tujuan…"}
-              </option>
-              {pilihan.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
+            <PilihCari ariaLabel="Penerima informasi" required nilai={nilai.sasaran_id??""} onUbah={(v)=>onUbah({...nilai,sasaran_id:v||null})} placeholder={memuat?"Memuat pilihan…":"Ketik untuk mencari…"} opsi={[{nilai:"",label:memuat?"Memuat pilihan…":"Pilih tujuan…"},...pilihan.map(p=>({nilai:p.id,label:p.label}))]} />
           </label>
           <p>
             {mode === "pengguna"

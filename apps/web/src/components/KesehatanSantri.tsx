@@ -1,5 +1,6 @@
 "use client";
 import TombolLaporan from "@/components/TombolLaporan";
+import PilihCari from "@/components/PilihCari";
 import { kesehatanLaporan } from "@/lib/laporan-bagian";
 import { seluruhHalaman, labelPeriodeLaporan } from "@/lib/laporan-unduh";
 import ui from "@/app/kesantrian-ui.module.css";
@@ -224,24 +225,7 @@ export default function KesehatanSantri() {
               <div className={ui.formHeading}><h3>Identitas dan status</h3></div>
               <label>
                 Santri
-                <select
-                  name="santri_id"
-                  required
-                  defaultValue={editor?.santri_id ?? ""}
-                  disabled={!!editor}
-                >
-                  <option value="">Pilih santri aktif</option>
-                  {editor && !anak.some((a) => a.id === editor.santri_id) && (
-                    <option value={editor.santri_id}>
-                      {editor.santri_nama}
-                    </option>
-                  )}
-                  {anak.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.nama} · {a.kelasNama}
-                    </option>
-                  ))}
-                </select>
+                <PilihCari key={editor?.id??"baru"} name="santri_id" ariaLabel="Santri" required disabled={!!editor} nilaiAwal={editor?.santri_id??""} placeholder="Ketik nama atau NIS…" opsi={[{nilai:"",label:"Pilih santri aktif"},...(editor&&!anak.some(a=>a.id===editor.santri_id)?[{nilai:editor.santri_id,label:editor.santri_nama}]:[]),...anak.map(a=>({nilai:a.id,label:`${a.nama} · ${a.kelasNama}`,cari:`${a.nis??""} ${a.namaAyahWali}`}))]} />
               </label>
               <label>
                 Tanggal

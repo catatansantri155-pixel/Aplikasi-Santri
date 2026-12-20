@@ -1,5 +1,6 @@
 "use client";
 import TombolLaporan from "@/components/TombolLaporan";
+import PilihCari from "@/components/PilihCari";
 import RingkasanNilaiMapel from "@/components/RingkasanNilaiMapel";
 import { nilaiHarianLaporan, nilaiUjianLaporan, ringkasanMapelLaporan } from "@/lib/laporan-bagian";
 
@@ -678,22 +679,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
           <div className="formulir" style={{ maxWidth: "100%" }}>
             <label>
               Santri
-              <select
-                value={santriId}
-                onChange={(e) => setSantriId(e.target.value)}
-                style={GAYA_PILIH}
-              >
-                <option value="">
-                  {semuaSantri.length === 0
-                    ? "Belum ada santri"
-                    : "Pilih santri…"}
-                </option>
-                {semuaSantri.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nama} — Kelas {s.kelasTingkat}
-                  </option>
-                ))}
-              </select>
+              <PilihCari ariaLabel="Santri" nilai={santriId} onUbah={setSantriId} placeholder={semuaSantri.length===0?"Belum ada santri":"Ketik nama atau NIS…"} opsi={[{nilai:"",label:semuaSantri.length===0?"Belum ada santri":"Pilih santri…"},...semuaSantri.map(s=>({nilai:s.id,label:`${s.nama} — Kelas ${s.kelasTingkat}`,cari:`${s.nis??""} ${s.namaAyahWali} ${s.kelasNama}`}))]} />
             </label>
             <div>
               <span
@@ -837,21 +823,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
               <div className="formulir" style={{ maxWidth: "100%" }}>
                 <label>
                   Semester
-                  <select
-                    value={semesterUjianId}
-                    onChange={(e) => setSemesterUjianId(e.target.value)}
-                    style={GAYA_PILIH}
-                    disabled={daftarSemester.length === 0}
-                  >
-                    {daftarSemester.length === 0 && (
-                      <option value="">Belum ada semester</option>
-                    )}
-                    {daftarSemester.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.nama} — {s.tahunAjaran} ({LABEL_SEMESTER[s.jenis]})
-                      </option>
-                    ))}
-                  </select>
+                  <PilihCari ariaLabel="Semester" disabled={daftarSemester.length===0} nilai={semesterUjianId} onUbah={setSemesterUjianId} placeholder={daftarSemester.length===0?"Belum ada semester":"Ketik nama semester…"} opsi={daftarSemester.map(s=>({nilai:s.id,label:`${s.nama} — ${s.tahunAjaran} (${LABEL_SEMESTER[s.jenis]})`}))} />
                 </label>
                 <label>
                   Mapel terpilih: <LabelMapel mapel={mapel} />

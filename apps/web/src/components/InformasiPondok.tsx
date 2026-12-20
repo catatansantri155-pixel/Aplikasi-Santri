@@ -1,5 +1,6 @@
 "use client";
 import TombolLaporan from "@/components/TombolLaporan";
+import PilihCari from "@/components/PilihCari";
 import { informasiLaporan } from "@/lib/laporan-bagian";
 import { seluruhHalaman, labelPeriodeLaporan } from "@/lib/laporan-unduh";
 import { PenandaMuat, Putaran } from "@/components/Muat";
@@ -308,17 +309,7 @@ export default function InformasiPondok({
               <div className="informasi-form-baris">
                 <label>
                   Template teks
-                  <select
-                    value={template}
-                    onChange={(e) => setTemplate(e.target.value)}
-                  >
-                    <option value="">Pilih template…</option>
-                    {TEMPLATE_INFORMASI.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.nama}
-                      </option>
-                    ))}
-                  </select>
+                  <PilihCari ariaLabel="Template teks" nilai={template} onUbah={setTemplate} placeholder="Ketik nama template…" opsi={[{nilai:"",label:"Pilih template…"},...TEMPLATE_INFORMASI.map(t=>({nilai:t.id,label:t.nama}))]} />
                 </label>
                 <button
                   type="button"

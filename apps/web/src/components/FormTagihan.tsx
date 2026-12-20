@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import PilihCari from "@/components/PilihCari";
 import {
   santriTagihan,
   terbitkanTagihan,
@@ -116,26 +117,7 @@ export default function FormTagihan({
           {scope !== "semua" && (
             <label>
               {scope === "kelas" ? "Kelas" : "Santri"}
-              <select
-                value={target}
-                required
-                onChange={(e) => setTarget(e.target.value)}
-              >
-                <option value="">
-                  {siap ? "Pilih sasaran" : "Memuat pilihan…"}
-                </option>
-                {scope === "kelas"
-                  ? kelas.map(([id, nama]) => (
-                      <option key={id} value={id}>
-                        {nama}
-                      </option>
-                    ))
-                  : santri.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.nama} · {s.kelas_nama}
-                      </option>
-                    ))}
-              </select>
+              <PilihCari ariaLabel={scope==="kelas"?"Kelas sasaran":"Santri sasaran"} required nilai={target} onUbah={setTarget} placeholder={siap?"Ketik untuk mencari…":"Memuat pilihan…"} opsi={[{nilai:"",label:siap?"Pilih sasaran":"Memuat pilihan…"},...(scope==="kelas"?kelas.map(([id,nama])=>({nilai:id,label:nama})):santri.map(s=>({nilai:s.id,label:`${s.nama} · ${s.kelas_nama}`})))]} />
             </label>
           )}
           <label>

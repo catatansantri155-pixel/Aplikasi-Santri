@@ -1,5 +1,6 @@
 "use client";
 import TombolLaporan from "@/components/TombolLaporan";
+import PilihCari from "@/components/PilihCari";
 import { catatanLaporan } from "@/lib/laporan-bagian";
 import { labelPeriodeLaporan } from "@/lib/laporan-unduh";
 import ui from "../kesantrian-ui.module.css";
@@ -372,22 +373,7 @@ function IsiHalamanCatatan() {
             )}
             <label>
               Santri
-              <select
-                value={santriId}
-                onChange={(e) => setSantriId(e.target.value)}
-                style={GAYA_PILIH}
-              >
-                <option value="">
-                  {semuaSantri.length === 0
-                    ? "Belum ada santri"
-                    : "Pilih santri…"}
-                </option>
-                {semuaSantri.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nama} — Kelas {s.kelasTingkat}
-                  </option>
-                ))}
-              </select>
+              <PilihCari ariaLabel="Santri" nilai={santriId} onUbah={setSantriId} placeholder={semuaSantri.length===0?"Belum ada santri":"Ketik nama atau NIS…"} opsi={[{nilai:"",label:semuaSantri.length===0?"Belum ada santri":"Pilih santri…"},...semuaSantri.map(s=>({nilai:s.id,label:`${s.nama} — Kelas ${s.kelasTingkat}`,cari:`${s.nis??""} ${s.namaAyahWali} ${s.kelasNama}`}))]} />
             </label>
             <div>
               <span className={ui.fieldLabel}>
@@ -494,18 +480,7 @@ function IsiHalamanCatatan() {
         >
           <label>
             Santri
-            <select
-              value={filterSantriId}
-              onChange={(e) => setFilterSantriId(e.target.value)}
-              style={GAYA_PILIH}
-            >
-              <option value="">Semua santri</option>
-              {semuaSantri.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nama} — Kelas {s.kelasTingkat}
-                </option>
-              ))}
-            </select>
+            <PilihCari ariaLabel="Filter santri" nilai={filterSantriId} onUbah={setFilterSantriId} placeholder="Ketik nama atau NIS…" opsi={[{nilai:"",label:"Semua santri"},...semuaSantri.map(s=>({nilai:s.id,label:`${s.nama} — Kelas ${s.kelasTingkat}`,cari:`${s.nis??""} ${s.namaAyahWali} ${s.kelasNama}`}))]} />
           </label>
           <label>
             Kategori

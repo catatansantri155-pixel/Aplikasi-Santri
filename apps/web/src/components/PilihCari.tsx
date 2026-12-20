@@ -1,0 +1,201 @@
+"use client";
+/**
+ * PilihCari — pemilih (combobox) yang bisa diketik untuk mencari,
+ * dipakai semua pemilih daftar panjang/dinamis (santri, wali,
+ * kelas/rombel, semester, sasaran, dsb.) atas perintah user
+ * 20 Des 2026: "pilih santri di semua halaman, pilih ortu, pilih
+ * dll dibuat ada searchnya".
+ *
+ * Perilaku: ketik untuk menyaring (nama/NIS/kata kunci opsi),
+ * klik/sentuh atau Enter memilih, panah atas/bawah berpindah,
+ * Esc menutup dan mengembalikan label terpilih. Nilai yang
+ * dikirim ke pemanggil sama persis dengan <select> sebelumnya,
+ * jadi validasi form tidak berubah. Bila `name` diberikan, nilai
+ * ikut terkirim lewat input tersembunyi (form tanpa state).
+ */
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import styles from "./pilih-cari.module.css";
+
+export interface OpsiPilihCari {
+  nilai: string;
+  label: string;
+  /** Kata kunci tambahan untuk pencarian (mis. NIS, nama wali). */
+  cari?: string;
+}
+
+interface Props {
+  nilai?: string;
+  nilaiAwal?: string;
+  onUbah?: (nilai: string) => void;
+  opsi: OpsiPilihCari[];
+  placeholder?: string;
+  ariaLabel?: string;
+  required?: boolean;
+  disabled?: boolean;
+  name?: string;
+  className?: string;
+  style?: CSSProperties;
+}
+
+function normalisasi(s: string): string {
+  return s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+}
+
+export default function PilihCari({
+  nilai: nilaiLuar,
+  nilaiAwal = "",
+  onUbah,
+  opsi,
+  placeholder = "Pilih…",
+  ariaLabel,
+  required,
+  disabled,
+  name,
+  className,
+  style,
+}: Props) {
+  const idDasar = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const [terbuka, setTerbuka] = useState(false);
+  const [ketik, setKetik] = useState<string | null>(null);
+  const [sorot, setSorot] = useState(0);
+  const [nilaiDalam, setNilaiDalam] = useState(nilaiAwal);
+  const nilai = nilaiLuar ?? nilaiDalam;
+  const wadahRef = useRef<HTMLDivElement>(null);
+  const daftarRef = useRef<HTMLUListElement>(null);
+
+  const terpilih = opsi.find((o) => o.nilai === nilai) ?? null;
+  const teksTampil = ketik ?? terpilih?.label ?? "";
+
+  const tersaring = useMemo(() => {
+    const q = normalisasi((ketik ?? "").trim());
+    if (!q) return opsi;
+    const kata = q.split(/\s+/);
+    return opsi.filter((o) => {
+      const hay = normalisasi(`${o.label} ${o.cari ?? ""}`);
+      return kata.every((k) => hay.includes(k));
+    });
+  }, [opsi, ketik]);
+
+  useEffect(() => {
+    if (!terbuka) return;
+    const tutupLuar = (e: PointerEvent) => {
+      if (!wadahRef.current?.contains(e.target as Node)) {
+        setTerbuka(false);
+        setKetik(null);
+      }
+    };
+    document.addEventListener("pointerdown", tutupLuar);
+    return () => document.removeEventListener("pointerdown", tutupLuar);
+  }, [terbuka]);
+
+  useEffect(() => {
+    daftarRef.current
+      ?.querySelector(`[data-sorot="1"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [sorot, terbuka]);
+
+  function buka() {
+    if (disabled) return;
+    setTerbuka(true);
+    setSorot(Math.max(0, tersaring.findIndex((o) => o.nilai === nilai)));
+  }
+
+  function pilih(o: OpsiPilihCari) {
+    setNilaiDalam(o.nilai);
+    onUbah?.(o.nilai);
+    setKetik(null);
+    setTerbuka(false);
+  }
+
+  return (
+    <div ref={wadahRef} className={`${styles.wadah} ${className ?? ""}`} style={style}>
+      {name ? <input type="hidden" name={name} value={nilai} /> : null}
+      <input
+        type="text"
+        role="combobox"
+        aria-expanded={terbuka}
+        aria-controls={`${idDasar}-daftar`}
+        aria-activedescendant={
+          terbuka && tersaring[sorot] ? `${idDasar}-opsi-${sorot}` : undefined
+        }
+        aria-label={ariaLabel}
+        aria-required={required || undefined}
+        autoComplete="off"
+        disabled={disabled}
+        placeholder={placeholder}
+        value={teksTampil}
+        onFocus={(e) => {
+          buka();
+          e.target.select();
+        }}
+        onClick={buka}
+        onChange={(e) => {
+          setKetik(e.target.value);
+          setTerbuka(true);
+          setSorot(0);
+        }}
+        onBlur={() => {
+          // Beri jeda agar klik/sentuh opsi sempat tercatat.
+          window.setTimeout(() => {
+            setTerbuka(false);
+            setKetik(null);
+          }, 120);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            if (!terbuka) buka();
+            else setSorot((s) => Math.min(s + 1, tersaring.length - 1));
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setSorot((s) => Math.max(s - 1, 0));
+          } else if (e.key === "Enter") {
+            if (terbuka && tersaring[sorot]) {
+              e.preventDefault();
+              pilih(tersaring[sorot]);
+            }
+          } else if (e.key === "Escape") {
+            setTerbuka(false);
+            setKetik(null);
+          }
+        }}
+      />
+      <span className={styles.panah} aria-hidden="true">▾</span>
+      {terbuka && !disabled ? (
+        <ul
+          ref={daftarRef}
+          id={`${idDasar}-daftar`}
+          role="listbox"
+          aria-label={ariaLabel}
+          className={styles.daftar}
+        >
+          {tersaring.length === 0 ? (
+            <li className={styles.kosong} role="option" aria-selected="false">
+              Tidak ada yang cocok. Coba kata lain.
+            </li>
+          ) : (
+            tersaring.map((o, i) => (
+              <li
+                key={`${o.nilai}-${i}`}
+                id={`${idDasar}-opsi-${i}`}
+                role="option"
+                aria-selected={o.nilai === nilai}
+                data-sorot={i === sorot ? "1" : undefined}
+                className={`${styles.opsi} ${i === sorot ? styles.sorot : ""} ${
+                  o.nilai === nilai ? styles.terpilih : ""
+                }`}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  pilih(o);
+                }}
+                onPointerEnter={() => setSorot(i)}
+              >
+                {o.label}
+              </li>
+            ))
+          )}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
