@@ -332,10 +332,24 @@ export default function BagianUjian({
                 <div className={styles.average}><span style={gayaLencanaHasil(b.hasil)}>{b.hasil}</span><span>{LABEL_HASIL_UJIAN[b.hasil]}</span></div>
               </div>
               {b.setoran && b.setoran.length > 0 && (
-                <p className={styles.meta}>
-                  {b.setoran.map((x, i) => `Setoran ${i + 1}: hal. ${x.halamanAwal}–${x.halamanAkhir} · RG ${x.rg} · KK ${x.kk} · KB ${x.kb}`).join("  |  ")}
-                  {" · "}Terakhir sampai halaman {b.setoran[b.setoran.length - 1].halamanAkhir} (estafet berikutnya mulai sesudahnya)
-                </p>
+                <div className={styles.examHistory}>
+                  <ol className={styles.examHistoryList}>
+                    {b.setoran.map((x, i) => (
+                      <li key={i} className={styles.examHistoryItem}>
+                        <div className={styles.examHistoryHead}>
+                          <strong>Setoran {i + 1}</strong>
+                          <span>Hal. {x.halamanAwal}–{x.halamanAkhir}</span>
+                        </div>
+                        <dl className={styles.examHistoryScores}>
+                          <div><dt>RG</dt><dd>{x.rg}</dd></div>
+                          <div><dt>KK</dt><dd>{x.kk}</dd></div>
+                          <div><dt>KB</dt><dd>{x.kb}</dd></div>
+                        </dl>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className={styles.meta}>Estafet terakhir: halaman <strong>{b.setoran[b.setoran.length - 1].halamanAkhir}</strong></p>
+                </div>
               )}
               <dl className={styles.scoresFour}>
                 <div><dt>RG</dt><dd>{b.rg}</dd></div>
@@ -350,51 +364,52 @@ export default function BagianUjian({
 
       {santriTerpilih && <form
         onSubmit={tanganiKirim}
-        className="form-ujian"
-        style={{ display: "grid", gap: 16, marginTop: 20 }}
+        className={`form-ujian ${styles.examForm}`}
       >
-        <h3 className={styles.name}>Isi hasil ujian per juz</h3>
+        <div className={styles.examFormHead}>
+          <h3 className={styles.name}>Isi hasil ujian per juz</h3>
+          <p className={styles.meta}>Tambahkan setoran sesuai sesi. Hasil setiap juz direkap otomatis.</p>
+        </div>
         <div className={styles.examFields}>
           <label style={gayaLabel}>
             Juz
             <input type="number" min={1} max={30} inputMode="numeric" value={juz}
               onChange={(e) => setJuz(e.target.value)} style={gayaMasukan} required />
           </label>
-          <div className={styles.examResult} style={gayaLabel}>
-            Hasil rekap (otomatis)
-            <span style={{ display: "flex", alignItems: "center", minHeight: "var(--tinggi-sentuh)" }} aria-live="polite">
-              <span style={gayaLencanaHasil(hasilLive)}>{hasilLive}</span>
-              <span style={{ ...gayaPetunjuk, marginLeft: 8 }}>
-                {LABEL_HASIL_UJIAN[hasilLive]} · KB konversi {kbKonversiLive} · {setoran.length} setoran · {halamanN} halaman · RG {rgN} · KK {kkN} · KB {kbN}
+          <div className={styles.examResult} aria-live="polite" aria-atomic="true">
+            <div className={styles.examResultHead}>
+              <span>Hasil rekap (otomatis)</span>
+              <span className={styles.examGrade}>
+                <span style={gayaLencanaHasil(hasilLive)}>{hasilLive}</span>
+                <strong>{LABEL_HASIL_UJIAN[hasilLive]}</strong>
               </span>
-            </span>
+            </div>
+            <dl className={styles.examMetrics}>
+              <div><dt>Setoran</dt><dd>{setoran.length}</dd></div>
+              <div><dt>Halaman</dt><dd>{halamanN}</dd></div>
+              <div><dt>KB konversi</dt><dd>{kbKonversiLive}</dd></div>
+              <div><dt>RG</dt><dd>{rgN}</dd></div>
+              <div><dt>KK</dt><dd>{kkN}</dd></div>
+              <div><dt>KB</dt><dd>{kbN}</dd></div>
+            </dl>
           </div>
         </div>
-        <p style={{ ...gayaPetunjuk, margin: 0 }}>
-          Satu juz boleh disetor beberapa kali. Tekan + Tambah setoran untuk sesi berikutnya;
-          halaman akhir menjadi penanda estafet penyimak selanjutnya. Seluruh setoran direkap
-          otomatis menjadi satu hasil juz.
-        </p>
+        <p className={styles.meta}>Halaman akhir menjadi penanda estafet setoran berikutnya.</p>
         {setoran.map((x, i) => (
           /* Kartu + baris penilaian persis pola FormSetoran asli
              (kartu-penilaian/baris-penilaian), bukan fieldset baru. */
-          <div key={i} className="kartu-penilaian">
-            <div className="baris-penilaian">
-              <span className="penilaian-teks">
-                <span className="penilaian-label">Setoran {i + 1}</span>
-                <span className="penilaian-ket">
-                  Halaman awal sampai halaman akhir sesi ini
-                </span>
-              </span>
+          <div key={i} className={`kartu-penilaian ${styles.examSetoran}`}>
+            <div className={styles.examSetoranHead}>
+              <strong>Setoran {i + 1}</strong>
               {setoran.length > 1 && (
                 <button type="button" className={`tombol tombol-kecil tombol-sekunder ${styles.danger}`}
                   aria-label={`Hapus setoran ${i + 1}`}
                   onClick={() => setSetoran((lama) => lama.filter((_, j) => j !== i))}>
-                  Hapus
+                  <Ikon nama="hapus" ukuran={16} /> Hapus
                 </button>
               )}
             </div>
-            <div className="baris-penilaian" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+            <div className={styles.examPages}>
               <label style={gayaLabel}>
                 Halaman awal
                 <input type="number" min={1} inputMode="numeric" value={x.halamanAwal}
@@ -416,7 +431,7 @@ export default function BagianUjian({
               onUbah={(v) => ubahSetoran(i, { kb: v })} />
           </div>
         ))}
-        <button type="button" className="tombol tombol-sekunder"
+        <button type="button" className={`tombol tombol-sekunder ${styles.examAdd}`}
           onClick={() => setSetoran((lama) => [...lama, {
             ...SETORAN_KOSONG,
             halamanAwal: lama.length && keAngka(lama[lama.length - 1].halamanAkhir) >= 1
@@ -428,7 +443,7 @@ export default function BagianUjian({
         {pesan && (
           <p
             role="status"
-            style={{ margin: 0, color: "var(--hijau-gelap)", fontSize: 14 }}
+            className={styles.examFeedback}
           >
             {pesan}
           </p>
