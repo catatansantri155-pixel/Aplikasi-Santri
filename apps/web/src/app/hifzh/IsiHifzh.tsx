@@ -38,7 +38,7 @@ import { LABEL_PERAN, PERAN, type Peran } from "@/lib/peran";
 import { bolehInput, pesanModePantauan } from "@/lib/akses";
 import {
   LABEL_NILAI_SETORAN,
-  SEMUA_JENIS_SETORAN,
+  jenisSetoranUntukPilihan,
   nilaiSetoran,
   type JenisSetoran,
 } from "@/lib/hifzh";
@@ -53,6 +53,8 @@ import {
   type SumberData,
 } from "@/lib/data/hifzh";
 import { ambilProfilLogin } from "@/lib/sesi";
+import PilihCari from "@/components/PilihCari";
+import { opsiSurat } from "@/lib/surat";
 import FormSetoran, { formatHijriah } from "./FormSetoran";
 import BagianUjian from "./BagianUjian";
 import {
@@ -530,7 +532,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
                                 }
                                 style={gayaMasukan}
                               >
-                                {SEMUA_JENIS_SETORAN.map((j) => (
+                                {jenisSetoranUntukPilihan(eJenis).map((j) => (
                                   <option key={j} value={j}>
                                     {j}
                                   </option>
@@ -552,12 +554,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
                             </label>
                             <label style={gayaLabel}>
                               Surat
-                              <input
-                                type="text"
-                                value={eSurat}
-                                onChange={(e) => setESurat(e.target.value)}
-                                style={gayaMasukan}
-                              />
+                              <PilihCari ariaLabel="Surat" nilai={eSurat} onUbah={setESurat} placeholder="Ketik nama atau nomor surat…" opsi={opsiSurat(eSurat)} />
                             </label>
                           </div>
                           <div style={gayaKisiDua}>

@@ -47,6 +47,21 @@ export default function HalamanSantri() {
   // Peran pengguna (mode Supabase) — menentukan judul "Anak Saya"
   // untuk wali. Mode contoh: tetap null, judul standar.
   const [peran, setPeran] = useState<Peran | null>(null);
+  // Penanda mode contoh penautan pengajar-kelas (usulan user
+  // 21 Des 2026): localStorage "santri.contohPenautanKelas"="1"
+  // menampilkan daftar seperti pengajar yang tertaut diniyyah
+  // Kelas 1 + hifzh Kelas 3 — hanya kedua kelas itu yang tampil.
+  // Inert di produksi: hanya berlaku bersama data contoh.
+  const [contohPenautan, setContohPenautan] = useState(false);
+  useEffect(() => {
+    try {
+      setContohPenautan(
+        localStorage.getItem("santri.contohPenautanKelas") === "1",
+      );
+    } catch {
+      setContohPenautan(false);
+    }
+  }, []);
 
   const muat = useCallback(async () => {
     setMemuat(true);
@@ -82,6 +97,12 @@ export default function HalamanSantri() {
     () =>
       kelompok
         .filter(
+          (k) =>
+            !(sumberContoh && contohPenautan) ||
+            k.kelas.tingkat === 1 ||
+            k.kelas.tingkat === 3,
+        )
+        .filter(
           (k) => filterKelas === "semua" || k.kelas.tingkat === filterKelas,
         )
         .map((k) => {
@@ -90,11 +111,18 @@ export default function HalamanSantri() {
           return { ...k, santri: k.santri.filter((s) => cocokNama.has(s.id) || (s.nis ?? "").toLowerCase().includes(kata)) };
         })
         .filter((k) => k.santri.length > 0),
-    [kelompok, pencarian, filterKelas],
+    [kelompok, pencarian, filterKelas, sumberContoh, contohPenautan],
   );
 
   const totalTampil = kelompokTampil.reduce((n, k) => n + k.santri.length, 0);
-  const totalSemua = kelompok.reduce((n, k) => n + k.santri.length, 0);
+  const totalSemua = kelompok
+    .filter(
+      (k) =>
+        !(sumberContoh && contohPenautan) ||
+        k.kelas.tingkat === 1 ||
+        k.kelas.tingkat === 3,
+    )
+    .reduce((n, k) => n + k.santri.length, 0);
   const apakahWali = peran === PERAN.WALI;
   const adaPenyaring = pencarian.trim() !== "" || filterKelas !== "semua";
 
@@ -106,6 +134,14 @@ export default function HalamanSantri() {
   return (
     <div className={gaya.root}>
       {sumberContoh && <PenandaTahap teks="DATA CONTOH · FIKSI — env Supabase belum terisi" />}
+      {sumberContoh && contohPenautan && (
+        <p className={gaya.meta} role="status">
+          Contoh sesudah penautan pengajar–kelas: pengajar ini
+          tertaut diniyyah Kelas 1 dan hifzh Kelas 3, jadi hanya
+          santri kedua kelas itu yang tampil. Kelas 2 tidak
+          terlihat olehnya.
+        </p>
+      )}
       <header className={gaya.heading}>
         <h1 className="judul-halaman">{apakahWali ? "Anak Saya" : "Santri"}</h1>
         <p className={gaya.meta}>

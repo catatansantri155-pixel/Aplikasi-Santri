@@ -236,8 +236,8 @@ export default function PilihCari({
           }
         }}
       />
-      <svg className={styles.panah} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d="m6 9 6 6 6-6" />
+      <svg className={styles.panah} aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m4 6 4 4 4-4" />
       </svg>
       {terbuka && !disabled ? (
         <ul

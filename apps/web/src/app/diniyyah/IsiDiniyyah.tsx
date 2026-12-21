@@ -184,7 +184,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
     try {
       const [santriHasil, semesterHasil, profilLogin, mapelHasil] =
         await Promise.all([
-          ambilDaftarSantri(),
+          ambilDaftarSantri("pengajar_diniyyah"),
           ambilSemester(),
           ambilProfilLogin(),
           // Daftar mapel boleh gagal sendiri (mis. migrasi tabel mapel

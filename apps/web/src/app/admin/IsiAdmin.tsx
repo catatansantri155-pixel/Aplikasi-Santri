@@ -52,7 +52,7 @@ import PenandaTahap from "@/components/PenandaTahap";
 import KartuGalat from "@/components/KartuGalat";
 import AvatarInisial from "@/components/AvatarInisial";
 import { Ikon, LingkaranIkon, type NamaIkon } from "@/components/Ikon";
-import { LABEL_PERAN } from "@/lib/peran";
+import { LABEL_PERAN, PERAN, type Peran } from "@/lib/peran";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung } from "@/lib/data/santri";
 import {
@@ -99,10 +99,13 @@ import {
 import {
   PERAN_TAMBAHAN_BOLEH,
   ambilAkunStafPeranRangkap,
+  ambilPenautanPengajarKelas,
+  simpanPenautanPengajarKelas,
   simpanPeranTambahan,
   type AkunStafPeranRangkap,
   type PeranTambahan,
 } from "@/lib/data/peran-rangkap";
+import BagianJadwal from "./BagianJadwal";
 import {
   ambilArsipKredensial,
   hapusArsipKredensial,
@@ -183,11 +186,12 @@ function KredensialSandi({ sandi, label }: { sandi: string; label: string }) {
   );
 }
 
-export type TabAdmin = "santri" | "semester" | "wali" | "akun";
+export type TabAdmin = "santri" | "semester" | "jadwal" | "wali" | "akun";
 
 const DAFTAR_TAB_ADMIN: { kunci: TabAdmin; label: string; href: string; ikon: NamaIkon }[] = [
   { kunci: "santri", label: "Santri", href: "/admin", ikon: "santri" },
   { kunci: "semester", label: "Semester", href: "/admin?tab=semester", ikon: "kalender" },
+  { kunci: "jadwal", label: "Jadwal", href: "/admin?tab=jadwal", ikon: "jam" },
   { kunci: "wali", label: "Wali", href: "/admin?tab=wali", ikon: "akun" },
   { kunci: "akun", label: "Akun", href: "/admin?tab=akun", ikon: "gembok" },
 ];
@@ -204,6 +208,7 @@ export type BagianAkun =
   | "peran"
   | "guru"
   | "orangtua"
+  | "kelas"
   | "arsip";
 
 const DAFTAR_BAGIAN_AKUN: {
@@ -240,6 +245,13 @@ const DAFTAR_BAGIAN_AKUN: {
     keterangan: "Tautkan akun orang tua/wali ke santri anaknya",
     href: "/admin?tab=akun&bagian=orangtua",
     ikon: "hati",
+  },
+  {
+    kunci: "kelas",
+    label: "Penautan Pengajar–Kelas",
+    keterangan: "Tautkan pengajar ke kelasnya per peran",
+    href: "/admin?tab=akun&bagian=kelas",
+    ikon: "santri",
   },
   {
     kunci: "arsip",
@@ -670,6 +682,33 @@ export default function IsiHalamanAdmin({
   const [contohRangkap, setContohRangkap] = useState(false);
   const [simpanRangkapId, setSimpanRangkapId] = useState<string | null>(null);
 
+  /**
+   * Penautan pengajar-kelas (disetujui user 21 Des 2026,
+   * transisi ketat): tiap pengajar ditautkan ke kelas per
+   * perannya, mis. diniyyah Kelas 1 dan hifzh Kelas 3, agar
+   * antar pengajar tidak saling melihat santri kelas lain.
+   * Tersimpan ke tabel pengajar_kelas; RLS menegakkan pengajar
+   * belum ditautkan tidak melihat santri apa pun.
+   * Kunci draf: id akun -> peran -> daftar id kelas tercentang.
+   */
+  const [drafKelas, setDrafKelas] = useState<
+    Record<string, Partial<Record<Peran, string[]>>>
+  >({});
+  const [pesanKelas, setPesanKelas] = useState<string | null>(null);
+  const [simpanKelasId, setSimpanKelasId] = useState<string | null>(null);
+
+  function alihDrafKelas(akunId: string, peran: Peran, kelasId: string) {
+    setPesanKelas(null);
+    setDrafKelas((lama) => {
+      const perPeran = lama[akunId] ?? {};
+      const sekarang = perPeran[peran] ?? [];
+      const berikut = sekarang.includes(kelasId)
+        ? sekarang.filter((k) => k !== kelasId)
+        : [...sekarang, kelasId];
+      return { ...lama, [akunId]: { ...perPeran, [peran]: berikut } };
+    });
+  }
+
   const muatRangkap = useCallback(async () => {
     try {
       const hasil = await ambilAkunStafPeranRangkap();
@@ -680,6 +719,36 @@ export default function IsiHalamanAdmin({
         ),
       );
       setContohRangkap(hasil.sumberContoh);
+      if (!hasil.sumberContoh) {
+        try {
+          const tautan = await ambilPenautanPengajarKelas();
+          setDrafKelas(tautan.data);
+        } catch (e: unknown) {
+          setPesanKelas(
+            e instanceof Error
+              ? e.message
+              : "Penautan pengajar-kelas belum dapat dimuat.",
+          );
+        }
+      }
+      if (hasil.sumberContoh) {
+        // Contoh tampilan penautan: Ustzh. Fulanah diniyyah
+        // Kelas 1 + hifzh Kelas 3; Ust. Fulan hifzh Kelas 3 +
+        // ekstrakurikuler Kelas 3. Id kelas contoh dari
+        // KELAS_CONTOH (tingkat 1/2/3).
+        setDrafKelas({
+          "contoh-staf-1": {
+            [PERAN.PENGAJAR_HIFZH]: ["a0000000-0000-4000-8000-000000000003"],
+            [PERAN.PENGAJAR_EKSTRAKURIKULER]: [
+              "a0000000-0000-4000-8000-000000000003",
+            ],
+          },
+          "contoh-staf-2": {
+            [PERAN.PENGAJAR_DINIYYAH]: ["a0000000-0000-4000-8000-000000000001"],
+            [PERAN.PENGAJAR_HIFZH]: ["a0000000-0000-4000-8000-000000000003"],
+          },
+        });
+      }
       setGalatRangkap(null);
     } catch (e: unknown) {
       setGalatRangkap(
@@ -727,6 +796,34 @@ export default function IsiHalamanAdmin({
       );
     } finally {
       setSimpanRangkapId(null);
+    }
+  }
+
+  async function tanganiSimpanKelas(akun: AkunStafPeranRangkap) {
+    if (contohRangkap || simpanKelasId) return;
+    setSimpanKelasId(akun.id);
+    setPesanKelas(null);
+    try {
+      const hasil = await simpanPenautanPengajarKelas(
+        akun,
+        drafKelas[akun.id] ?? {},
+      );
+      setDrafKelas((lama) => ({ ...lama, [akun.id]: hasil.data }));
+      const jumlah = Object.values(hasil.data).reduce(
+        (n, kelas) => n + (kelas?.length ?? 0),
+        0,
+      );
+      setPesanKelas(
+        jumlah > 0
+          ? `Penautan ${akun.nama} tersimpan (${jumlah} tautan kelas). Ia kini hanya melihat santri kelas tautannya per modul.`
+          : `Penautan ${akun.nama} tersimpan tanpa kelas: ia tidak melihat santri apa pun sampai ditautkan.`,
+      );
+    } catch (e: unknown) {
+      setPesanKelas(
+        e instanceof Error ? e.message : "Gagal menyimpan penautan kelas.",
+      );
+    } finally {
+      setSimpanKelasId(null);
     }
   }
 
@@ -1774,6 +1871,9 @@ export default function IsiHalamanAdmin({
 
       )}
 
+      {/* ------------ Kelola slot jadwal ------------ */}
+      {tab === "jadwal" && <BagianJadwal />}
+
       {/* ------------ 3) Tautan wali ------------ */}
       {tab === "wali" && (
       <section className="admin-bagian admin-panel-v2">
@@ -2322,6 +2422,173 @@ export default function IsiHalamanAdmin({
       )}
 
       {/* ------------ 4e) Arsip kredensial (khusus admin) ------------ */}
+      {/* ------------ 4e) Penautan pengajar-kelas ------------ */}
+      {bagianAkun === "kelas" && (
+      <section className="admin-bagian admin-panel-v2">
+        <h2>Penautan pengajar–kelas</h2>
+        <p>
+          Tautkan tiap pengajar ke kelas yang ia ajar, per peran.
+          Satu pengajar dapat memegang kelas berbeda untuk peran
+          berbeda — misalnya mengajar diniyyah di Kelas 1 dan
+          hifzh di Kelas 3. Pengajar hanya melihat dan mengisi
+          santri kelas tautannya untuk modul itu, sehingga antar
+          pengajar tidak saling melihat santri kelas lain. Admin
+          tetap melihat semua santri, dan wali tetap hanya
+          anaknya. Pengajar yang belum ditautkan tidak melihat
+          santri apa pun sampai ditautkan di sini. Peran yang
+          belum dimiliki akun diatur dulu di menu Peran Guru.
+        </p>
+        {contohRangkap && (
+          <p className="catatan-kaki" role="status">
+            Mode contoh: daftar dan centang di bawah ini fiksi
+            untuk contoh tampilan dan tidak dapat disimpan.
+            Hubungkan Supabase untuk menautkan pengajar asli.
+          </p>
+        )}
+        {galatRangkap ? (
+          <p className="pesan-galat" role="alert">{galatRangkap}</p>
+        ) : daftarStafRangkap.filter((a) => a.peranUtama !== PERAN.ADMIN).length === 0 ? (
+          <p>Belum ada akun pengajar, atau daftarnya masih dimuat.</p>
+        ) : (
+          <div className={ui.list}>
+            {daftarStafRangkap
+              .filter((akun) => akun.peranUtama !== PERAN.ADMIN)
+              .map((akun) => {
+                const peranDiajar = [
+                  akun.peranUtama,
+                  ...akun.peranTambahan,
+                ].filter(
+                  (peran) =>
+                    peran === PERAN.PENGAJAR_HIFZH ||
+                    peran === PERAN.PENGAJAR_DINIYYAH ||
+                    peran === PERAN.PENGAJAR_EKSTRAKURIKULER ||
+                    peran === PERAN.MUSYRIF,
+                );
+                const ringkasan = peranDiajar
+                  .map((peran) => {
+                    const terpilih = (drafKelas[akun.id]?.[peran] ?? [])
+                      .map(
+                        (id) =>
+                          daftarKelas.find((k) => k.id === id)?.nama ?? id,
+                      )
+                      .join(", ");
+                    return terpilih
+                      ? `${LABEL_PERAN[peran].replace("Pengajar ", "")} ${terpilih}`
+                      : null;
+                  })
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <div key={akun.id} className={ui.listCard}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                      <AvatarInisial nama={akun.nama} ukuran="kecil" />
+                      <div style={{ flex: "1 1 180px" }}>
+                        <div className="admin-nama-v2">{akun.nama}</div>
+                        <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
+                          Peran utama: {LABEL_PERAN[akun.peranUtama]}
+                          {akun.peranTambahan.length > 0
+                            ? ` · Tambahan: ${akun.peranTambahan.map((x) => LABEL_PERAN[x]).join(", ")}`
+                            : " · Tanpa peran tambahan"}
+                        </div>
+                        <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
+                          {ringkasan
+                            ? `Tertaut: ${ringkasan}`
+                            : "Belum ditautkan ke kelas mana pun"}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="tombol tombol-kecil"
+                        disabled={contohRangkap || simpanKelasId === akun.id}
+                        onClick={() => void tanganiSimpanKelas(akun)}
+                      >
+                        {simpanKelasId === akun.id
+                          ? "Menyimpan…"
+                          : "Simpan penautan"}
+                      </button>
+                    </div>
+                    {peranDiajar.map((peran) => (
+                      <fieldset
+                        key={peran}
+                        style={{
+                          border: 0,
+                          margin: "10px 0 0",
+                          padding: 0,
+                          display: "flex",
+                          gap: 8,
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        <legend
+                          style={{
+                            fontSize: "calc(12px * var(--skala-teks, 1))",
+                            color: "var(--teks-redup)",
+                            marginBottom: 6,
+                            flexBasis: "100%",
+                          }}
+                        >
+                          Kelas {LABEL_PERAN[peran]} {akun.nama}
+                        </legend>
+                        {daftarKelas.map((kelas) => {
+                          const tercentang = (
+                            drafKelas[akun.id]?.[peran] ?? []
+                          ).includes(kelas.id);
+                          return (
+                            <label
+                              key={kelas.id}
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 10,
+                                minHeight: 44,
+                                padding: "8px 12px",
+                                border: "1px solid var(--garis)",
+                                borderRadius: 999,
+                                fontSize: "calc(12.5px * var(--skala-teks, 1))",
+                                lineHeight: 1.35,
+                                overflowWrap: "normal",
+                                wordBreak: "normal",
+                                cursor: contohRangkap ? "default" : "pointer",
+                                opacity: contohRangkap ? 0.85 : 1,
+                              }}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={tercentang}
+                                disabled={contohRangkap}
+                                onChange={() =>
+                                  alihDrafKelas(akun.id, peran, kelas.id)
+                                }
+                                aria-label={`${LABEL_PERAN[peran]} ${kelas.nama} untuk ${akun.nama}`}
+                                style={{
+                                  width: 18,
+                                  height: 18,
+                                  minHeight: 18,
+                                  padding: 0,
+                                  margin: 0,
+                                  flex: "none",
+                                }}
+                              />
+                              <span style={{ minWidth: 0 }}>{kelas.nama}</span>
+                            </label>
+                          );
+                        })}
+                      </fieldset>
+                    ))}
+                  </div>
+                );
+              })}
+          </div>
+        )}
+        {pesanKelas && (
+          <p className="catatan-kaki" role="status" style={{ marginTop: 10 }}>
+            {pesanKelas}
+          </p>
+        )}
+      </section>
+
+      )}
+
       {bagianAkun === "arsip" && (
       <section className="admin-bagian admin-panel-v2">
         <h2>Arsip kredensial</h2>

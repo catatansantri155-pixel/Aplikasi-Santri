@@ -103,6 +103,10 @@ const JENIS_RINGKAS: Record<JenisSetoran, string> = {
   BC: "BC · Membaca",
   BR: "BR · Hafalan baru",
   TS: "TS · Tes hafalan baru",
+  TS1: "TS1 · Tes 1/2 surat pertama",
+  TS2: "TS2 · Tes 1/2 surat kedua",
+  TS3: "TS3 · Tes satu surat full",
+  TST: "TST · Tes ke penguji terakhir",
   LM: "LM · Hafalan lama",
 };
 

@@ -147,7 +147,7 @@ function IsiHalamanOlahraga() {
     try {
       const [profilHasil, santriHasil, sesiHasil] = await Promise.all([
         ambilProfilSaya(),
-        ambilDaftarSantri(),
+        ambilDaftarSantri(["pengajar_hifzh", "pengajar_diniyyah", "musyrif"]),
         ambilDaftarSesi(),
       ]);
       setProfil(profilHasil.data);

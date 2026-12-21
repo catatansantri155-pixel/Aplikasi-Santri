@@ -117,8 +117,45 @@
 .scores > div,.scoresFour > div { display:grid; gap:3px; min-width:0; }
 .scores dt,.scoresFour dt,.scores small { color:var(--teks-redup); font-size:var(--ui-size-caption); line-height:1.35; overflow-wrap:anywhere; }
 .scores dd,.scoresFour dd { color:var(--teks); font-size:var(--ui-size-body); font-weight:600; font-variant-numeric:tabular-nums; margin:0; }
-.examFields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-.examResult { grid-column:1/-1; border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); padding:8px 10px; background:var(--permukaan); }
+/* Hifzh multi-setoran: hierarchy and spacing scoped to the exam only. */
+.examForm { display:grid; gap:12px; margin-top:18px; min-width:0; border-top:1px solid var(--ui-card-border); padding-top:14px; }
+.examFormHead { display:grid; gap:4px; }
+.examFields { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+.examFields > label { max-width:100%; }
+.examResult { display:grid; gap:10px; min-width:0; border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-card); padding:12px; background:var(--ui-card-fill); }
+.examResultHead { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:var(--ui-size-control); font-weight:500; }
+.examGrade { display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:var(--ui-size-control); }
+.examGrade strong { font-weight:600; }
+.examMetrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0; }
+.examMetrics > div { display:grid; gap:3px; min-width:0; padding:7px 6px; background:var(--permukaan); border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); text-align:center; }
+.examMetrics dt,.examHistoryScores dt { color:var(--teks-redup); font-size:var(--ui-size-caption); line-height:1.35; overflow-wrap:anywhere; }
+.examMetrics dd,.examHistoryScores dd { margin:0; color:var(--teks); font-size:var(--ui-size-body); font-weight:600; line-height:1.4; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.examHistory { display:grid; gap:6px; min-width:0; }
+.examHistoryList { display:grid; list-style:none; padding:0; margin:0; border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); background:var(--permukaan); }
+.examHistoryItem { display:grid; gap:6px; min-width:0; padding:9px 10px; }
+.examHistoryItem + .examHistoryItem { border-top:1px solid var(--ui-card-border); }
+.examHistoryHead { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 8px; font-size:var(--ui-size-control); line-height:1.45; }
+.examHistoryHead strong { font-weight:600; }
+.examHistoryHead span { color:var(--teks-redup); }
+.examHistoryScores { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0; }
+.examHistoryScores > div { display:flex; align-items:baseline; flex-wrap:wrap; gap:5px; min-width:0; }
+.examSetoran { display:grid; gap:0; border-radius:var(--ui-radius-card); min-width:0; background:var(--permukaan); border:1px solid var(--ui-card-border); }
+.examSetoranHead { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; padding:9px 10px; background:var(--ui-accent-soft); }
+.examSetoranHead strong { font-size:var(--ui-size-card); font-weight:600; color:var(--teks); }
+.examSetoranHead button { display:inline-flex; align-items:center; justify-content:center; gap:5px; width:auto; min-height:44px; padding:7px 10px; font-size:var(--ui-size-control); }
+.examPages { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:8px; padding:10px; border-bottom:1px solid var(--ui-card-border); }
+:global(.kerangka[data-halaman="hifzh"] .konten) .root .examSetoran :global(.baris-penilaian) { padding:9px 10px; }
+.examSetoran :global(.penilaian-teks) { overflow-wrap:anywhere; }
+.examSetoran :global(.stepper) { justify-self:end; }
+.examAdd { display:flex; gap:7px; align-items:center; justify-content:center; min-height:44px; }
+.examFeedback { margin:0; padding:10px; border-radius:var(--ui-radius-control); background:var(--ui-accent-soft); color:var(--ui-accent); font-size:var(--ui-size-control); }
+@media(max-width:639px) {
+ .root :global(.pilihan-jenis-item:last-child:nth-child(odd)) { grid-column:1/-1; }
+}
+@media(min-width:768px) {
+ .examFields { grid-template-columns:minmax(100px,150px) minmax(0,1fr); align-items:start; }
+}
+
 .help { border-block:1px solid var(--garis); margin-bottom:12px; }
 .help summary { min-height:44px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; color:var(--ui-accent); font-size:var(--ui-size-control); font-weight:500; list-style:none; }
 .help summary::after { content:"+"; font-size:20px; margin-left:8px; }

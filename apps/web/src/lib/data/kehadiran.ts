@@ -78,6 +78,16 @@ export interface JadwalSesi {
   id: string;
   jenis: SesiKehadiran;
   jamLabel: string;
+  /** Mapel/pelajaran slot ini (mis. Nahwu, Bahasa Arab); boleh kosong. */
+  mapel: string | null;
+  /** Slot nonaktif tidak tampil di pilihan kehadiran. */
+  aktif: boolean;
+}
+
+/** Masukan tambah/ubah slot jadwal (kelola slot khusus admin). */
+export interface JadwalSesiBaru {
+  jenis: SesiKehadiran;
+  jamLabel: string;
   mapel: string | null;
 }
 
@@ -156,42 +166,214 @@ export async function ambilProfilSaya(): Promise<HasilSantri<ProfilSaya>> {
 /* Jadwal sesi                                                          */
 /* ------------------------------------------------------------------ */
 
-/** Slot jadwal untuk satu jenis sesi (hifzh / diniyyah / ekstrakurikuler). */
+/** Slot jadwal AKTIF untuk satu jenis sesi (pilihan kehadiran).
+ *  Kehadiran dicatat per slot/pelajaran: guru berbeda per pelajaran
+ *  mengisi slotnya masing-masing; saringan kelas penautan
+ *  pengajar-kelas tetap berlaku di halaman kehadiran. */
 export async function ambilJadwalSesi(
   jenis: SesiKehadiran,
 ): Promise<HasilSantri<JadwalSesi[]>> {
+  const semua = await ambilSemuaJadwalSesi();
+  return {
+    data: semua.data.filter((j) => j.jenis === jenis && j.aktif),
+    sumberContoh: semua.sumberContoh,
+  };
+}
+
+/** Semua slot jadwal (termasuk nonaktif) — untuk kelola slot admin. */
+export async function ambilSemuaJadwalSesi(): Promise<
+  HasilSantri<JadwalSesi[]>
+> {
   if (!supabaseTerhubung()) {
-    // MODE CONTOH: jadwal fiksi dari src/lib/contoh/ (mapel masih kosong).
+    // MODE CONTOH: jadwal fiksi dari src/lib/contoh/ (dapat diubah
+    // lewat kelola slot; tersimpan di memori selama halaman hidup).
     return {
-      data: JADWAL_CONTOH.filter((j) => j.jenis === jenis).map((j) => ({
+      data: JADWAL_CONTOH.filter(
+        (j): j is typeof j & { jenis: SesiKehadiran } =>
+          j.jenis === "hifzh" ||
+          j.jenis === "diniyyah" ||
+          j.jenis === "ekstrakurikuler",
+      ).map((j) => ({
         id: j.id,
-        jenis,
+        jenis: j.jenis,
         jamLabel: j.jamLabel,
         mapel: j.mapel,
+        aktif: j.aktif,
       })),
+      sumberContoh: true,
+    };
+  }
+  const supabase = buatKlienBrowser();
+  let hasil: { data: unknown; error: { message: string } | null } =
+    await supabase
+      .from("jadwal_sesi")
+      .select("id, jenis, jam_label, mapel, aktif")
+      .in("jenis", ["hifzh", "diniyyah", "ekstrakurikuler"])
+      .order("jenis", { ascending: true })
+      .order("jam_label", { ascending: true });
+  if (hasil.error) {
+    // Migrasi kolom aktif belum diterapkan: semua slot dianggap aktif.
+    hasil = await supabase
+      .from("jadwal_sesi")
+      .select("id, jenis, jam_label, mapel")
+      .in("jenis", ["hifzh", "diniyyah", "ekstrakurikuler"])
+      .order("jenis", { ascending: true })
+      .order("jam_label", { ascending: true });
+  }
+  if (hasil.error) {
+    throw new Error(`Gagal membaca jadwal sesi: ${hasil.error.message}`);
+  }
+  const baris = (hasil.data ?? []) as {
+    id: string;
+    jenis: SesiKehadiran;
+    jam_label: string;
+    mapel: string | null;
+    aktif?: boolean | null;
+  }[];
+  return {
+    data: baris.map((j) => ({
+      id: j.id,
+      jenis: j.jenis,
+      jamLabel: j.jam_label,
+      mapel: j.mapel,
+      aktif: j.aktif !== false,
+    })),
+    sumberContoh: false,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Kelola slot jadwal — KHUSUS ADMIN (policy jadwal_tulis_admin)       */
+/* ------------------------------------------------------------------ */
+
+function bersihkanSlot(masukan: JadwalSesiBaru): JadwalSesiBaru {
+  const jamLabel = masukan.jamLabel.trim();
+  if (!jamLabel) throw new Error("Jam slot wajib diisi, mis. 07.00-08.00 atau Ba'da Subuh.");
+  return {
+    jenis: masukan.jenis,
+    jamLabel,
+    mapel: masukan.mapel?.trim() ? masukan.mapel.trim() : null,
+  };
+}
+
+/** Tambah slot jadwal baru (admin). Mode contoh: gudang memori. */
+export async function tambahJadwalSesi(
+  masukan: JadwalSesiBaru,
+): Promise<HasilSantri<JadwalSesi>> {
+  const bersih = bersihkanSlot(masukan);
+  if (!supabaseTerhubung()) {
+    const slot = {
+      id: `contoh-jadwal-${Date.now()}`,
+      ...bersih,
+      aktif: true,
+    };
+    JADWAL_CONTOH.push(slot);
+    return { data: slot, sumberContoh: true };
+  }
+  const supabase = buatKlienBrowser();
+  // hari: slot berlaku tiap hari (kehadiran tidak menyaring hari);
+  // kolom lama hari diisi 1 agar batasan NOT NULL terpenuhi selama
+  // migrasi nilai bawaan hari belum diterapkan.
+  const { data, error } = await supabase
+    .from("jadwal_sesi")
+    .insert({
+      jenis: bersih.jenis,
+      hari: 1,
+      jam_label: bersih.jamLabel,
+      mapel: bersih.mapel,
+      aktif: true,
+    })
+    .select("id, jenis, jam_label, mapel, aktif")
+    .single();
+  if (error) throw new Error(`Gagal menambah slot: ${error.message}`);
+  const j = data as {
+    id: string; jenis: SesiKehadiran; jam_label: string;
+    mapel: string | null; aktif: boolean;
+  };
+  return {
+    data: { id: j.id, jenis: j.jenis, jamLabel: j.jam_label, mapel: j.mapel, aktif: j.aktif },
+    sumberContoh: false,
+  };
+}
+
+/** Ubah jenis/jam/mapel satu slot (admin). */
+export async function ubahJadwalSesi(
+  id: string,
+  masukan: JadwalSesiBaru,
+): Promise<HasilSantri<JadwalSesi>> {
+  const bersih = bersihkanSlot(masukan);
+  if (!supabaseTerhubung()) {
+    const slot = JADWAL_CONTOH.find((j) => j.id === id);
+    if (!slot) throw new Error("Slot tidak ditemukan.");
+    Object.assign(slot, bersih);
+    return {
+      data: { id: slot.id, jenis: bersih.jenis, jamLabel: slot.jamLabel, mapel: slot.mapel, aktif: slot.aktif },
       sumberContoh: true,
     };
   }
   const supabase = buatKlienBrowser();
   const { data, error } = await supabase
     .from("jadwal_sesi")
-    .select("id, jenis, jam_label, mapel")
-    .eq("jenis", jenis)
-    .order("jam_label", { ascending: true });
-  if (error) {
-    throw new Error(`Gagal membaca jadwal sesi: ${error.message}`);
-  }
+    .update({ jenis: bersih.jenis, jam_label: bersih.jamLabel, mapel: bersih.mapel })
+    .eq("id", id)
+    .select("id, jenis, jam_label, mapel, aktif")
+    .single();
+  if (error) throw new Error(`Gagal mengubah slot: ${error.message}`);
+  const j = data as {
+    id: string; jenis: SesiKehadiran; jam_label: string;
+    mapel: string | null; aktif: boolean;
+  };
   return {
-    data: (
-      data as { id: string; jam_label: string; mapel: string | null }[]
-    ).map((j) => ({
-      id: j.id,
-      jenis,
-      jamLabel: j.jam_label,
-      mapel: j.mapel,
-    })),
+    data: { id: j.id, jenis: j.jenis, jamLabel: j.jam_label, mapel: j.mapel, aktif: j.aktif },
     sumberContoh: false,
   };
+}
+
+/** Aktifkan/nonaktifkan slot (admin). Nonaktif = hilang dari pilihan
+ *  kehadiran; baris kehadiran lama tetap utuh. */
+export async function aturAktifJadwalSesi(
+  id: string,
+  aktif: boolean,
+): Promise<HasilSantri<{ id: string; aktif: boolean }>> {
+  if (!supabaseTerhubung()) {
+    const slot = JADWAL_CONTOH.find((j) => j.id === id);
+    if (!slot) throw new Error("Slot tidak ditemukan.");
+    slot.aktif = aktif;
+    return { data: { id, aktif }, sumberContoh: true };
+  }
+  const supabase = buatKlienBrowser();
+  const { data, error } = await supabase
+    .from("jadwal_sesi")
+    .update({ aktif })
+    .eq("id", id)
+    .select("id");
+  if (error) throw new Error(`Gagal mengubah status slot: ${error.message}`);
+  if (!data || data.length === 0)
+    throw new Error("Slot tidak ditemukan, atau Anda bukan admin.");
+  return { data: { id, aktif }, sumberContoh: false };
+}
+
+/** Hapus slot (admin). Kehadiran lama yang menunjuk slot ini menjadi
+ *  tanpa slot (jadwal_id SET NULL di database), tidak ikut terhapus. */
+export async function hapusJadwalSesi(
+  id: string,
+): Promise<HasilSantri<{ id: string }>> {
+  if (!supabaseTerhubung()) {
+    const i = JADWAL_CONTOH.findIndex((j) => j.id === id);
+    if (i < 0) throw new Error("Slot tidak ditemukan.");
+    JADWAL_CONTOH.splice(i, 1);
+    return { data: { id }, sumberContoh: true };
+  }
+  const supabase = buatKlienBrowser();
+  const { data, error } = await supabase
+    .from("jadwal_sesi")
+    .delete()
+    .eq("id", id)
+    .select("id");
+  if (error) throw new Error(`Gagal menghapus slot: ${error.message}`);
+  if (!data || data.length === 0)
+    throw new Error("Slot tidak ditemukan, atau Anda bukan admin.");
+  return { data: { id }, sumberContoh: false };
 }
 
 /* ------------------------------------------------------------------ */

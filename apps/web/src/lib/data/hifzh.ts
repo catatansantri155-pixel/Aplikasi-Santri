@@ -86,6 +86,15 @@ export interface SetoranBaru {
 }
 
 /** Satu baris tes semester per juz (cermin tabel hifzh_ujian). */
+/** Satu sesi setoran dalam ujian satu juz (estafet antarpenyimak). */
+export interface SetoranUjian {
+  halamanAwal: number;
+  halamanAkhir: number;
+  rg: number;
+  kk: number;
+  kb: number;
+}
+
 export interface BarisUjianHifzh {
   semesterId?: string;
   id: string;
@@ -96,6 +105,8 @@ export interface BarisUjianHifzh {
   kk: number;
   kb: number;
   hasil: HasilUjian;
+  /** Rincian sesi setoran; kosong untuk baris lama sebelum fitur ini. */
+  setoran?: SetoranUjian[];
 }
 
 /** Masukan form baris ujian (hasil dihitung otomatis). */
@@ -106,6 +117,7 @@ export interface BarisUjianBaru {
   rg: number;
   kk: number;
   kb: number;
+  setoran?: SetoranUjian[];
 }
 
 export interface HasilSimpan {
@@ -462,12 +474,22 @@ export async function ambilUjianSemester(
       )?.id;
       if (!semesterId) return { sumber: "supabase", data: [] };
     }
-    const { data, error } = await supabase
+    let hasilQuery: { data: unknown; error: { message?: string } | null } = await supabase
       .from("hifzh_ujian")
-      .select("id, santri_id, semester_id, juz, halaman, rg, kk, kb, hasil")
+      .select("id, santri_id, semester_id, juz, halaman, rg, kk, kb, hasil, setoran")
       .eq("santri_id", santriId)
       .eq("semester_id", semesterId)
       .order("juz", { ascending: true });
+    if (hasilQuery.error) {
+      // Migrasi rincian setoran belum diterapkan: baca kolom lama saja.
+      hasilQuery = await supabase
+        .from("hifzh_ujian")
+        .select("id, santri_id, semester_id, juz, halaman, rg, kk, kb, hasil")
+        .eq("santri_id", santriId)
+        .eq("semester_id", semesterId)
+        .order("juz", { ascending: true });
+    }
+    const { data, error } = hasilQuery;
     if (error) throw error;
     const baris = (data ?? []) as unknown as Array<Record<string, unknown>>;
     return { sumber: "supabase", data: baris.map(petakanUjian) };
@@ -636,6 +658,7 @@ export async function simpanBarisUjian(
     rg: masukan.rg,
     kk: masukan.kk,
     kb: masukan.kb,
+    setoran: masukan.setoran ?? [],
   };
   const q = id
     ? db
@@ -652,9 +675,26 @@ export async function simpanBarisUjian(
           semester_id: semesterId,
           penguji_id: user.id,
         });
-  const { data, error } = await q
-    .select("id,santri_id,semester_id,juz,halaman,rg,kk,kb,hasil")
+  let { data, error }: { data: Record<string, unknown> | null; error: { code?: string; message?: string } | null } = await q
+    .select("id,santri_id,semester_id,juz,halaman,rg,kk,kb,hasil,setoran")
     .single();
+  if (error && /setoran/.test(error.message ?? "")) {
+    // Migrasi rincian setoran belum diterapkan: simpan rekapnya saja
+    // (total halaman/RG/KK/KB tetap masuk, hasil tetap otomatis).
+    const { setoran: _abaikan, ...nilaiLama } = nilai;
+    const qLama = id
+      ? db.from("hifzh_ujian").update(nilaiLama).eq("id", id)
+          .eq("santri_id", masukan.santriId).eq("semester_id", semesterId)
+      : db.from("hifzh_ujian").insert({
+          ...nilaiLama,
+          santri_id: masukan.santriId,
+          semester_id: semesterId,
+          penguji_id: user.id,
+        });
+    ({ data, error } = await qLama
+      .select("id,santri_id,semester_id,juz,halaman,rg,kk,kb,hasil")
+      .single());
+  }
   if (error)
     throw new Error(
       error.code === "23505"
@@ -664,7 +704,7 @@ export async function simpanBarisUjian(
   return {
     sumber: "supabase",
     tersimpanKeDatabase: true,
-    data: petakanUjian(data),
+    data: data ? petakanUjian(data) : undefined,
   };
 }
 
@@ -725,5 +765,14 @@ function petakanUjian(baris: Record<string, unknown>): BarisUjianHifzh {
     kk,
     kb,
     hasil: (baris.hasil as HasilUjian | null) ?? hasilUjian(rg, kk, kb),
+    setoran: Array.isArray(baris.setoran)
+      ? (baris.setoran as Array<Record<string, unknown>>).map((x) => ({
+          halamanAwal: Number(x.halamanAwal ?? 0),
+          halamanAkhir: Number(x.halamanAkhir ?? 0),
+          rg: Number(x.rg ?? 0),
+          kk: Number(x.kk ?? 0),
+          kb: Number(x.kb ?? 0),
+        }))
+      : undefined,
   };
 }

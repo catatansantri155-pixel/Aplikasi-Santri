@@ -116,7 +116,7 @@ export default function IsiHalamanEkstrakurikuler() {
     try {
       const [santriHasil, semesterHasil, profilLogin, kegiatanHasil] =
         await Promise.all([
-          ambilDaftarSantri(),
+          ambilDaftarSantri("pengajar_ekstrakurikuler"),
           ambilSemester(),
           ambilProfilLogin(),
           // Daftar kegiatan boleh gagal sendiri (mis. migrasi tabel
