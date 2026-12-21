@@ -130,3 +130,74 @@
  .admin :global(.semester-baris) { grid-template-columns:auto minmax(0,1fr) auto; }
  .admin :global(.semester-footer) { grid-column:auto; }
 }
+
+/* Audit 22 Des — only the Admin schedule and teacher-class linking. */
+@media(min-width:366px) and (max-width:699px) {
+  :global(.kerangka[data-halaman="admin"] .konten) .admin :global(.admin-tab-v2) { grid-template-columns:1fr 1.32fr 1fr 1fr 1fr; }
+}
+:global(.kerangka[data-halaman="admin"] .konten) .admin :global(.admin-tab-v2 a) { white-space:normal; text-align:center; }
+:global(.kerangka[data-halaman="admin"] .konten) .admin :global(.admin-tab-v2 a) svg { flex:none; }
+:global(.kerangka[data-halaman="admin"] .konten) .admin :global(.admin-tab-v2 a span) { white-space:nowrap; overflow-wrap:normal; }
+.scheduleStats > div { padding:9px 8px; }
+.scheduleGroups,.scheduleGroup { display:grid; gap:10px; min-width:0; }
+.scheduleGroup + .scheduleGroup { border-top:1px solid var(--ui-card-border); padding-top:12px; }
+.scheduleCards,.assignmentCards { display:grid; gap:10px; grid-template-columns:minmax(0,1fr); align-items:start; min-width:0; }
+.scheduleCard { gap:10px; min-width:0; padding:11px; }
+.scheduleHead { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:start; gap:8px; }
+.scheduleIdentity { display:grid; gap:3px; min-width:0; }
+:global(.kerangka[data-halaman="admin"] .konten) .admin .scheduleIdentity h3 { font-size:var(--ui-size-body); font-variant-numeric:tabular-nums; font-weight:600; line-height:1.45; }
+.scheduleStatus { justify-self:end; font-size:var(--ui-size-caption); white-space:nowrap; }
+.scheduleActions { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr); gap:6px; min-width:0; border-top:1px solid var(--ui-card-border); padding-top:10px; }
+:global(.kerangka[data-halaman="admin"] .konten) .admin .scheduleActions button { width:100%; min-width:0; min-height:44px; display:flex; justify-content:center; align-items:center; gap:5px; padding:6px 4px; font-size:var(--ui-size-control); line-height:1.35; }
+.scheduleActions svg { flex:none; }
+:global(.kerangka[data-halaman="admin"] .konten) .admin .scheduleActions button,
+.scheduleActions button span { white-space:nowrap; overflow-wrap:normal; }
+:global(.kerangka[data-halaman="admin"] .konten) .admin .scheduleForm { align-items:start; }
+.scheduleSubject small { font-weight:400; }
+:global(.kerangka[data-halaman="admin"] .konten) .admin .scheduleLink { border-top:1px solid var(--ui-card-border); padding-top:12px; border-bottom:0; }
+.scheduleLink small { display:block; margin-top:3px; }
+.feedbackError { background:color-mix(in srgb,var(--status-alpa) 8%,var(--permukaan)); border-color:color-mix(in srgb,var(--status-alpa) 35%,var(--ui-card-border)); color:var(--status-alpa); }
+
+.assignmentHelp { min-width:0; background:var(--permukaan); border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); }
+.assignmentHelp summary { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 11px; list-style:none; cursor:pointer; color:var(--ui-accent); }
+.assignmentHelp summary::-webkit-details-marker { display:none; }
+.assignmentHelp summary > span { display:flex; align-items:center; gap:7px; }
+.assignmentHelp summary svg { flex:none; }
+.assignmentHelp[open] summary > svg { transform:rotate(90deg); }
+.assignmentHelp > div { display:grid; gap:8px; border-top:1px solid var(--ui-card-border); padding:10px 11px; font-size:var(--ui-size-control); line-height:1.6; }
+.assignmentCard { gap:12px; }
+.assignmentIdentity { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:10px; }
+.assignmentIdentity > div { display:grid; gap:3px; min-width:0; }
+.assignmentIdentity h3 { overflow-wrap:anywhere; }
+.assignmentSummary { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px 8px; padding:8px 10px; border-radius:var(--ui-radius-control); background:var(--ui-accent-soft); color:var(--ui-accent); font-size:var(--ui-size-control); }
+.assignmentSummary strong { font-size:var(--ui-size-control); font-weight:600; font-variant-numeric:tabular-nums; }
+.assignmentFieldset { display:grid; gap:7px; min-width:0; padding:0; border:0; margin:0; }
+.assignmentFieldset legend { color:var(--teks); font-size:var(--ui-size-control); font-weight:600; line-height:1.5; padding:0; margin-bottom:3px; max-width:100%; overflow-wrap:anywhere; }
+.assignmentChoices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; min-width:0; }
+:global(.kerangka[data-halaman="admin"] .konten) .admin label.assignmentChoice { display:flex; align-items:center; gap:8px; min-width:0; min-height:44px; padding:8px; border:1px solid var(--masukan); border-radius:var(--ui-radius-control); background:var(--permukaan); cursor:pointer; font-size:var(--ui-size-control); font-weight:500; line-height:1.35; }
+:global(.kerangka[data-halaman="admin"] .konten) .admin label.assignmentChoice[data-terpilih=true] { background:var(--ui-accent-soft); border-color:var(--ui-accent); color:var(--ui-accent); }
+:global(.kerangka[data-halaman="admin"] .konten) .admin label.assignmentChoice[data-disabled=true] { cursor:default; opacity:.7; }
+:global(.kerangka[data-halaman="admin"] .konten) .admin label.assignmentChoice input[type=checkbox] { width:18px; height:18px; min-height:18px; min-width:18px; padding:0; margin:0; flex:none; accent-color:var(--ui-accent); cursor:inherit; }
+.assignmentChoice:focus-within { outline:2px solid var(--ui-accent); outline-offset:2px; }
+.assignmentChoice span { min-width:0; overflow-wrap:anywhere; }
+.assignmentFooter { border-top:1px solid var(--ui-card-border); padding-top:10px; display:grid; gap:8px; min-width:0; }
+:global(.kerangka[data-halaman="admin"] .konten) .admin .assignmentFooter button { width:100%; display:flex; align-items:center; justify-content:center; gap:7px; }
+.assignmentFooter button svg { flex:none; }
+@media(max-width:365px) {
+  :global(.kerangka[data-halaman="admin"] .konten) .admin :global(.admin-tab-v2) { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  :global(.kerangka[data-halaman="admin"] .konten) .admin :global(.admin-tab-v2 a) { grid-column:span 2; min-height:52px; }
+  :global(.kerangka[data-halaman="admin"] .konten) .admin :global(.admin-tab-v2 a:nth-last-child(-n+2)) { grid-column:span 3; }
+  .scheduleHead { grid-template-columns:auto minmax(0,1fr); }
+  .scheduleStatus { grid-column:2; justify-self:start; }
+  :global(.kerangka[data-halaman="admin"] .konten) .admin .scheduleActions button svg { display:none; }
+  .scheduleActions { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  .scheduleActions button:last-child { grid-column:1/-1; }
+  .scheduleStats { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .scheduleStats > div:first-child { grid-column:auto; }
+  .scheduleStats > div { padding:8px 5px; }
+}
+@media(min-width:700px) {
+  .scheduleSubject { grid-column:1/-1; }
+  .assignmentChoices { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .scheduleCards,.assignmentCards { grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); }
+}
