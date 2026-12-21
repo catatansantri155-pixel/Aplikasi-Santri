@@ -172,7 +172,7 @@ function IsiHalamanCatatan() {
     try {
       const [profilHasil, santriHasil, catatanHasil] = await Promise.all([
         ambilProfilPelapor(),
-        ambilDaftarSantri(),
+        ambilDaftarSantri(["pengajar_hifzh", "pengajar_diniyyah", "musyrif"]),
         ambilCatatanTerbaru(100, filterPeriode),
       ]);
       if (nomor !== nomorPermintaan.current) return;

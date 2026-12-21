@@ -18,6 +18,7 @@ import { semuaBaris } from "@/lib/data/halaman";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { KELAS_CONTOH, SANTRI_CONTOH } from "@/lib/contoh/santri-contoh";
 import { saringanAnakModeWali } from "@/lib/data/anak-sendiri";
+import type { PeranTautanKelas } from "@/lib/data/peran-rangkap";
 
 /** True bila env Supabase belum terisi → aplikasi berjalan dalam mode contoh. */
 export function supabaseTerhubung(): boolean {
@@ -92,8 +93,66 @@ function barisDbKeSantri(baris: BarisSantriDb): Santri {
 const PILIHAN_SANTRI =
   "id, nama, nama_ayah_wali, kelas_id, nis, status_aktif, kelas:kelas_id ( id, tingkat, nama )";
 
-/** Daftar semua santri aktif, terurut nama, lengkap dengan kelasnya. */
-export async function ambilDaftarSantri(): Promise<HasilSantri<Santri[]>> {
+/**
+ * Saringan kelas tautan saya untuk satu modul (penautan
+ * pengajar-kelas 21 Des 2026): himpunan id kelas yang boleh saya
+ * isi untuk peran modul itu, atau null bila tanpa saringan
+ * (admin, mode contoh, atau tabel pengajar_kelas belum ada —
+ * deploy sebelum migrasi tidak boleh mengunci aplikasi).
+ * Pengajar tanpa tautan untuk peran itu: himpunan kosong.
+ */
+export async function saringanKelasModulSaya(
+  peranModul: PeranTautanKelas | readonly PeranTautanKelas[],
+): Promise<Set<string> | null> {
+  if (!supabaseTerhubung()) return null;
+  try {
+    const supabase = buatKlienBrowser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return null;
+    const profil = await supabase
+      .from("profiles")
+      .select("peran, peran_tambahan")
+      .eq("id", user.id)
+      .maybeSingle();
+    const barisProfil = profil.data as {
+      peran: string;
+      peran_tambahan: string[] | null;
+    } | null;
+    if (!barisProfil) return null;
+    const semuaPeran = [
+      barisProfil.peran,
+      ...(barisProfil.peran_tambahan ?? []),
+    ];
+    if (semuaPeran.includes("admin")) return null;
+    const peranDicari = (
+      Array.isArray(peranModul) ? peranModul : [peranModul]
+    ).filter((peran) => semuaPeran.includes(peran));
+    if (peranDicari.length === 0) return null;
+    const tautan = await supabase
+      .from("pengajar_kelas")
+      .select("kelas_id")
+      .eq("profile_id", user.id)
+      .in("peran", peranDicari);
+    if (tautan.error) return null; // tabel belum ada: jangan kunci
+    return new Set(
+      (tautan.data as { kelas_id: string }[]).map((b) => b.kelas_id),
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Daftar semua santri aktif, terurut nama, lengkap dengan kelasnya.
+ * Bila peranModul diisi, daftar disaring ke kelas tautan saya
+ * untuk modul itu (pemilih santri modul tidak menampilkan kelas
+ * peran lain yang simpanannya akan ditolak RLS).
+ */
+export async function ambilDaftarSantri(
+  peranModul?: PeranTautanKelas | readonly PeranTautanKelas[],
+): Promise<HasilSantri<Santri[]>> {
   // Mode wali pada akun rangkap pengajar+wali: hanya anak tertaut,
   // walau RLS staf dapat melihat semua santri.
   const saringan = await saringanAnakModeWali();
@@ -115,8 +174,15 @@ export async function ambilDaftarSantri(): Promise<HasilSantri<Santri[]>> {
       .order("id"),
   );
   const semua = (data as unknown as BarisSantriDb[]).map(barisDbKeSantri);
+  const kelasModul = peranModul
+    ? await saringanKelasModulSaya(peranModul)
+    : null;
   return {
-    data: saringan ? semua.filter((x) => saringan.has(x.id)) : semua,
+    data: semua.filter(
+      (x) =>
+        (!saringan || saringan.has(x.id)) &&
+        (!kelasModul || kelasModul.has(x.kelasId)),
+    ),
     sumberContoh: false,
   };
 }

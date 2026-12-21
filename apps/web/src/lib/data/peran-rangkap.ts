@@ -101,7 +101,10 @@ const AKUN_STAF_CONTOH: AkunStafPeranRangkap[] = [
     id: "contoh-staf-2",
     nama: "Ustzh. Fulanah Contoh",
     peranUtama: PERAN.PENGAJAR_DINIYYAH,
-    peranTambahan: [],
+    // Tambahan hifzh: contoh penautan pengajar-kelas (diniyyah
+    // Kelas 1, hifzh Kelas 3) pada sub-halaman Penautan
+    // Pengajar-Kelas mode contoh.
+    peranTambahan: [PERAN.PENGAJAR_HIFZH],
   },
   {
     id: "contoh-staf-3",
@@ -197,4 +200,124 @@ export async function simpanPeranTambahan(
     data: bersihkanPeranTambahan(baris.peran, baris.peran_tambahan ?? []),
     sumberContoh: false,
   };
+}
+
+/** Peran yang dapat ditautkan ke kelas (modul pengajar/musyrif). */
+export const PERAN_TAUTAN_KELAS = [
+  PERAN.PENGAJAR_HIFZH,
+  PERAN.PENGAJAR_DINIYYAH,
+  PERAN.PENGAJAR_EKSTRAKURIKULER,
+  PERAN.MUSYRIF,
+] as const;
+
+export type PeranTautanKelas = (typeof PERAN_TAUTAN_KELAS)[number];
+
+/** Penautan satu akun: peran -> daftar id kelas yang ia ajar. */
+export type PenautanKelasAkun = Partial<Record<PeranTautanKelas, string[]>>;
+
+export const PESAN_MIGRASI_PENGAJAR_KELAS =
+  "Tabel pengajar_kelas belum ada di database — migrasi penautan " +
+  "pengajar-kelas belum diterapkan. Penautan belum dapat dibaca/" +
+  "disimpan; terapkan migrasinya terlebih dahulu, lalu muat ulang " +
+  "halaman ini.";
+
+function apakahTabelPengajarKelasBelumAda(galat: {
+  code?: string;
+  message: string;
+}): boolean {
+  if (galat.code === "42P01" || galat.code === "PGRST205") return true;
+  return (
+    /pengajar_kelas/.test(galat.message) &&
+    /does not exist|schema cache|not found|could not find/i.test(
+      galat.message,
+    )
+  );
+}
+
+/**
+ * Semua penautan pengajar-kelas, dikelompokkan per akun.
+ * Mode contoh: kosong (UI memakai contoh fiksi sendiri).
+ */
+export async function ambilPenautanPengajarKelas(): Promise<
+  HasilSantri<Record<string, PenautanKelasAkun>>
+> {
+  if (!supabaseTerhubung()) {
+    return { data: {}, sumberContoh: true };
+  }
+  const supabase = buatKlienBrowser();
+  const { data, error } = await supabase
+    .from("pengajar_kelas")
+    .select("profile_id, peran, kelas_id");
+  if (error) {
+    if (apakahTabelPengajarKelasBelumAda(error)) {
+      throw new Error(PESAN_MIGRASI_PENGAJAR_KELAS);
+    }
+    throw new Error(`Gagal membaca penautan pengajar-kelas: ${error.message}`);
+  }
+  const hasil: Record<string, PenautanKelasAkun> = {};
+  for (const baris of data as {
+    profile_id: string;
+    peran: PeranTautanKelas;
+    kelas_id: string;
+  }[]) {
+    if (!PERAN_TAUTAN_KELAS.includes(baris.peran)) continue;
+    const akun = (hasil[baris.profile_id] ??= {});
+    (akun[baris.peran] ??= []).push(baris.kelas_id);
+  }
+  return { data: hasil, sumberContoh: false };
+}
+
+/**
+ * Simpan penautan satu akun: ganti seluruh barisnya di
+ * pengajar_kelas dengan pilihan centang (peran yang benar-benar
+ * dipegang akun saja). Hanya admin yang lolos RLS.
+ */
+export async function simpanPenautanPengajarKelas(
+  akun: AkunStafPeranRangkap,
+  pilihan: PenautanKelasAkun,
+): Promise<HasilSantri<PenautanKelasAkun>> {
+  const peranDiajar = PERAN_TAUTAN_KELAS.filter(
+    (peran) =>
+      peran === akun.peranUtama || akun.peranTambahan.includes(peran),
+  );
+  const bersih: PenautanKelasAkun = {};
+  for (const peran of peranDiajar) {
+    const kelas = [...new Set(pilihan[peran] ?? [])];
+    if (kelas.length > 0) bersih[peran] = kelas;
+  }
+  if (!supabaseTerhubung()) {
+    return { data: bersih, sumberContoh: true };
+  }
+  const supabase = buatKlienBrowser();
+  const hapus = await supabase
+    .from("pengajar_kelas")
+    .delete()
+    .eq("profile_id", akun.id);
+  if (hapus.error) {
+    if (apakahTabelPengajarKelasBelumAda(hapus.error)) {
+      throw new Error(PESAN_MIGRASI_PENGAJAR_KELAS);
+    }
+    throw new Error(
+      `Gagal menyimpan penautan ${akun.nama}: ${hapus.error.message}`,
+    );
+  }
+  const barisBaru = peranDiajar.flatMap((peran) =>
+    (bersih[peran] ?? []).map((kelasId) => ({
+      profile_id: akun.id,
+      peran,
+      kelas_id: kelasId,
+    })),
+  );
+  if (barisBaru.length > 0) {
+    const tambah = await supabase.from("pengajar_kelas").insert(barisBaru);
+    if (tambah.error) {
+      if (apakahTabelPengajarKelasBelumAda(tambah.error)) {
+        throw new Error(PESAN_MIGRASI_PENGAJAR_KELAS);
+      }
+      throw new Error(
+        `Gagal menyimpan penautan ${akun.nama}: ${tambah.error.message}`,
+      );
+    }
+  }
+  return { data: bersih, sumberContoh: false };
 }

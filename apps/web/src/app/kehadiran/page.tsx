@@ -68,7 +68,11 @@ import {
   isiKosongSebagaiHadir,
   timpaSemuaJadiHadir,
 } from "@/lib/kehadiran-isi";
-import { ambilDaftarSantri, type Santri } from "@/lib/data/santri";
+import {
+  ambilDaftarSantri,
+  saringanKelasModulSaya,
+  type Santri,
+} from "@/lib/data/santri";
 import {
   ajukanRevisiKehadiran,
   ambilJadwalSesi,
@@ -136,6 +140,11 @@ function IsiHalamanKehadiran() {
       per peran tidak boleh berkedip menampilkan sesi peran lain. */
   const [profilDimuat, setProfilDimuat] = useState(false);
   const [semuaSantri, setSemuaSantri] = useState<Santri[]>([]);
+  /** Kelas tautan saya per jenis sesi (penautan pengajar-kelas);
+      null per sesi = tanpa saringan (admin/contoh/belum migrasi). */
+  const [kelasTautanSesi, setKelasTautanSesi] = useState<
+    Partial<Record<SesiKehadiran, Set<string> | null>>
+  >({});
   const [sumberContoh, setSumberContoh] = useState(false);
   const [galatMuat, setGalatMuat] = useState<string | null>(null);
 
@@ -187,6 +196,16 @@ function IsiHalamanKehadiran() {
       ]);
       setProfil(profilHasil.data);
       setSemuaSantri(santriHasil.data);
+      const [tautanHifzh, tautanDiniyyah, tautanEkstra] = await Promise.all([
+        saringanKelasModulSaya("pengajar_hifzh"),
+        saringanKelasModulSaya("pengajar_diniyyah"),
+        saringanKelasModulSaya("pengajar_ekstrakurikuler"),
+      ]);
+      setKelasTautanSesi({
+        hifzh: tautanHifzh,
+        diniyyah: tautanDiniyyah,
+        ekstrakurikuler: tautanEkstra,
+      });
       setSumberContoh(profilHasil.sumberContoh || santriHasil.sumberContoh);
     } catch (e: unknown) {
       setGalatMuat(
@@ -242,10 +261,14 @@ function IsiHalamanKehadiran() {
     muatBarisTersimpan().catch(() => setBarisTersimpan([]));
   }, [muatBarisTersimpan, profilDimuat]);
 
-  const santriKelas = useMemo(
-    () => semuaSantri.filter((s) => s.kelasTingkat === tingkat),
-    [semuaSantri, tingkat],
-  );
+  const santriKelas = useMemo(() => {
+    const kelasTautan = kelasTautanSesi[sesiEfektif];
+    return semuaSantri.filter(
+      (s) =>
+        s.kelasTingkat === tingkat &&
+        (!kelasTautan || kelasTautan.has(s.kelasId)),
+    );
+  }, [semuaSantri, tingkat, kelasTautanSesi, sesiEfektif]);
 
   /** Slot jadwal terpilih — untuk baris konteks kartu formulir. */
   const jadwalTerpilih = useMemo(

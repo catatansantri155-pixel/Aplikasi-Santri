@@ -20,6 +20,7 @@
 import { pastikanBukanAnakSendiri, pastikanBukanAnakSendiriDariBaris } from "@/lib/data/anak-sendiri";
 import { semuaBaris } from "@/lib/data/halaman";
 import { ambilSemesterAdmin } from "@/lib/data/admin";
+import { saringanKelasModulSaya } from "@/lib/data/santri";
 import { tanggalIsoHariIni } from "@/lib/tanggal";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import {
@@ -344,7 +345,7 @@ export async function ambilDaftarSantri(): Promise<HasilMuat<SantriRingkas[]>> {
     const data = await semuaBaris<Record<string, unknown>>(() =>
       supabase
         .from("santri")
-        .select("id,nama,kelas:kelas_id(tingkat)", { count: "exact" })
+        .select("id,nama,kelas_id,kelas:kelas_id(tingkat)", { count: "exact" })
         .eq("status_aktif", true)
         .order("nama")
         .order("id"),
@@ -352,15 +353,21 @@ export async function ambilDaftarSantri(): Promise<HasilMuat<SantriRingkas[]>> {
     const baris = (data ?? []) as unknown as Array<{
       id: string;
       nama: string;
+      kelas_id: string;
       kelas: { tingkat: number } | null;
     }>;
+    // Pemilih santri hifzh hanya kelas tautan hifzh saya
+    // (penautan pengajar-kelas); admin/tanpa migrasi: semua.
+    const kelasModul = await saringanKelasModulSaya("pengajar_hifzh");
     return {
       sumber: "supabase",
-      data: baris.map((b) => ({
-        id: b.id,
-        nama: b.nama,
-        kelasTingkat: b.kelas?.tingkat ?? null,
-      })),
+      data: baris
+        .filter((b) => !kelasModul || kelasModul.has(b.kelas_id))
+        .map((b) => ({
+          id: b.id,
+          nama: b.nama,
+          kelasTingkat: b.kelas?.tingkat ?? null,
+        })),
     };
   } catch {
     throw new Error(

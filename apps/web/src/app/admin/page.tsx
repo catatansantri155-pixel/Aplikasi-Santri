@@ -34,6 +34,7 @@ export default async function HalamanAdmin({
     bagianMentah === "peran" ||
     bagianMentah === "guru" ||
     bagianMentah === "orangtua" ||
+    bagianMentah === "kelas" ||
     bagianMentah === "arsip"
       ? bagianMentah
       : "menu";
