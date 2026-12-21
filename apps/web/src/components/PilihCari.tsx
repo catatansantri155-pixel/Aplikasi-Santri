@@ -17,7 +17,7 @@
  * dikirim ke pemanggil sama persis dengan <select> sebelumnya,
  * jadi validasi form tidak berubah. Daftar meniru lembar dropdown
  * asli HP (contoh user 20 Des 2026): panel gelap membulat besar,
- * opsi putih besar bergaris pemisah, radio kanan hijau untuk
+ * opsi terang bergaris pemisah, radio kanan hijau lembut untuk
  * terpilih; dropdown pendek tetap <select> asli. Bila `name` diberikan, nilai
  * ikut terkirim lewat input tersembunyi (form tanpa state).
  */
@@ -68,13 +68,14 @@ export default function PilihCari({
   // daftar membuka ke atas bila ruang di bawah sempit (mis. dekat
   // navigasi bawah), ke bawah bila ruang cukup.
   const [keAtas, setKeAtas] = useState(false);
-  const [tinggiMaks, setTinggiMaks] = useState(360);
+  const [tinggiMaks, setTinggiMaks] = useState(320);
   const [ketik, setKetik] = useState<string | null>(null);
   const [sorot, setSorot] = useState(0);
   const [nilaiDalam, setNilaiDalam] = useState(nilaiAwal);
   const nilai = nilaiLuar ?? nilaiDalam;
   const wadahRef = useRef<HTMLDivElement>(null);
   const daftarRef = useRef<HTMLUListElement>(null);
+  const blurTimerRef = useRef<number | undefined>(undefined);
   // scrollIntoView hanya untuk navigasi papan ketik; saat jari
   // menggulir daftar, sorot yang berpindah tidak boleh melawan
   // guliran pengguna.
@@ -108,31 +109,63 @@ export default function PilihCari({
   useEffect(() => {
     if (!sorotDariKeyboardRef.current) return;
     sorotDariKeyboardRef.current = false;
-    daftarRef.current
-      ?.querySelector(`[data-sorot="1"]`)
-      ?.scrollIntoView({ block: "nearest" });
+    const daftar = daftarRef.current;
+    const item = daftar?.querySelector(`[data-sorot="1"]`);
+    if (!daftar || !item) return;
+    const panel = daftar.getBoundingClientRect();
+    const kotak = item.getBoundingClientRect();
+    if (kotak.top < panel.top) daftar.scrollTop -= panel.top - kotak.top;
+    else if (kotak.bottom > panel.bottom) daftar.scrollTop += kotak.bottom - panel.bottom;
   }, [sorot, terbuka]);
 
-  function buka() {
-    if (disabled || terbuka) return;
-    // Langsung kosong siap ketik (perintah user 20 Des 2026):
-    // nama terpilih tidak perlu dihapus dulu. Pilihan lama tetap
-    // tersimpan di `nilai` dan tampil lagi bila ditutup tanpa
-    // memilih; labelnya menjadi placeholder selama terbuka.
-    const kotak = wadahRef.current?.getBoundingClientRect();
-    if (kotak) {
-      const bawah = window.innerHeight - kotak.bottom - 12;
-      const atas = kotak.top - 12;
-      const naik = bawah < 280 && atas > bawah;
+  // Follow the visible viewport when the mobile keyboard opens.
+  // Reserve the space occupied by the bottom navigation instead of
+  // forcing a tall list over it.
+  useEffect(() => {
+    if (!terbuka) return;
+    function ukurRuang() {
+      const kotak = wadahRef.current?.getBoundingClientRect();
+      if (!kotak) return;
+      const viewport = window.visualViewport;
+      const tepiAtas = viewport?.offsetTop ?? 0;
+      let tepiBawah = tepiAtas + (viewport?.height ?? window.innerHeight);
+      const nav = document.querySelector(".nav-bawah")?.getBoundingClientRect();
+      if (nav && nav.height > 0 && nav.top > kotak.bottom && nav.top < tepiBawah) {
+        tepiBawah = nav.top;
+      }
+      const bawah = tepiBawah - kotak.bottom - 14;
+      const atas = kotak.top - tepiAtas - 14;
+      const naik = bawah < 240 && atas > bawah;
       setKeAtas(naik);
-      setTinggiMaks(Math.max(160, Math.min(360, naik ? atas : bawah)));
+      setTinggiMaks(Math.max(0, Math.min(320, naik ? atas : bawah)));
     }
+    ukurRuang();
+    window.addEventListener("resize", ukurRuang);
+    window.addEventListener("scroll", ukurRuang, { passive: true });
+    window.visualViewport?.addEventListener("resize", ukurRuang);
+    window.visualViewport?.addEventListener("scroll", ukurRuang);
+    return () => {
+      window.removeEventListener("resize", ukurRuang);
+      window.removeEventListener("scroll", ukurRuang);
+      window.visualViewport?.removeEventListener("resize", ukurRuang);
+      window.visualViewport?.removeEventListener("scroll", ukurRuang);
+    };
+  }, [terbuka]);
+
+  useEffect(() => () => window.clearTimeout(blurTimerRef.current), []);
+
+  function buka() {
+    window.clearTimeout(blurTimerRef.current);
+    if (disabled || terbuka) return;
+    // Keep the current value until an option is chosen.
     setKetik("");
     setTerbuka(true);
+    sorotDariKeyboardRef.current = true;
     setSorot(Math.max(0, opsi.findIndex((o) => o.nilai === nilai)));
   }
 
   function pilih(o: OpsiPilihCari) {
+    window.clearTimeout(blurTimerRef.current);
     setNilaiDalam(o.nilai);
     onUbah?.(o.nilai);
     setKetik(null);
@@ -140,13 +173,15 @@ export default function PilihCari({
   }
 
   return (
-    <div ref={wadahRef} className={`${styles.wadah} ${className ?? ""}`} style={style}>
+    <div ref={wadahRef} className={`${styles.wadah} ${className ?? ""}`} style={style} data-terbuka={terbuka} data-disabled={!!disabled}>
       {name ? <input type="hidden" name={name} value={nilai} /> : null}
       <input
         type="text"
+        className={styles.masukan}
         role="combobox"
+        aria-autocomplete="list"
         aria-expanded={terbuka}
-        aria-controls={`${idDasar}-daftar`}
+        aria-controls={terbuka ? `${idDasar}-daftar` : undefined}
         aria-activedescendant={
           terbuka && tersaring[sorot] ? `${idDasar}-opsi-${sorot}` : undefined
         }
@@ -167,7 +202,8 @@ export default function PilihCari({
         }}
         onBlur={() => {
           // Beri jeda agar klik/sentuh opsi sempat tercatat.
-          window.setTimeout(() => {
+          window.clearTimeout(blurTimerRef.current);
+          blurTimerRef.current = window.setTimeout(() => {
             setTerbuka(false);
             setKetik(null);
           }, 120);
@@ -178,24 +214,31 @@ export default function PilihCari({
             if (!terbuka) buka();
             else {
               sorotDariKeyboardRef.current = true;
-              setSorot((s) => Math.min(s + 1, tersaring.length - 1));
+              setSorot((s) => Math.max(0, Math.min(s + 1, tersaring.length - 1)));
             }
           } else if (e.key === "ArrowUp") {
             e.preventDefault();
-            sorotDariKeyboardRef.current = true;
-            setSorot((s) => Math.max(s - 1, 0));
-          } else if (e.key === "Enter") {
-            if (terbuka && tersaring[sorot]) {
-              e.preventDefault();
-              pilih(tersaring[sorot]);
+            if (!terbuka) buka();
+            else {
+              sorotDariKeyboardRef.current = true;
+              setSorot((s) => Math.max(s - 1, 0));
             }
-          } else if (e.key === "Escape") {
+          } else if (e.key === "Enter") {
+            if (terbuka) {
+              e.preventDefault();
+              if (tersaring[sorot]) pilih(tersaring[sorot]);
+            }
+          } else if (e.key === "Escape" && terbuka) {
+            e.preventDefault();
+            e.stopPropagation();
             setTerbuka(false);
             setKetik(null);
           }
         }}
       />
-      <span className={styles.panah} aria-hidden="true">▾</span>
+      <svg className={styles.panah} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
       {terbuka && !disabled ? (
         <ul
           ref={daftarRef}
@@ -206,7 +249,7 @@ export default function PilihCari({
           style={{ maxHeight: tinggiMaks }}
         >
           {tersaring.length === 0 ? (
-            <li className={styles.kosong} role="option" aria-selected="false">
+            <li className={styles.kosong} role="option" aria-selected="false" aria-disabled="true">
               Tidak ada yang cocok. Coba kata lain.
             </li>
           ) : (
@@ -227,7 +270,12 @@ export default function PilihCari({
                   // enak di-scroll di HP tanpa ikut memilih.
                   e.preventDefault();
                 }}
-                onClick={() => pilih(o)}
+                onClick={(e) => {
+                  // The combobox is often nested in a label. Prevent
+                  // the label's default activation from reopening it.
+                  e.preventDefault();
+                  pilih(o);
+                }}
                 onPointerEnter={(e) => {
                   if (e.pointerType === "mouse") setSorot(i);
                 }}

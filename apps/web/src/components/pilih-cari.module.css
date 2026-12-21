@@ -1,17 +1,126 @@
-.wadah{position:relative;display:block;width:100%}
-.wadah>input{width:100%;box-sizing:border-box;padding-right:34px!important}
-.panah{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--teks-redup,#647770);font-size:13px}
-/* Daftar meniru lembar dropdown asli HP (contoh user 20 Des 2026,
-   perilaku <select> asli seperti Kelas/Status): panel gelap besar
-   membulat, opsi teks putih besar, garis pemisah, lingkaran radio
-   di kanan, terpilih hijau. Bukan panel putih polos. */
-.daftar{position:absolute;z-index:60;left:-4px;right:-4px;top:calc(100% + 6px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;margin:0;padding:6px 0;list-style:none;background:#1e2a23;color:#fff;border:none;border-radius:28px;box-shadow:0 24px 54px rgba(6,24,17,.45)}
-.daftarKeAtas{top:auto;bottom:calc(100% + 6px);box-shadow:0 -24px 54px rgba(6,24,17,.45)}
-.opsi{padding:18px 22px;cursor:pointer;line-height:1.35;min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:18px;color:#fff;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
-.opsi + .opsi{border-top:1px solid rgba(255,255,255,.16)}
-.sorot{background:rgba(255,255,255,.08)}
-.terpilih{font-weight:600}
-.radio{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.75);display:inline-flex;align-items:center;justify-content:center}
-.radioTerpilih{border-color:#00c853}
-.radioTerpilih::after{content:"";width:14px;height:14px;border-radius:50%;background:#00c853}
-.kosong{padding:20px 22px;color:rgba(255,255,255,.75);font-size:17px}
+.wadah {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Use the same control tokens even outside .formulir (e.g. Hifzh). */
+.wadah > .masukan {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--ui-touch, 44px);
+  box-sizing: border-box;
+  padding: 9px 34px 9px 11px !important;
+  border: 1px solid var(--masukan);
+  border-radius: var(--ui-radius-control, var(--jari-masukan, 9px));
+  background: var(--permukaan);
+  color: var(--teks);
+  font: inherit;
+  font-size: var(--ui-size-input, max(16px, calc(16px * var(--skala-teks, 1))));
+  font-weight: 400;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  box-shadow: none;
+}
+
+.wadah > .masukan::placeholder { color: var(--teks-redup); opacity: 1; }
+.wadah > .masukan:disabled { opacity: .65; cursor: not-allowed; }
+.wadah > .masukan:focus {
+  border-color: var(--hijau-kop);
+  outline: 2px solid var(--hijau-kop);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+.panah {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--teks-redup);
+}
+.wadah[data-terbuka="true"] .panah { color: var(--hijau-kop); }
+.wadah[data-disabled="true"] .panah { opacity: .65; }
+
+/* Preserve the requested native-HP dark picker and radio affordance,
+   but align its density, text scale and accent with the application. */
+.daftar {
+  position: absolute;
+  z-index: 60;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: #20312e;
+  color: #f4faf8;
+  border: 1px solid #405651;
+  border-radius: 16px;
+  box-shadow: 0 12px 26px rgba(6, 24, 17, .26);
+  font-family: inherit;
+}
+.daftarKeAtas {
+  top: auto;
+  bottom: calc(100% + 6px);
+  box-shadow: 0 -12px 26px rgba(6, 24, 17, .26);
+}
+.opsi {
+  padding: 12px 14px;
+  cursor: pointer;
+  line-height: 1.4;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: var(--ui-size-input, max(16px, calc(16px * var(--skala-teks, 1))));
+  font-weight: 400;
+  color: inherit;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+.opsi > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.opsi + .opsi { border-top: 1px solid #405651; }
+.sorot { background: #354b45; }
+.terpilih { font-weight: 600; }
+.radio {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid #b9cbc6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.radioTerpilih { border-color: #9fdfcc; }
+.radioTerpilih::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #9fdfcc;
+}
+.kosong {
+  padding: 14px;
+  color: #c3d5cf;
+  font-size: var(--ui-size-body, calc(14px * var(--skala-teks, 1)));
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panah { transition: transform 140ms ease; }
+}
+.wadah[data-terbuka="true"] .panah { transform: translateY(-50%) rotate(180deg); }
