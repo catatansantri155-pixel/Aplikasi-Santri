@@ -5,7 +5,8 @@ import { Putaran } from "@/components/Muat";
 
 /**
  * Form Setoran Buku Hafalan — 8 kolom resmi (ABU_SABIQ_1.pdf):
- *   1 tanggal (Hijriah, Masehi tersimpan) · 2 jenis BC/BR/TS/LM ·
+ *   1 tanggal (Hijriah, Masehi tersimpan) · 2 jenis
+ *   BC/BR/TS1/TS2/TS3/TST/LM (TS lama dipecah, rapat 22 Des 2026) ·
  *   3 halaman · 4 surat dan ayat · 5 kesalahan RG/KK/KB + rincian ·
  *   6 nilai L/U · 7 paraf penyimak · 8 tugas berikutnya.
  *
@@ -17,7 +18,8 @@ import { Putaran } from "@/components/Muat";
  * - Alur pencatatan mobile: santri → tanggal & jenis → surat/ayat →
  *   kesalahan → catatan & tugas; tanggal Hijriah menjadi info
  *   pendamping tanggal, bukan kolom besar.
- * - Jenis hafalan memakai chip singkat BC/BR/TS/LM; arti pilihan
+ * - Jenis hafalan memakai chip singkat BC/BR/TS1/TS2/TS3/TST/LM;
+ *   arti pilihan
  *   aktif tampil di bawahnya.
  * - RG/KK/KB memakai kontrol tambah/kurang (angka tetap bisa
  *   diketik); penjelasan & aturan nilai pindah ke panel "Lihat
@@ -34,6 +36,7 @@ import {
   LABEL_JENIS_SETORAN,
   LABEL_NILAI_SETORAN,
   SEMUA_JENIS_SETORAN,
+  jenisSetoranKetat,
   nilaiSetoran,
   rincianKonversi,
   type JenisSetoran,
@@ -45,6 +48,7 @@ import {
   type SumberData,
 } from "@/lib/data/hifzh";
 import { formatHijriahLengkap } from "@/lib/tanggal";
+import { opsiSurat } from "@/lib/surat";
 import { gayaLabel, gayaMasukan } from "./gaya";
 
 interface PropertiFormSetoran {
@@ -94,6 +98,10 @@ const NAMA_JENIS_PENDEK: Record<JenisSetoran, string> = {
   BC: "Membaca",
   BR: "Hafalan baru",
   TS: "Tes hafalan",
+  TS1: "Tes 1/2 pertama",
+  TS2: "Tes 1/2 kedua",
+  TS3: "Tes satu surat",
+  TST: "Tes penguji terakhir",
   LM: "Hafalan lama",
 };
 
@@ -208,7 +216,7 @@ export default function FormSetoran({
       return;
     }
     if (!surat.trim()) {
-      setRalat("Surat harus diisi.");
+      setRalat("Pilih surat dulu dari daftar 114 surat.");
       return;
     }
     if (ayatDariN < 1 || ayatSampaiN < ayatDariN) {
@@ -361,20 +369,13 @@ export default function FormSetoran({
                 id="jenis-hafalan-bantuan"
                 className="petunjuk-kolom jenis-bantuan"
               >
-                {LABEL_JENIS_SETORAN[jenis].replace(/^[A-Z]{2} — /, "")}
+                {LABEL_JENIS_SETORAN[jenis].replace(/^[A-Z0-9]+ — /, "")}
               </p>
             </fieldset>
             <div className="form-materi">
               <label style={gayaLabel} className="kolom-surat">
                 Surat
-                <input
-                  type="text"
-                  value={surat}
-                  onChange={(e) => setSurat(e.target.value)}
-                  style={gayaMasukan}
-                  placeholder="Contoh: Al-Kahf"
-                  required
-                />
+                <PilihCari ariaLabel="Surat" required nilai={surat} onUbah={setSurat} placeholder="Ketik nama atau nomor surat…" opsi={opsiSurat(surat)} />
               </label>
               <label style={gayaLabel}>
                 Halaman
@@ -525,7 +526,7 @@ export default function FormSetoran({
                 <span>{LABEL_NILAI_SETORAN[nilaiLive]}</span>
               </strong>
               <p>
-                {jenis === "BR" || jenis === "TS"
+                {jenisSetoranKetat(jenis)
                   ? "Lancar bila RG, KK, dan KB semuanya 0."
                   : `KB konversi ${rincian.kbTotal} · Lancar bila tidak lebih dari 3.`}
               </p>
@@ -551,7 +552,8 @@ export default function FormSetoran({
               </p>
               <p>Konversi: 3 RG = 1 KK; 3 KK = 1 KB.</p>
               <p>
-                BR/TS: Lancar jika semua kesalahan 0. BC/LM: Lancar jika KB
+                BR/TS1/TS2/TS3/TST: Lancar jika semua kesalahan 0.
+                BC/LM: Lancar jika KB
                 hasil konversi ≤ 3.
               </p>
             </div>

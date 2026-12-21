@@ -1,6 +1,6 @@
 .wadah{position:relative;display:block;width:100%}
 .wadah>input{width:100%;box-sizing:border-box;padding-right:34px!important}
-.panah{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--teks-redup,#647770);font-size:13px}
+.panah{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:#64758b;display:flex}
 /* Daftar meniru lembar dropdown asli HP (contoh user 20 Des 2026,
    perilaku <select> asli seperti Kelas/Status): panel gelap besar
    membulat, opsi teks putih besar, garis pemisah, lingkaran radio

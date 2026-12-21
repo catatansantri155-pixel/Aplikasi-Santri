@@ -195,7 +195,23 @@ export default function PilihCari({
           }
         }}
       />
-      <span className={styles.panah} aria-hidden="true">▾</span>
+      {/* Chevron "v" garis tipis persis pola select asli aplikasi
+          (layanan.css: 16px, stroke 1.7, kanan 12px), bukan
+          segitiga kecil. Perintah user 21 Des 2026. */}
+      <span className={styles.panah} aria-hidden="true">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m4 6 4 4 4-4" />
+        </svg>
+      </span>
       {terbuka && !disabled ? (
         <ul
           ref={daftarRef}

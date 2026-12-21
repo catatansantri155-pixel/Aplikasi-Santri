@@ -23,6 +23,8 @@ export default async function HalamanAdmin({
   const tab: TabAdmin =
     tabMentah === "semester"
       ? "semester"
+      : tabMentah === "jadwal"
+        ? "jadwal"
       : tabMentah === "wali"
         ? "wali"
         : tabMentah === "akun"

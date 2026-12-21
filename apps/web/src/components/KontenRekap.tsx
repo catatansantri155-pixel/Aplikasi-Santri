@@ -14,7 +14,7 @@ import { RangkaKartu, RangkaGrafik } from "@/components/Muat";
  *   rekap_kehadiran_pekanan / rekap_kehadiran_semester lewat
  *   src/lib/data/rekap.ts.
  * - Grafik hifzh sederhana: batang bertumpuk per pekan/bulan per jenis
- *   setoran (BC/BR/TS/LM) + proporsi L vs U, digambar dengan div CSS
+ *   setoran (BC/BR/TS1/TS2/TS3/TST/LM; TS lama tetap terbaca) + proporsi L vs U, digambar dengan div CSS
  *   biasa — tanpa library grafik tambahan.
  * Selama env Supabase belum terisi, semua angka adalah DATA CONTOH FIKSI
  * dan halaman menandainya dengan jelas.
@@ -89,6 +89,10 @@ const WARNA_JENIS: Record<JenisSetoran, string> = {
   BC: "var(--biru-buku)",
   BR: "var(--hijau-kop)",
   TS: "var(--emas)",
+  TS1: "var(--emas-muda)",
+  TS2: "var(--emas)",
+  TS3: "var(--emas-gelap)",
+  TST: "var(--biru-terang)",
   LM: "var(--hijau-logo)",
 };
 
@@ -182,7 +186,10 @@ function GrafikPeriode({
                 background: "var(--hijau-muda)",
               }}
             >
-              {SEMUA_JENIS_SETORAN.map((jenis) => {
+              {(sel.some((x) => x.jenis === "TS")
+                ? (["BC", "BR", "TS", "TS1", "TS2", "TS3", "TST", "LM"] as JenisSetoran[])
+                : SEMUA_JENIS_SETORAN
+              ).map((jenis) => {
                 const s = sel.find((x) => x.jenis === jenis);
                 if (!s || s.jumlahSetoran === 0 || totalSetoran === 0)
                   return null;
@@ -658,7 +665,7 @@ export default function KontenRekap() {
             </span>
           ))}
           <span style={{ color: "var(--teks-redup)" }}>
-            BC = baca, BR = baru, TS = tes, LM = lama
+            BC = baca, BR = baru, TS1/TS2/TS3/TST = tes, LM = lama
           </span>
         </div>
         <GrafikPeriode

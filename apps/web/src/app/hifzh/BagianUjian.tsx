@@ -30,7 +30,6 @@ import {
   type SumberData,
 } from "@/lib/data/hifzh";
 import {
-  gayaKisiTiga,
   gayaLabel,
   gayaLencanaHasil,
   gayaMasukan,
@@ -40,6 +39,40 @@ import {
 interface PropertiBagianUjian {
   daftarSantri: SantriRingkas[];
   sumber: SumberData;
+}
+
+/** Satu sesi setoran yang sedang diisi di formulir. */
+interface SetoranIsi {
+  halamanAwal: string;
+  halamanAkhir: string;
+  rg: string;
+  kk: string;
+  kb: string;
+}
+const SETORAN_KOSONG: SetoranIsi = { halamanAwal: "", halamanAkhir: "", rg: "0", kk: "0", kb: "0" };
+
+/** Penghitung kesalahan: pola StepperKesalahan FormSetoran persis. */
+function StepperKesalahan({ label, keterangan, nilai, onUbah }: {
+  label: string; keterangan: string; nilai: string; onUbah: (teks: string) => void;
+}) {
+  const n = keAngka(nilai);
+  return (
+    <div className="baris-penilaian">
+      <span className="penilaian-teks">
+        <span className="penilaian-label">{label}</span>
+        <span className="penilaian-ket">{keterangan}</span>
+      </span>
+      <span className="stepper">
+        <button type="button" aria-label={`Kurangi ${label}`} disabled={n <= 0}
+          onClick={() => onUbah(String(Math.max(0, n - 1)))}>−</button>
+        <input type="number" min={0} inputMode="numeric" value={nilai}
+          onChange={(e) => onUbah(e.target.value)} style={gayaMasukan}
+          aria-label={`Jumlah ${label}`} />
+        <button type="button" aria-label={`Tambah ${label}`}
+          onClick={() => onUbah(String(n + 1))}>+</button>
+      </span>
+    </div>
+  );
 }
 
 function keAngka(teks: string): number {
@@ -84,10 +117,7 @@ export default function BagianUjian({
   const [memuat, setMemuat] = useState(false);
 
   const [juz, setJuz] = useState("");
-  const [halaman, setHalaman] = useState("");
-  const [rg, setRg] = useState("0");
-  const [kk, setKk] = useState("0");
-  const [kb, setKb] = useState("0");
+  const [setoran, setSetoran] = useState<SetoranIsi[]>([{ ...SETORAN_KOSONG }]);
   const [pesan, setPesan] = useState<string | null>(null);
   const [ralat, setRalat] = useState<string | null>(null);
   const [mengirim, setMengirim] = useState(false);
@@ -125,10 +155,16 @@ export default function BagianUjian({
     };
   }, [santriTerpilih, semesterId, ulang]);
 
-  // Pratinjau hasil LIVE untuk baris yang sedang diisi.
-  const rgN = Math.max(0, keAngka(rg));
-  const kkN = Math.max(0, keAngka(kk));
-  const kbN = Math.max(0, keAngka(kb));
+  // Rekap LIVE seluruh setoran satu juz.
+  const rgN = setoran.reduce((j, x) => j + Math.max(0, keAngka(x.rg)), 0);
+  const kkN = setoran.reduce((j, x) => j + Math.max(0, keAngka(x.kk)), 0);
+  const kbN = setoran.reduce((j, x) => j + Math.max(0, keAngka(x.kb)), 0);
+  const halamanN = setoran.reduce((j, x) => {
+    const a = keAngka(x.halamanAwal), b = keAngka(x.halamanAkhir);
+    return j + (a >= 1 && b >= a ? b - a + 1 : 0);
+  }, 0);
+  const ubahSetoran = (i: number, ubah: Partial<SetoranIsi>) =>
+    setSetoran((lama) => lama.map((x, j) => (j === i ? { ...x, ...ubah } : x)));
   const hasilLive = hasilUjian(rgN, kkN, kbN);
   const kbKonversiLive = kbKonversi(rgN, kkN, kbN);
 
@@ -161,14 +197,16 @@ export default function BagianUjian({
       return;
     }
     const juzN = keAngka(juz);
-    const halamanN = keAngka(halaman);
     if (juzN < 1 || juzN > 30) {
       setRalat("Juz harus antara 1 sampai 30.");
       return;
     }
-    if (halamanN < 1) {
-      setRalat("Halaman harus diisi (angka mulai dari 1).");
-      return;
+    for (let i = 0; i < setoran.length; i++) {
+      const a = keAngka(setoran[i].halamanAwal), b = keAngka(setoran[i].halamanAkhir);
+      if (a < 1 || b < a) {
+        setRalat(`Setoran ${i + 1}: isi halaman awal dan halaman akhir (akhir tidak boleh sebelum awal).`);
+        return;
+      }
     }
     const masukan = {
       santriId: santriTerpilih.id,
@@ -177,6 +215,13 @@ export default function BagianUjian({
       rg: rgN,
       kk: kkN,
       kb: kbN,
+      setoran: setoran.map((x) => ({
+        halamanAwal: keAngka(x.halamanAwal),
+        halamanAkhir: keAngka(x.halamanAkhir),
+        rg: Math.max(0, keAngka(x.rg)),
+        kk: Math.max(0, keAngka(x.kk)),
+        kb: Math.max(0, keAngka(x.kb)),
+      })),
     };
     const memperbarui = baris.some((b) => b.juz === juzN);
     setMengirim(true);
@@ -205,10 +250,7 @@ export default function BagianUjian({
             : `Baris Juz ${juzN} ditambahkan ke tabel di halaman ini sebagai CONTOH (belum masuk database).`,
       );
       setJuz("");
-      setHalaman("");
-      setRg("0");
-      setKk("0");
-      setKb("0");
+      setSetoran([{ ...SETORAN_KOSONG }]);
     } catch (err) {
       setRalat(
         err instanceof Error
@@ -222,9 +264,9 @@ export default function BagianUjian({
 
   return (
     <div>
-      <label style={{ ...gayaLabel, maxWidth: 420, marginBottom: 16 }}>
+      <label className="formulir" style={{ ...gayaLabel, maxWidth: 420, marginBottom: 16 }}>
         Semester ujian
-        <PilihCari ariaLabel="Semester ujian" disabled={mengirim} nilai={semesterId} onUbah={(v)=>{setSemesterId(v);setJuz("");setHalaman("");setRg("0");setKk("0");setKb("0");setPesan(null);}} placeholder="Ketik nama semester…" opsi={[{nilai:"",label:"Pilih semester…"},...semesters.map(x=>({nilai:x.id,label:`${x.nama} · ${x.tahunAjaran}`}))]} />
+        <PilihCari ariaLabel="Semester ujian" disabled={mengirim} nilai={semesterId} onUbah={(v)=>{setSemesterId(v);setJuz("");setSetoran([{ ...SETORAN_KOSONG }]);setPesan(null);}} placeholder="Ketik nama semester…" opsi={[{nilai:"",label:"Pilih semester…"},...semesters.map(x=>({nilai:x.id,label:`${x.nama} · ${x.tahunAjaran}`}))]} />
       </label>
       {!semesters.length && (
         <p className="catatan-kaki">
@@ -243,7 +285,7 @@ export default function BagianUjian({
           </button>
         </p>
       )}
-      <label style={{ ...gayaLabel, maxWidth: 420, marginBottom: 12 }}>
+      <label className="formulir" style={{ ...gayaLabel, maxWidth: 420, marginBottom: 12 }}>
         Santri yang Diuji
         <PilihCari ariaLabel="Santri yang diuji" disabled={mengirim} nilai={santriId} onUbah={setSantriId} placeholder={daftarSantri.length===0?"Belum ada santri":"Ketik nama santri…"} opsi={[{nilai:"",label:daftarSantri.length===0?"Belum ada santri":"Pilih santri…"},...daftarSantri.map(s=>({nilai:s.id,label:s.nama+(s.kelasTingkat?` — Kelas ${s.kelasTingkat}`:"")}))]} />
       </label>
@@ -289,6 +331,12 @@ export default function BagianUjian({
                 <div><h3>Juz {b.juz}</h3><p className={styles.meta}>Halaman {b.halaman}</p></div>
                 <div className={styles.average}><span style={gayaLencanaHasil(b.hasil)}>{b.hasil}</span><span>{LABEL_HASIL_UJIAN[b.hasil]}</span></div>
               </div>
+              {b.setoran && b.setoran.length > 0 && (
+                <p className={styles.meta}>
+                  {b.setoran.map((x, i) => `Setoran ${i + 1}: hal. ${x.halamanAwal}–${x.halamanAkhir} · RG ${x.rg} · KK ${x.kk} · KB ${x.kb}`).join("  |  ")}
+                  {" · "}Terakhir sampai halaman {b.setoran[b.setoran.length - 1].halamanAkhir} (estafet berikutnya mulai sesudahnya)
+                </p>
+              )}
               <dl className={styles.scoresFour}>
                 <div><dt>RG</dt><dd>{b.rg}</dd></div>
                 <div><dt>KK</dt><dd>{b.kk}</dd></div>
@@ -309,81 +357,73 @@ export default function BagianUjian({
         <div className={styles.examFields}>
           <label style={gayaLabel}>
             Juz
-            <input
-              type="number"
-              min={1}
-              max={30}
-              inputMode="numeric"
-              value={juz}
-              onChange={(e) => setJuz(e.target.value)}
-              style={gayaMasukan}
-              required
-            />
-          </label>
-          <label style={gayaLabel}>
-            Halaman
-            <input
-              type="number"
-              min={1}
-              inputMode="numeric"
-              value={halaman}
-              onChange={(e) => setHalaman(e.target.value)}
-              style={gayaMasukan}
-              required
-            />
+            <input type="number" min={1} max={30} inputMode="numeric" value={juz}
+              onChange={(e) => setJuz(e.target.value)} style={gayaMasukan} required />
           </label>
           <div className={styles.examResult} style={gayaLabel}>
-            Hasil (otomatis)
-            <span
-              style={{
-                display: "flex",
-                alignItems: "center",
-                minHeight: "var(--tinggi-sentuh)",
-              }}
-              aria-live="polite"
-            >
+            Hasil rekap (otomatis)
+            <span style={{ display: "flex", alignItems: "center", minHeight: "var(--tinggi-sentuh)" }} aria-live="polite">
               <span style={gayaLencanaHasil(hasilLive)}>{hasilLive}</span>
               <span style={{ ...gayaPetunjuk, marginLeft: 8 }}>
-                {LABEL_HASIL_UJIAN[hasilLive]} · KB konversi {kbKonversiLive}
+                {LABEL_HASIL_UJIAN[hasilLive]} · KB konversi {kbKonversiLive} · {setoran.length} setoran · {halamanN} halaman · RG {rgN} · KK {kkN} · KB {kbN}
               </span>
             </span>
           </div>
         </div>
-        <div style={gayaKisiTiga}>
-          <label style={gayaLabel}>
-            RG
-            <input
-              type="number"
-              min={0}
-              inputMode="numeric"
-              value={rg}
-              onChange={(e) => setRg(e.target.value)}
-              style={gayaMasukan}
-            />
-          </label>
-          <label style={gayaLabel}>
-            KK
-            <input
-              type="number"
-              min={0}
-              inputMode="numeric"
-              value={kk}
-              onChange={(e) => setKk(e.target.value)}
-              style={gayaMasukan}
-            />
-          </label>
-          <label style={gayaLabel}>
-            KB
-            <input
-              type="number"
-              min={0}
-              inputMode="numeric"
-              value={kb}
-              onChange={(e) => setKb(e.target.value)}
-              style={gayaMasukan}
-            />
-          </label>
-        </div>
+        <p style={{ ...gayaPetunjuk, margin: 0 }}>
+          Satu juz boleh disetor beberapa kali. Tekan + Tambah setoran untuk sesi berikutnya;
+          halaman akhir menjadi penanda estafet penyimak selanjutnya. Seluruh setoran direkap
+          otomatis menjadi satu hasil juz.
+        </p>
+        {setoran.map((x, i) => (
+          /* Kartu + baris penilaian persis pola FormSetoran asli
+             (kartu-penilaian/baris-penilaian), bukan fieldset baru. */
+          <div key={i} className="kartu-penilaian">
+            <div className="baris-penilaian">
+              <span className="penilaian-teks">
+                <span className="penilaian-label">Setoran {i + 1}</span>
+                <span className="penilaian-ket">
+                  Halaman awal sampai halaman akhir sesi ini
+                </span>
+              </span>
+              {setoran.length > 1 && (
+                <button type="button" className={`tombol tombol-kecil tombol-sekunder ${styles.danger}`}
+                  aria-label={`Hapus setoran ${i + 1}`}
+                  onClick={() => setSetoran((lama) => lama.filter((_, j) => j !== i))}>
+                  Hapus
+                </button>
+              )}
+            </div>
+            <div className="baris-penilaian" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+              <label style={gayaLabel}>
+                Halaman awal
+                <input type="number" min={1} inputMode="numeric" value={x.halamanAwal}
+                  onChange={(e) => ubahSetoran(i, { halamanAwal: e.target.value })}
+                  style={gayaMasukan} required />
+              </label>
+              <label style={gayaLabel}>
+                Halaman akhir
+                <input type="number" min={1} inputMode="numeric" value={x.halamanAkhir}
+                  onChange={(e) => ubahSetoran(i, { halamanAkhir: e.target.value })}
+                  style={gayaMasukan} required />
+              </label>
+            </div>
+            <StepperKesalahan label="RG · Ragu" keterangan="Mandiri atau diingatkan 1×" nilai={x.rg}
+              onUbah={(v) => ubahSetoran(i, { rg: v })} />
+            <StepperKesalahan label="KK · Kesalahan kecil" keterangan="Diingatkan minimal 2×" nilai={x.kk}
+              onUbah={(v) => ubahSetoran(i, { kk: v })} />
+            <StepperKesalahan label="KB · Kesalahan besar" keterangan="Belum membaik setelah 3×" nilai={x.kb}
+              onUbah={(v) => ubahSetoran(i, { kb: v })} />
+          </div>
+        ))}
+        <button type="button" className="tombol tombol-sekunder"
+          onClick={() => setSetoran((lama) => [...lama, {
+            ...SETORAN_KOSONG,
+            halamanAwal: lama.length && keAngka(lama[lama.length - 1].halamanAkhir) >= 1
+              ? String(keAngka(lama[lama.length - 1].halamanAkhir) + 1) : "",
+          }])}>
+          + Tambah setoran
+        </button>
 
         {pesan && (
           <p

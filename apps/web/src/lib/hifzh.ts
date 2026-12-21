@@ -14,7 +14,9 @@
  *   Konversi BERTAHAP: 3 RG = 1 KK, lalu 3 KK = 1 KB.
  *     kkTotal = kk + floor(rg / 3)
  *     kbTotal = kb + floor(kkTotal / 3)
- *   Nilai setoran: BR/TS -> 'L' hanya bila RG=KK=KB semua 0.
+ *   Nilai setoran: BR/TS/TS1/TS2/TS3/TST -> 'L' hanya bila RG=KK=KB
+ *                  semua 0 (TS lama tetap terbaca; setoran baru memakai
+ *                  TS1/TS2/TS3/TST — keputusan rapat 22 Des 2026).
  *                  LM/BC -> 'L' bila KB hasil konversi <= 3.
  *                  (BC tidak disebut di PDF; sementara disamakan LM,
  *                   menunggu konfirmasi user — sama dengan SQL.)
@@ -22,8 +24,13 @@
  *     0 = M, 1-2 = BS, 3-4 = B, 5-7 = C, 8-10 = K, >= 11 = G.
  */
 
-/** Jenis setoran Buku Hafalan. Sama dengan enum jenis_setoran di SQL. */
-export type JenisSetoran = "BC" | "BR" | "TS" | "LM";
+/** Jenis setoran Buku Hafalan. Sama dengan enum jenis_setoran di SQL.
+ *  "TS" adalah kode LAMA (sebelum dipecah rapat 22 Des 2026): data lama
+ *  tetap terbaca/ditampilkan, tetapi setoran baru memilih TS1 (1/2 surat
+ *  pertama), TS2 (1/2 surat kedua), TS3 (satu surat full), atau TST
+ *  (satu surat full ke penguji terakhir). */
+export type JenisSetoran =
+  | "BC" | "BR" | "TS" | "TS1" | "TS2" | "TS3" | "TST" | "LM";
 
 /** Nilai setoran: L = Lancar, U = Ulang. */
 export type NilaiSetoran = "L" | "U";
@@ -34,7 +41,27 @@ export type HasilUjian = "M" | "BS" | "B" | "C" | "K" | "G";
 /** Kode kesalahan: RG / KK / KB. */
 export type KodeKesalahan = "RG" | "KK" | "KB";
 
-export const SEMUA_JENIS_SETORAN: JenisSetoran[] = ["BC", "BR", "TS", "LM"];
+/** Pilihan chip jenis setoran BARU (tanpa TS lama), urutan tampil form. */
+export const SEMUA_JENIS_SETORAN: JenisSetoran[] = [
+  "BC", "BR", "TS1", "TS2", "TS3", "TST", "LM",
+];
+
+/** Opsi pilihan jenis saat MENGUBAH setoran: chip baru, ditambah TS
+ *  lama bila entri yang diubah memang berjenis TS agar nilainya tidak
+ *  hilang/terpaksa berubah. */
+export function jenisSetoranUntukPilihan(
+  saatIni?: JenisSetoran | null,
+): JenisSetoran[] {
+  return saatIni === "TS"
+    ? ["BC", "BR", "TS", "TS1", "TS2", "TS3", "TST", "LM"]
+    : SEMUA_JENIS_SETORAN;
+}
+
+/** Jenis beraturan nilai ketat: Lancar hanya bila semua kesalahan 0
+ *  (BR dan seluruh keluarga TS, termasuk TS lama). */
+export function jenisSetoranKetat(jenis: JenisSetoran): boolean {
+  return jenis === "BR" || jenis.startsWith("TS");
+}
 
 export const SEMUA_HASIL_UJIAN: HasilUjian[] = ["M", "BS", "B", "C", "K", "G"];
 
@@ -42,7 +69,11 @@ export const SEMUA_HASIL_UJIAN: HasilUjian[] = ["M", "BS", "B", "C", "K", "G"];
 export const LABEL_JENIS_SETORAN: Record<JenisSetoran, string> = {
   BC: "BC — Membaca sebelum menghafal tugas berikutnya",
   BR: "BR — Menambah hafalan baru (kadarnya tergantung kemampuan)",
-  TS: "TS — Tes hafalan baru (sudah sempurna satu surat; surat panjang dibagi tiga kali setoran)",
+  TS: "TS — Tes hafalan baru (kode lama, sebelum dipecah menjadi TS1/TS2/TS3/TST)",
+  TS1: "TS1 — Tes hafalan baru, 1/2 surat pertama",
+  TS2: "TS2 — Tes hafalan baru, 1/2 surat kedua",
+  TS3: "TS3 — Tes hafalan baru, satu surat full",
+  TST: "TST — Tes hafalan baru, satu surat full ke penguji terakhir",
   LM: "LM — Hafalan lama (sekali setoran 2 lembar, kecuali penyimak terbatas)",
 };
 
@@ -51,6 +82,10 @@ export const LABEL_JENIS_SINGKAT: Record<JenisSetoran, string> = {
   BC: "BC",
   BR: "BR",
   TS: "TS",
+  TS1: "TS1",
+  TS2: "TS2",
+  TS3: "TS3",
+  TST: "TST",
   LM: "LM",
 };
 
@@ -129,7 +164,9 @@ export function kbKonversi(
 /**
  * Nilai setoran Buku Hafalan: 'L' (Lancar) atau 'U' (Ulang).
  * Cermin persis public.nilai_setoran().
- *   BR/TS : L hanya bila RG, KK, KB semuanya 0 (mentah, bukan konversi).
+ *   BR/TS/TS1/TS2/TS3/TST : L hanya bila RG, KK, KB semuanya 0
+ *   (mentah, bukan konversi) — aturan TS lama berlaku sama untuk
+ *   pecahannya.
  *   LM/BC : L bila KB hasil konversi <= 3.
  */
 export function nilaiSetoran(
@@ -138,7 +175,7 @@ export function nilaiSetoran(
   kk: number | null | undefined,
   kb: number | null | undefined,
 ): NilaiSetoran {
-  if (jenis === "BR" || jenis === "TS") {
+  if (jenisSetoranKetat(jenis)) {
     return bersihkanJumlah(rg) === 0 &&
       bersihkanJumlah(kk) === 0 &&
       bersihkanJumlah(kb) === 0

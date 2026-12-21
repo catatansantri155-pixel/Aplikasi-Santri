@@ -105,6 +105,7 @@ import {
   type AkunStafPeranRangkap,
   type PeranTambahan,
 } from "@/lib/data/peran-rangkap";
+import BagianJadwal from "./BagianJadwal";
 import {
   ambilArsipKredensial,
   hapusArsipKredensial,
@@ -185,11 +186,12 @@ function KredensialSandi({ sandi, label }: { sandi: string; label: string }) {
   );
 }
 
-export type TabAdmin = "santri" | "semester" | "wali" | "akun";
+export type TabAdmin = "santri" | "semester" | "jadwal" | "wali" | "akun";
 
 const DAFTAR_TAB_ADMIN: { kunci: TabAdmin; label: string; href: string; ikon: NamaIkon }[] = [
   { kunci: "santri", label: "Santri", href: "/admin", ikon: "santri" },
   { kunci: "semester", label: "Semester", href: "/admin?tab=semester", ikon: "kalender" },
+  { kunci: "jadwal", label: "Jadwal", href: "/admin?tab=jadwal", ikon: "jam" },
   { kunci: "wali", label: "Wali", href: "/admin?tab=wali", ikon: "akun" },
   { kunci: "akun", label: "Akun", href: "/admin?tab=akun", ikon: "gembok" },
 ];
@@ -1868,6 +1870,9 @@ export default function IsiHalamanAdmin({
       </section>
 
       )}
+
+      {/* ------------ Kelola slot jadwal ------------ */}
+      {tab === "jadwal" && <BagianJadwal />}
 
       {/* ------------ 3) Tautan wali ------------ */}
       {tab === "wali" && (

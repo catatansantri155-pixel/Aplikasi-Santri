@@ -29,9 +29,11 @@ export interface SantriContoh {
 export interface JadwalContoh {
   id: string;
   /** Sama dengan enum sesi_jenis di database. */
-  jenis: "hifzh" | "diniyyah" | "olahraga";
+  jenis: "hifzh" | "diniyyah" | "ekstrakurikuler" | "olahraga";
   jamLabel: string;
   mapel: string | null;
+  /** Slot nonaktif hilang dari pilihan kehadiran (rapat 22 Des 2026). */
+  aktif: boolean;
 }
 
 export const KELAS_CONTOH: KelasContoh[] = [
@@ -101,41 +103,55 @@ export const JADWAL_CONTOH: JadwalContoh[] = [
     jenis: "hifzh",
     jamLabel: "Ba'da Subuh",
     mapel: null,
+    aktif: true,
   },
   {
     id: "c0000000-0000-4000-8000-000000000002",
     jenis: "diniyyah",
     jamLabel: "10.30-11.30",
     mapel: null,
+    aktif: true,
   },
   {
     id: "c0000000-0000-4000-8000-000000000003",
     jenis: "diniyyah",
     jamLabel: "Ba'da Zhuhur",
     mapel: null,
+    aktif: true,
   },
   {
     id: "c0000000-0000-4000-8000-000000000004",
     jenis: "diniyyah",
     jamLabel: "Ba'da Ashr",
     mapel: null,
+    aktif: true,
   },
   {
     id: "c0000000-0000-4000-8000-000000000005",
     jenis: "diniyyah",
     jamLabel: "Ba'da Maghrib",
     mapel: null,
+    aktif: true,
+  },
+  {
+    id: "c0000000-0000-4000-8000-000000000008",
+    jenis: "ekstrakurikuler",
+    jamLabel: "Ba'da Ashr",
+    mapel: "Bahasa Arab",
+    aktif: true,
   },
   {
     id: "c0000000-0000-4000-8000-000000000006",
     jenis: "olahraga",
     jamLabel: "Ahad Pagi",
     mapel: null,
+    aktif: true,
   },
   {
     id: "c0000000-0000-4000-8000-000000000007",
     jenis: "olahraga",
     jamLabel: "Kamis Pagi",
     mapel: null,
+    aktif: true,
   },
 ];
