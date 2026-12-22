@@ -1,5 +1,6 @@
 "use client";
 import ui from "../akun-admin-ui.module.css";
+import Link from "next/link";
 import { Putaran, RangkaKartu } from "@/components/Muat";
 
 /**
@@ -38,6 +39,8 @@ export default function BagianJadwal() {
   const [galatMuat, setGalatMuat] = useState<string | null>(null);
   const [pesan, setPesan] = useState<string | null>(null);
   const [sibuk, setSibuk] = useState(false);
+  const [pesanGalat, setPesanGalat] = useState(false);
+  const [pesanSlotId, setPesanSlotId] = useState<string | null>(null);
 
   // Formulir slot baru
   const [jenisBaru, setJenisBaru] = useState<SesiKehadiran>("diniyyah");
@@ -69,6 +72,8 @@ export default function BagianJadwal() {
   }, [muat]);
 
   async function tanganiTambah() {
+    setPesanSlotId(null);
+    setPesanGalat(false);
     setPesan(null);
     setSibuk(true);
     try {
@@ -88,6 +93,7 @@ export default function BagianJadwal() {
       setMapelBaru("");
       await muat();
     } catch (e: unknown) {
+      setPesanGalat(true);
       setPesan(e instanceof Error ? e.message : "Gagal menambah slot.");
     } finally {
       setSibuk(false);
@@ -95,6 +101,8 @@ export default function BagianJadwal() {
   }
 
   function mulaiUbah(slot: JadwalSesi) {
+    setPesanSlotId(slot.id);
+    setPesanGalat(false);
     setEditId(slot.id);
     setJenisEdit(slot.jenis);
     setJamEdit(slot.jamLabel);
@@ -104,6 +112,8 @@ export default function BagianJadwal() {
 
   async function tanganiSimpanUbah() {
     if (!editId) return;
+    setPesanSlotId(editId);
+    setPesanGalat(false);
     setPesan(null);
     setSibuk(true);
     try {
@@ -120,6 +130,7 @@ export default function BagianJadwal() {
       setEditId(null);
       await muat();
     } catch (e: unknown) {
+      setPesanGalat(true);
       setPesan(e instanceof Error ? e.message : "Gagal mengubah slot.");
     } finally {
       setSibuk(false);
@@ -127,6 +138,8 @@ export default function BagianJadwal() {
   }
 
   async function tanganiAktif(slot: JadwalSesi) {
+    setPesanSlotId(slot.id);
+    setPesanGalat(false);
     setPesan(null);
     setSibuk(true);
     try {
@@ -138,6 +151,7 @@ export default function BagianJadwal() {
       );
       await muat();
     } catch (e: unknown) {
+      setPesanGalat(true);
       setPesan(
         e instanceof Error ? e.message : "Gagal mengubah status slot.",
       );
@@ -154,13 +168,18 @@ export default function BagianJadwal() {
     ) {
       return;
     }
+    setPesanSlotId(slot.id);
+    setPesanGalat(false);
     setPesan(null);
     setSibuk(true);
     try {
       await hapusJadwalSesi(slot.id);
+      if (editId === slot.id) setEditId(null);
+      setPesanSlotId(null);
       setPesan(`Slot ${slot.jamLabel} dihapus.`);
       await muat();
     } catch (e: unknown) {
+      setPesanGalat(true);
       setPesan(e instanceof Error ? e.message : "Gagal menghapus slot.");
     } finally {
       setSibuk(false);
@@ -181,6 +200,7 @@ export default function BagianJadwal() {
         <select
           className="masukan"
           value={jenis}
+          disabled={sibuk}
           onChange={(e) => setJenis(e.target.value as SesiKehadiran)}
         >
           {JENIS_SLOT.map((j) => (
@@ -196,170 +216,127 @@ export default function BagianJadwal() {
           type="text"
           className="masukan"
           value={jam}
+          disabled={sibuk}
           onChange={(e) => setJam(e.target.value)}
-          placeholder="Mis. 07.00-08.00 atau Ba'da Subuh"
+          placeholder="Mis. 07.00–08.00"
         />
+        <small className={ui.caption}>Bisa juga berupa waktu seperti Ba’da Subuh.</small>
       </label>
-      <label>
-        Mapel / pelajaran
+      <label className={ui.scheduleSubject}>
+        Mapel / pelajaran <small className={ui.caption}>(opsional)</small>
         <input
           type="text"
           className="masukan"
           value={mapel}
+          disabled={sibuk}
           onChange={(e) => setMapel(e.target.value)}
-          placeholder="Mis. Nahwu (boleh kosong)"
+          placeholder="Mis. Nahwu"
         />
       </label>
     </>
   );
 
+  const aktif = daftarSlot.filter((slot) => slot.aktif).length;
+  const pesanTampil = (id: string | null) => pesan && pesanSlotId === id ? (
+    <p className={`${ui.feedback} ${pesanGalat ? ui.feedbackError : ""}`} role={pesanGalat ? "alert" : "status"}>{pesan}</p>
+  ) : null;
+
   return (
     <section className="admin-bagian admin-panel-v2">
       <h2>Kelola slot jadwal</h2>
-      <p>
-        Slot jam pelajaran per sesi dan mapel/pelajaran. Kehadiran
-        dicatat per slot, jadi guru yang berbeda per pelajaran
-        mengisi slotnya masing-masing. Slot nonaktif hilang dari
-        pilihan kehadiran, kehadiran lamanya tetap utuh.
-      </p>
-      {galatMuat && (
-        <KartuGalat pesan={galatMuat} onCobaLagi={() => void muat()} />
+      <p>Atur jam dan pelajaran per sesi untuk pencatatan kehadiran. Slot nonaktif tidak muncul dalam pilihan kehadiran; riwayat tetap tersimpan.</p>
+      {!memuat && !galatMuat && (
+        <div className={`${ui.stats} ${ui.scheduleStats}`} aria-label="Ringkasan slot jadwal">
+          <div><small>Total slot</small><strong>{daftarSlot.length}</strong></div>
+          <div><small>Aktif</small><strong>{aktif}</strong></div>
+          <div><small>Nonaktif</small><strong>{daftarSlot.length - aktif}</strong></div>
+        </div>
       )}
+      {galatMuat && <KartuGalat pesan={galatMuat} onCobaLagi={() => void muat()} />}
       <details className={ui.editor} id="tambah-slot">
         <summary>
-          <span>
-            <Ikon nama="jam" ukuran={18} /> Tambah slot baru
-          </span>
+          <span><Ikon nama="jam" ukuran={18} /> Tambah slot baru</span>
           <Ikon nama="chevron-kanan" ukuran={17} />
         </summary>
-        <div className="formulir" style={{ maxWidth: "100%" }}>
+        <div className={`formulir ${ui.scheduleForm}`}>
           {kolomSlot(jenisBaru, setJenisBaru, jamBaru, setJamBaru, mapelBaru, setMapelBaru)}
-          <button
-            type="button"
-            className="tombol"
-            onClick={() => void tanganiTambah()}
-            disabled={sibuk || !jamBaru.trim()}
-          >
+          <button type="button" className="tombol" onClick={() => void tanganiTambah()} disabled={sibuk || !jamBaru.trim()}>
             {sibuk && <Putaran />} {sibuk ? "Menyimpan…" : "Tambah slot"}
           </button>
         </div>
       </details>
-      {pesan && !editId && (
-        <p className={ui.feedback} role="status">
-          {pesan}
-        </p>
-      )}
+      {pesanTampil(null)}
 
       <div className={ui.listHeading}>
         <h3>Daftar slot</h3>
-        <span>{daftarSlot.length} slot</span>
+        {!memuat && !galatMuat && <span>{daftarSlot.length} slot</span>}
       </div>
-      {memuat ? (
-        <RangkaKartu />
-      ) : daftarSlot.length === 0 ? (
-        <p>
-          Belum ada slot jadwal. Tambahkan slot pertama lewat formulir
-          di atas — selama belum ada, kehadiran dicatat tanpa slot.
-        </p>
+      {memuat ? <RangkaKartu /> : galatMuat ? null : daftarSlot.length === 0 ? (
+        <div className={ui.empty}>Belum ada slot jadwal. Tambahkan slot pertama melalui formulir di atas. Kehadiran tetap dapat dicatat tanpa slot.</div>
       ) : (
-        <div className="daftar-tumpuk">
-          {daftarSlot.map((slot) => (
-            <div key={slot.id} className={ui.listCard}>
-              <div className="baris-daftar semester-baris">
-                <LingkaranIkon nama="jam" warna="biru" />
-                <span className="baris-teks">
-                  <span className="baris-judul">
-                    {slot.jamLabel}
-                    {slot.mapel ? ` · ${slot.mapel}` : ""}
-                  </span>
-                  <span className="baris-ket">
-                    Sesi {LABEL_SESI[slot.jenis]}
-                  </span>
-                </span>
-                <div className="semester-footer">
-                  <span
-                    className={`lencana ${slot.aktif ? "lencana--hadir" : "lencana--netral"}`}
-                  >
-                    {slot.aktif ? "Aktif" : "Nonaktif"}
-                  </span>
-                  <span className="semester-aksi">
-                    <button
-                      type="button"
-                      className="semester-tombol"
-                      aria-label={`${editId === slot.id ? "Tutup formulir" : "Ubah"} slot ${slot.jamLabel}`}
-                      aria-expanded={editId === slot.id}
-                      onClick={() =>
-                        editId === slot.id ? setEditId(null) : mulaiUbah(slot)
-                      }
-                    >
-                      <Ikon
-                        nama={editId === slot.id ? "tutup" : "pena"}
-                        ukuran={18}
-                      />{" "}
-                      <span>{editId === slot.id ? "Tutup" : "Ubah"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="semester-tombol"
-                      disabled={sibuk}
-                      onClick={() => void tanganiAktif(slot)}
-                    >
-                      <span>{slot.aktif ? "Nonaktifkan" : "Aktifkan"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="semester-tombol semester-tombol--hapus"
-                      aria-label={`Hapus slot ${slot.jamLabel}`}
-                      title="Hapus slot"
-                      disabled={sibuk}
-                      onClick={() => void tanganiHapus(slot)}
-                    >
-                      <Ikon nama="hapus" ukuran={18} /> <span>Hapus</span>
-                    </button>
-                  </span>
-                </div>
-              </div>
+        <div className={ui.scheduleGroups}>
+          {JENIS_SLOT.map((jenis) => {
+            const slots = daftarSlot.filter((slot) => slot.jenis === jenis);
+            if (!slots.length) return null;
+            return (
+              <section key={jenis} className={ui.scheduleGroup} aria-label={`Sesi ${LABEL_SESI[jenis]}`}>
+                <div className={ui.listHeading}><h3>{LABEL_SESI[jenis]}</h3><span>{slots.length} slot</span></div>
+                <div className={ui.scheduleCards}>
+                  {slots.map((slot) => (
+                    <article key={slot.id} className={`${ui.listCard} ${ui.scheduleCard}`} aria-label={`Slot ${slot.jamLabel}`}>
+                      <div className={ui.scheduleHead}>
+                        <LingkaranIkon nama="jam" warna="hijau" />
+                        <div className={ui.scheduleIdentity}>
+                          <h3>{slot.jamLabel}</h3>
+                          <p className={ui.caption}>{slot.mapel || "Tanpa pelajaran khusus"}</p>
+                        </div>
+                        <span className={`lencana ${slot.aktif ? "lencana--hadir" : "lencana--netral"} ${ui.scheduleStatus}`}>
+                          {slot.aktif ? "Aktif" : "Nonaktif"}
+                        </span>
+                      </div>
+                      <div className={ui.scheduleActions}>
+                        <button type="button" className="semester-tombol" disabled={sibuk}
+                          aria-label={`${editId === slot.id ? "Tutup formulir" : "Ubah"} slot ${slot.jamLabel}`}
+                          aria-expanded={editId === slot.id}
+                          onClick={() => editId === slot.id ? setEditId(null) : mulaiUbah(slot)}>
+                          <Ikon nama={editId === slot.id ? "tutup" : "pena"} ukuran={16} />
+                          <span>{editId === slot.id ? "Tutup" : "Ubah"}</span>
+                        </button>
+                        <button type="button" className="semester-tombol" disabled={sibuk} onClick={() => void tanganiAktif(slot)}>
+                          {slot.aktif ? "Nonaktifkan" : "Aktifkan"}
+                        </button>
+                        <button type="button" className="semester-tombol semester-tombol--hapus" aria-label={`Hapus slot ${slot.jamLabel}`} disabled={sibuk} onClick={() => void tanganiHapus(slot)}>
+                          <Ikon nama="hapus" ukuran={16} /> <span>Hapus</span>
+                        </button>
+                      </div>
 
-              {editId === slot.id && (
-                <div
-                  className="formulir"
-                  style={{ maxWidth: "100%", marginTop: 10 }}
-                >
-                  {kolomSlot(jenisEdit, setJenisEdit, jamEdit, setJamEdit, mapelEdit, setMapelEdit)}
-                  {pesan && (
-                    <p className={ui.feedback} role="status">
-                      {pesan}
-                    </p>
-                  )}
-                  <div className={ui.actions}>
-                    <button
-                      type="button"
-                      className="tombol"
-                      onClick={() => void tanganiSimpanUbah()}
-                      disabled={sibuk || !jamEdit.trim()}
-                    >
-                      {sibuk && <Putaran />}{" "}
-                      {sibuk ? "Menyimpan…" : "Simpan perubahan"}
-                    </button>
-                    <button
-                      type="button"
-                      className="tombol tombol-sekunder"
-                      onClick={() => setEditId(null)}
-                    >
-                      Batal
-                    </button>
-                  </div>
+                      {editId === slot.id && (
+                        <div className={`formulir ${ui.scheduleForm}`}>
+                          {kolomSlot(jenisEdit, setJenisEdit, jamEdit, setJamEdit, mapelEdit, setMapelEdit)}
+                          <div className={ui.actions}>
+                            <button type="button" className="tombol" onClick={() => void tanganiSimpanUbah()} disabled={sibuk || !jamEdit.trim()}>
+                              {sibuk && <Putaran />} {sibuk ? "Menyimpan…" : "Simpan perubahan"}
+                            </button>
+                            <button type="button" className="tombol tombol-sekunder" disabled={sibuk} onClick={() => setEditId(null)}>Batal</button>
+                          </div>
+                        </div>
+                      )}
+                      {pesanTampil(slot.id)}
+                    </article>
+                  ))}
                 </div>
-              )}
-            </div>
-          ))}
+              </section>
+            );
+          })}
         </div>
       )}
-      <p className="catatan-kaki">
-        Pengajar hanya melihat santri kelas tautannya pada tiap slot —
-        penautan pengajar–kelas diatur di tab Akun, menu Penautan
-        Pengajar–Kelas.
-      </p>
+      <Link href="/admin?tab=akun&bagian=kelas" className={`tautan-baris ${ui.scheduleLink}`}>
+        <span className={ui.rowLabel}>
+          <Ikon nama="santri" ukuran={19} />
+          <span>Penautan pengajar–kelas<small className={ui.caption}>Atur kelas yang diajar pada tiap peran.</small></span>
+        </span>
+        <Ikon nama="chevron-kanan" ukuran={16} />
+      </Link>
     </section>
   );
 }
