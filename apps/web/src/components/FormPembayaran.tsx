@@ -106,9 +106,9 @@ export default function FormPembayaran({
           : "Gunakan untuk uang tunai atau transfer yang sudah dipastikan masuk. Bukti wali yang menunggu diproses dari daftar pembayaran."}
       </p>
       <div className="spp-pesan">
-        Dapat diajukan: <strong>{rupiah(tersedia)}</strong>
+        <span>Dapat diajukan</span><strong className="spp-angka-besar">{rupiah(tersedia)}</strong>
         {tagihan.menunggu > 0 && (
-          <span> · {rupiah(tagihan.menunggu)} sedang menunggu verifikasi.</span>
+          <span>{rupiah(tagihan.menunggu)} sedang menunggu verifikasi.</span>
         )}
       </div>
       <form onSubmit={submit}>
@@ -222,7 +222,7 @@ export default function FormPembayaran({
                   ? "Kirim bukti pembayaran"
                   : "Catat pembayaran"}
             </button>
-            <button type="button" onClick={onTutup}>
+            <button type="button" className="tombol tombol-sekunder" onClick={onTutup}>
               Batal
             </button>
           </div>

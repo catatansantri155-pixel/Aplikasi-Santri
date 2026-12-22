@@ -64,13 +64,14 @@ export default async function HalamanLaporan({
               key={t.kunci}
               role="tab"
               id={`tab-laporan-${t.kunci}`}
+              aria-label={t.label}
               aria-selected={aktif}
               aria-current={aktif ? "page" : undefined}
               aria-controls={`panel-laporan-${t.kunci}`}
               href={t.href}
             >
               <Ikon nama={t.kunci === "visual" ? "grafik" : t.kunci === "unduh" ? "catatan" : "rekap"} ukuran={18} />
-              <span>{t.label}</span>
+              <span>{t.kunci === "visual" ? "Visual" : t.kunci === "tabel" ? "Tabel" : "Unduh data"}</span>
             </Link>
           );
         })}
