@@ -201,3 +201,45 @@
   .assignmentChoices { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .scheduleCards,.assignmentCards { grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); }
 }
+
+/* Audit lanjutan — hierarchy and touch controls for recent account tools. */
+.intro { color:var(--teks-redup); font-weight:400; }
+.accountMenu { display:grid; gap:0; min-width:0; }
+:global(.kerangka[data-halaman="admin"] .konten) .admin .accountMenu :global(.tautan-baris) { align-items:center; min-height:64px; padding:12px 0; gap:9px; }
+.accountMenu .rowLabel { align-items:center; gap:10px; flex:1; }
+.accountMenu .rowLabel > span:last-child { display:grid; gap:3px; font-weight:600; }
+.accountMenu .rowLabel small { font-weight:400; line-height:1.5; }
+.menuIcon { width:40px; height:40px; flex:none; display:grid; place-items:center; border-radius:var(--ui-radius-control); background:var(--ui-accent-soft); color:var(--ui-accent); }
+:global(.kerangka[data-halaman="admin"] .konten) .admin .backLink { width:fit-content; padding:4px 8px 4px 0; border-bottom:0; color:var(--ui-accent); min-height:44px; }
+.managementCard { gap:12px; }
+.roleChoices { display:grid; gap:7px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.roleChoices span { word-break:normal; overflow-wrap:break-word; }
+.emailCredential { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; min-width:0; padding:10px; background:var(--permukaan); border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); }
+.emailCredential .copyControl { justify-content:end; }
+.teacherActions,.exportActions,.whatsappActions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.teacherActions { padding-top:10px; border-top:1px solid var(--ui-card-border); }
+.teacherActions > button,.exportActions > button,.whatsappActions > button { width:100%; min-width:0; justify-content:center; }
+.teacherActions > button:nth-child(3),.exportActions > button:nth-child(3) { grid-column:1/-1; }
+.toggleStatus { border:1px solid var(--ui-card-border); border-radius:6px; background:var(--permukaan); padding:4px 8px; font-weight:500; }
+.toggleStatus[data-on=true] { color:var(--ui-accent); background:var(--ui-accent-soft); border-color:var(--ui-accent); }
+.recapForm,.contactForm { display:grid; gap:10px; min-width:0; padding:12px; border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); background:var(--permukaan); }
+.recapForm > button,.contactForm > button { width:100%; justify-content:center; }
+:global(.kerangka[data-halaman="akun"] .konten) .account :global(.akun-pengaturan-v2 .baris-atur) + :global(.baris-atur) { border-top:1px solid var(--ui-card-border); }
+:global(.kerangka[data-halaman="akun"] .konten) .account :global(.akun-detail-v3 summary) { padding-block:9px; }
+.account :global(.akun-detail-v3[open] summary) > svg { transform:rotate(90deg); }
+@media(max-width:365px) {
+ .roleChoices { grid-template-columns:minmax(0,1fr); }
+ .whatsappActions { grid-template-columns:minmax(0,1fr); }
+ .emailCredential { grid-template-columns:minmax(0,1fr); }
+ .emailCredential .copyControl button { width:100%; }
+}
+@media(min-width:700px) {
+ .accountMenu { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:18px; }
+ :global(.kerangka[data-halaman="admin"] .konten) .admin .accountMenu :global(.tautan-baris) { min-height:80px; border-bottom:1px solid var(--garis); }
+ .roleChoices { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .teacherActions,.exportActions { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .teacherActions > button:nth-child(3),.exportActions > button:nth-child(3) { grid-column:auto; }
+ .recapForm { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; }
+ .contactForm { grid-template-columns:minmax(0,1fr) auto; align-items:end; }
+ :global(.kerangka[data-halaman="akun"] .konten) .account :global(.akun-pengaturan-v2 .baris-atur) { grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); align-items:center; }
+}
