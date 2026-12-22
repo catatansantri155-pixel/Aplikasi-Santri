@@ -1397,7 +1397,7 @@ export default function IsiHalamanAdmin({
                       })}
                     </div>
                   )}
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end", marginTop: 10 }}>
+                  <div className={ui.contactForm}>
                     <label style={{ flex: "1 1 200px" }}>
                       Nomor WhatsApp wali
                       <input
@@ -1888,32 +1888,23 @@ export default function IsiHalamanAdmin({
       {tab === "wali" && (
       <section className="admin-bagian admin-panel-v2">
         <h2>Laporan WhatsApp wali</h2>
-        <p>
-          Saklar, antrean, dan rekap laporan WhatsApp untuk wali.
-          Penautan akun orang tua ke santri anaknya dan nomor
-          WhatsApp tiap wali dikelola di tab Akun, menu Penautan
-          Orang Tua.
-        </p>
+        <p className={ui.intro}>Kelola pengiriman laporan WhatsApp, antrean, dan rekap. Nomor wali serta tautan santri dikelola melalui Penautan Orang Tua.</p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Link href="/admin?tab=akun&bagian=orangtua" className="tombol tombol-sekunder">
             Penautan orang tua
           </Link>
         </div>
 
-        <div className={ui.listHeading}><h3>Laporan WhatsApp ke wali</h3><span>{saklarWhatsapp ? "Menyala" : "Mati"}</span></div>
-        <p className="catatan-kaki" style={{ marginTop: 0 }}>
-          Bila menyala, setiap laporan yang disimpan — setoran hifzh,
-          kehadiran, perizinan, penilaian pelajaran, ujian, tagihan dan
-          pembayaran, catatan musyrif, kesehatan, kehadiran olahraga,
-          informasi dan agenda pondok — akan diantrekan sebagai pesan
-          WhatsApp untuk wali santri yang nomornya terisi di bawah, lalu
-          dikirim bertahap oleh server pondok. Bila mati, tidak ada
-          pesan yang dibuat.
-        </p>
+        <div className={ui.listHeading}><h3>Laporan WhatsApp ke wali</h3><span className={ui.toggleStatus} data-on={saklarWhatsapp}>{saklarWhatsapp ? "Menyala" : "Mati"}</span></div>
+        <p className={ui.caption}>Saat aktif, laporan baru diantrekan untuk wali yang memiliki nomor WhatsApp. Saat mati, tidak ada pesan baru.</p>
+        <details className={ui.assignmentHelp}>
+          <summary><span><Ikon nama="lapisan" ukuran={17} /> Jenis laporan yang dikirim</span><Ikon nama="chevron-kanan" ukuran={16} /></summary>
+          <div><p>Setoran hifzh, kehadiran, perizinan, penilaian, ujian, tagihan, pembayaran, catatan musyrif, kesehatan, olahraga, informasi, serta agenda pondok dikirim bertahap oleh server pondok.</p></div>
+        </details>
         {galatWhatsapp ? (
           <p className="pesan-galat" role="alert">{galatWhatsapp}</p>
         ) : (
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+          <div className={ui.whatsappActions}>
             <button
               type="button"
               className={saklarWhatsapp ? "tombol tombol-sekunder" : "tombol"}
@@ -1969,7 +1960,7 @@ export default function IsiHalamanAdmin({
           satu bulan, atau rentang tanggal bebas — per santri atau
           semua wali yang punya nomor. Saklar laporan harus menyala.
         </p>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end" }}>
+        <div className={ui.recapForm}>
           <label style={{ flex: "1 1 160px" }}>
             Rentang
             <select
@@ -2046,12 +2037,11 @@ export default function IsiHalamanAdmin({
       {tab === "akun" && bagianAkun === "menu" && (
       <section className="admin-bagian admin-panel-v2">
         <h2>Akun pengguna</h2>
-        <p>Pilih bagian yang ingin dikelola.</p>
-        <div>
+        <div className={ui.accountMenu}>
           {DAFTAR_BAGIAN_AKUN.map((b) => (
             <Link key={b.kunci} href={b.href} className="tautan-baris">
               <span className={ui.rowLabel}>
-                <Ikon nama={b.ikon} ukuran={19} />
+                <span className={ui.menuIcon}><Ikon nama={b.ikon} ukuran={20} /></span>
                 <span>
                   {b.label}
                   <small className={ui.caption} style={{ display: "block" }}>
@@ -2070,7 +2060,7 @@ export default function IsiHalamanAdmin({
 
       {tab === "akun" && bagianAkun !== "menu" && (
       <>
-      <Link href="/admin?tab=akun" className="tautan-baris">
+      <Link href="/admin?tab=akun" className={`tautan-baris ${ui.backLink}`}>
         <span className={ui.rowLabel}>
           <Ikon nama="panah-kiri" ukuran={19} /> Kembali ke menu Akun
         </span>
@@ -2080,16 +2070,7 @@ export default function IsiHalamanAdmin({
       {bagianAkun === "buat" && (
       <section className="admin-bagian admin-panel-v2">
         <h2>Buat akun pengguna</h2>
-        <p>
-          Akun pengajar hifzh, pengajar diniyyah, pengajar
-          ekstrakurikuler, dan musyrif dibuatkan
-          admin di sini (wali juga dapat dibuatkan bila perlu; wali
-          umumnya mendaftar sendiri di halaman Daftar). Sistem membuat
-          kata sandi sementara yang kuat — serahkan langsung ke pemilik
-          akun dan minta ia mengubahnya lewat halaman Akun setelah
-          masuk pertama kali. Kredensial setiap akun yang dibuat juga
-          tersimpan di menu Arsip Kredensial, khusus admin.
-        </p>
+        <p className={ui.intro}>Buat akun staf atau wali bila diperlukan. Sistem menghasilkan kata sandi sementara; serahkan hanya kepada pemilik akun dan minta ia menggantinya setelah masuk. Sandi awal tersimpan di Arsip Kredensial, khusus admin.</p>
         {akunBelumAktif && (
           <p className="pesan-galat" role="alert">
             Fitur belum aktif: kunci layanan Supabase belum dipasang di
@@ -2151,19 +2132,7 @@ export default function IsiHalamanAdmin({
               Akun dibuat untuk <strong>{hasilAkun.email}</strong>.
             </p>
             <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  flexWrap: "wrap",
-                }}
-              >
-                <span style={{ flex: "1 1 200px" }}>
-                  Surel: <strong>{hasilAkun.email}</strong>
-                </span>
-                <TombolSalin teks={hasilAkun.email} label="surel" />
-              </div>
+              <div className={ui.emailCredential}><div className={ui.credentialValue}><small>Surel</small><strong>{hasilAkun.email}</strong></div><TombolSalin teks={hasilAkun.email} label="surel" /></div>
               <KredensialSandi sandi={hasilAkun.kataSandiSementara} label="Kata sandi sementara" />
             </div>
             {hasilAkun.arsipTercatat ? (
@@ -2193,19 +2162,11 @@ export default function IsiHalamanAdmin({
       {bagianAkun === "peran" && (
       <section className="admin-bagian admin-panel-v2">
         <h2>Peran rangkap pengajar</h2>
-        <p>
-          Satu akun staf dapat memegang beberapa peran sekaligus.
-          Centang peran TAMBAHAN untuk tiap akun, lalu simpan —
-          peran utamanya tidak perlu dicentang, dan peran admin
-          tidak dapat diberikan sebagai peran tambahan. Centang
-          Orang Tua / Wali untuk pengajar yang anaknya belajar di
-          pondok ini, lalu tautkan akunnya ke anaknya di tab Wali:
-          mode wali hanya menampilkan laporan anaknya, dan setoran,
-          penilaian, ujian, catatan, serta kehadiran anaknya perlu
-          diisi pengajar lain. Pemilik akun memilih peran yang
-          sedang dipakai lewat pemilih Peran aktif di kerangka
-          aplikasi; menu dan modul mengikuti peran aktif itu.
-        </p>
+        <p className={ui.intro}>Centang peran tambahan untuk akun staf, lalu simpan. Peran utama tetap; Admin tidak dapat dijadikan peran tambahan.</p>
+        <details className={ui.assignmentHelp}>
+          <summary><span><Ikon nama="peringatan" ukuran={17} /> Ketentuan peran rangkap</span><Ikon nama="chevron-kanan" ukuran={16} /></summary>
+          <div><p>Tambahkan peran Orang Tua / Wali untuk pengajar yang anaknya belajar di pondok, lalu tautkan anaknya di menu Penautan Orang Tua. Mode wali hanya melihat laporan anaknya; setoran, nilai, ujian, catatan, dan kehadiran anaknya diisi pengajar lain. Pemilik akun dapat memilih Peran aktif pada kerangka aplikasi; menu dan modul mengikuti peran tersebut.</p><Link href="/admin?tab=akun&bagian=orangtua" className="tautan-baris">Penautan Orang Tua <Ikon nama="chevron-kanan" ukuran={16} /></Link></div>
+        </details>
         {contohRangkap && (
           <p className="catatan-kaki" role="status">
             Mode contoh: daftar di bawah ini fiksi dan tidak dapat
@@ -2234,11 +2195,11 @@ export default function IsiHalamanAdmin({
                 draf.length !== akun.peranTambahan.length ||
                 draf.some((p) => !akun.peranTambahan.includes(p));
               return (
-                <div key={akun.id} className={ui.listCard}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                <div key={akun.id} className={`${ui.listCard} ${ui.managementCard}`}>
+                  <div className={ui.assignmentIdentity}>
                     <AvatarInisial nama={akun.nama} ukuran="kecil" />
-                    <div style={{ flex: "1 1 180px" }}>
-                      <div className="admin-nama-v2">{akun.nama}</div>
+                    <div>
+                      <h3>{akun.nama}</h3>
                       <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
                         Peran utama: {LABEL_PERAN[akun.peranUtama]}
                         {akun.peranTambahan.length > 0
@@ -2246,63 +2207,16 @@ export default function IsiHalamanAdmin({
                           : " · Tanpa peran tambahan"}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      className="tombol tombol-kecil"
-                      disabled={
-                        contohRangkap ||
-                        !berubah ||
-                        simpanRangkapId !== null
-                      }
-                      onClick={() => void tanganiSimpanRangkap(akun)}
-                    >
-                      {simpanRangkapId === akun.id
-                        ? "Menyimpan…"
-                        : "Simpan peran rangkap"}
-                    </button>
+
                   </div>
-                  <fieldset
-                    style={{
-                      border: 0,
-                      margin: "10px 0 0",
-                      padding: 0,
-                      display: "flex",
-                      gap: 8,
-                      flexWrap: "wrap",
-                    }}
-                  >
-                    <legend
-                      style={{
-                        fontSize: "calc(12px * var(--skala-teks, 1))",
-                        color: "var(--teks-redup)",
-                        marginBottom: 6,
-                        flexBasis: "100%",
-                      }}
-                    >
+                  <fieldset className={ui.assignmentFieldset}>
+                    <legend>
                       Peran tambahan {akun.nama}
                     </legend>
-                    {PERAN_TAMBAHAN_BOLEH.map((peran) => {
+                    <div className={ui.roleChoices}>{PERAN_TAMBAHAN_BOLEH.map((peran) => {
                       const utama = peran === akun.peranUtama;
                       return (
-                        <label
-                          key={peran}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 10,
-                            minHeight: 44,
-                            padding: "8px 12px",
-                            border: "1px solid var(--garis)",
-                            borderRadius: 999,
-                            fontSize: "calc(12.5px * var(--skala-teks, 1))",
-                            lineHeight: 1.35,
-                            overflowWrap: "normal",
-                            wordBreak: "normal",
-                            cursor:
-                              utama || contohRangkap ? "default" : "pointer",
-                            opacity: utama || contohRangkap ? 0.65 : 1,
-                          }}
-                        >
+                        <label key={peran} className={ui.assignmentChoice} data-terpilih={utama || draf.includes(peran)} data-disabled={utama || contohRangkap}>
                           <input
                             type="checkbox"
                             checked={utama || draf.includes(peran)}
@@ -2325,7 +2239,21 @@ export default function IsiHalamanAdmin({
                         </label>
                       );
                     })}
-                  </fieldset>
+                  </div></fieldset>
+                  <div className={ui.assignmentFooter}><button
+                      type="button"
+                      className="tombol"
+                      disabled={
+                        contohRangkap ||
+                        !berubah ||
+                        simpanRangkapId !== null
+                      }
+                      onClick={() => void tanganiSimpanRangkap(akun)}
+                    >
+                      {simpanRangkapId === akun.id
+                        ? "Menyimpan…"
+                        : "Simpan peran rangkap"}
+                    </button></div>
                 </div>
               );
             })}
@@ -2344,24 +2272,14 @@ export default function IsiHalamanAdmin({
       {bagianAkun === "guru" && (
       <section className="admin-bagian admin-panel-v2">
         <h2>Unduh akun guru</h2>
-        <p>
-          Daftar email dan kata sandi semua guru (pengajar hifzh,
-          pengajar diniyyah, pengajar ekstrakurikuler, musyrif)
-          dalam satu berkas, agar admin
-          tidak memberi satu-satu manual. Hanya Admin Utama yang
-          dapat mengunduhnya — berkas gabungan ini khusus arsip
-          admin, simpan di tempat aman dan jangan sebarkan ke guru
-          atau grup. Untuk membagikan ke guru, pakai tombol Slip PDF
-          atau Salin teks di baris guru yang bersangkutan, isinya
-          akun guru itu saja.
-        </p>
+        <p className={ui.intro}>Unduh daftar akun guru untuk arsip admin. Simpan berkas gabungan dengan aman; jangan bagikan ke guru atau grup. Gunakan Slip PDF atau Salin teks untuk membagikan akun masing-masing guru.</p>
         <p className="catatan-kaki">
           Kata sandi yang tampil adalah sandi awal saat akun dibuat
           admin atau terakhir direset admin. Guru lama yang belum
           punya catatan ditandai perlu reset — tekan Reset sandi,
           sandi barunya langsung tercatat dan masuk unduhan.
         </p>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "10px 0" }}>
+        <div className={ui.exportActions}>
           <button type="button" className="tombol" disabled={!daftarGuru.length || !!sedangUnduhGuru} onClick={() => void unduhGuru("pdf")}>
             {sedangUnduhGuru === "pdf" ? "Membuat PDF…" : "Unduh PDF akun guru"}
           </button>
@@ -2379,16 +2297,17 @@ export default function IsiHalamanAdmin({
         ) : (
           <div className={ui.list}>
             {daftarGuru.map((g) => (
-              <div key={g.id} className={ui.listCard}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <div key={g.id} className={`${ui.listCard} ${ui.managementCard}`}>
+                <div className={ui.assignmentIdentity}>
                   <AvatarInisial nama={g.nama} ukuran="kecil" />
-                  <div style={{ flex: "1 1 180px" }}>
-                    <div className="admin-nama-v2">{g.nama}</div>
+                  <div>
+                    <h3>{g.nama}</h3>
                     <div style={{ color: "var(--teks-redup)", fontSize: "calc(12px * var(--skala-teks, 1))" }}>
                       {(LABEL_PERAN as Record<string, string>)[g.peran] ?? g.peran} · {g.email || "email belum terbaca"}
                       {g.sandi ? "" : " · perlu reset (belum ada catatan sandi)"}
                     </div>
                   </div>
+                  </div><div className={ui.teacherActions}>
                   <button type="button" className="tombol tombol-kecil tombol-sekunder"
                     disabled={slipGuruId === g.id}
                     onClick={() => void unduhSlipGuru(g)}>
@@ -2419,14 +2338,7 @@ export default function IsiHalamanAdmin({
       {bagianAkun === "orangtua" && (
       <section className="admin-bagian admin-panel-v2">
         <h2>Penautan orang tua/wali</h2>
-        <p>
-          Orang tua mendaftar sendiri di halaman Daftar dan mengisi
-          nomor WhatsApp-nya di sana; admin tidak membuatkan akunnya.
-          Tugas admin di sini menautkan akun orang tua yang sudah
-          terdaftar ke santri anaknya — wali hanya dapat melihat
-          data santri yang tertaut ke akunnya. Nomor WhatsApp tiap
-          wali juga dapat diperiksa dan diubah pada daftar di bawah.
-        </p>
+        <p className={ui.intro}>Tautkan akun wali yang sudah terdaftar ke santri anaknya. Wali hanya dapat melihat data anak yang tertaut. Nomor WhatsApp dapat diperbarui pada daftar di bawah.</p>
 {isiPenautanOrangTua}
       </section>
       )}
@@ -2538,18 +2450,8 @@ export default function IsiHalamanAdmin({
       {bagianAkun === "arsip" && (
       <section className="admin-bagian admin-panel-v2">
         <h2>Arsip kredensial</h2>
-        <p>
-          Email dan kata sandi awal setiap akun yang dibuat admin
-          tersimpan di sini, agar tidak hilang bila belum sempat
-          diserahkan ke pemilik akun. Bagian ini hanya dapat dibuka
-          Admin Utama — peran lain tidak dapat melihatnya sama sekali.
-        </p>
-        <p className="catatan-kaki">
-          Yang tersimpan adalah kata sandi AWAL saat akun dibuat. Bila
-          pemilik akun sudah mengganti kata sandinya sendiri, arsip
-          ini tidak ikut berubah — kata sandi di arsip mungkin tidak
-          lagi berlaku untuk masuk.
-        </p>
+        <p className={ui.intro}>Khusus Admin Utama. Arsip menyimpan surel dan sandi awal akun yang dibuat admin. Sandi awal mungkin tidak berlaku setelah pemilik akun menggantinya.</p>
+
         <div className={ui.listHeading}><h3>Daftar arsip</h3><button type="button" className="tombol tombol-sekunder" onClick={() => void muatArsip()} disabled={memuatArsip}><Ikon nama="muat-ulang" ukuran={17} /> Muat ulang</button></div>
         <label>Cari arsip<input type="search" value={cariArsip} onChange={e=>setCariArsip(e.target.value)} placeholder="Nama atau surel" /></label>
         {cariArsip && <button type="button" className="tombol tombol-sekunder" onClick={()=>setCariArsip("")}>Reset pencarian</button>}
@@ -2599,19 +2501,7 @@ export default function IsiHalamanAdmin({
                   </button>
                 </div>
                 <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      flexWrap: "wrap",
-                    }}
-                  >
-                    <span style={{ flex: "1 1 200px" }}>
-                      Surel: <strong>{a.email}</strong>
-                    </span>
-                    <TombolSalin teks={a.email} label={`surel ${a.nama}`} />
-                  </div>
+                  <div className={ui.emailCredential}><div className={ui.credentialValue}><small>Surel</small><strong>{a.email}</strong></div><TombolSalin teks={a.email} label={`surel ${a.nama}`} /></div>
                   <KredensialSandi sandi={a.sandi} label={`Kata sandi awal ${a.nama}`} />
                 </div>
               </div>
