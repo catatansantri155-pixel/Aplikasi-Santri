@@ -468,7 +468,6 @@ function IsiHalamanCatatan() {
       {/* ------------ Riwayat catatan ------------ */}
       <section className="kartu catatan-riwayat" id="riwayat-catatan">
         <h2>Riwayat catatan</h2>
-        <TombolLaporan saring laporan={{judul:"Catatan Musyrif",cakupan:labelPeriodeLaporan(filterPeriode)+" · sesuai filter santri dan kategori",contoh:sumberContoh,catatan:"Catatan yang telah dimuat sesuai batas halaman.",bagian:[catatanLaporan(catatanTampil,semuaSantri)]}} nonaktif={!!galatMuat||!catatanTampil.length}/>
         {pesanAksi && (
           <p className="catatan-kaki" role="status">
             {pesanAksi}
@@ -507,6 +506,7 @@ function IsiHalamanCatatan() {
             setFilterSantriId(""); setFilterKategori(""); setFilterPeriode(SEMUA_PERIODE);
           }}>Reset filter</button>}
         </div>
+        <TombolLaporan saring laporan={{judul:"Catatan Musyrif",cakupan:labelPeriodeLaporan(filterPeriode)+" · sesuai filter santri dan kategori",contoh:sumberContoh,catatan:"Catatan yang telah dimuat sesuai batas halaman.",bagian:[catatanLaporan(catatanTampil,semuaSantri)]}} nonaktif={!!galatMuat||!catatanTampil.length}/>
         {daftarCatatan.length === 0 ? (
           <div className={ui.empty}><h3>Belum ada catatan</h3><p>Catatan yang disimpan akan tampil di sini.</p></div>
         ) : catatanTampil.length === 0 ? (
