@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import ui from "@/app/keuangan-laporan-ui.module.css";
 import PilihCari from "@/components/PilihCari";
 import {
   santriTagihan,
@@ -100,6 +101,7 @@ export default function FormTagihan({
       </p>
       <form onSubmit={submit}>
         <fieldset disabled={sibuk} className="izin-form">
+          <div className={ui.formHeading}><h3>Sasaran tagihan</h3></div>
           <label>
             Sasaran
             <select
@@ -120,6 +122,7 @@ export default function FormTagihan({
               <PilihCari ariaLabel={scope==="kelas"?"Kelas sasaran":"Santri sasaran"} required nilai={target} onUbah={setTarget} placeholder={siap?"Ketik untuk mencari…":"Memuat pilihan…"} opsi={[{nilai:"",label:siap?"Pilih sasaran":"Memuat pilihan…"},...(scope==="kelas"?kelas.map(([id,nama])=>({nilai:id,label:nama})):santri.map(s=>({nilai:s.id,label:`${s.nama} · ${s.kelas_nama}`})))]} />
             </label>
           )}
+          <div className={ui.formHeading}><h3>Rincian tagihan</h3></div>
           <label>
             Jenis tagihan
             <select name="jenis">
@@ -196,7 +199,7 @@ export default function FormTagihan({
             >
               {sibuk ? "Menerbitkan…" : "Terbitkan tagihan"}
             </button>
-            <button type="button" onClick={onTutup}>
+            <button type="button" className="tombol tombol-sekunder" onClick={onTutup}>
               Batal
             </button>
           </div>

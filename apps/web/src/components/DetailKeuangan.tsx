@@ -160,7 +160,6 @@ export default function DetailKeuangan({ id }: { id: string }) {
       {!muat && !d && <button onClick={refresh}>Coba lagi</button>}
       {d && (
         <>
-          <TombolLaporan laporan={{judul:"Detail tagihan "+d.santri_nama,cakupan:d.kelas_nama+" · "+d.judul+" · "+d.periode,bagian:detailTagihanLaporan(d)}} nonaktif={muat||!profil}/>
           <section className="izin-panel">
             <div className="spp-detail-kop">
               <div>
@@ -299,12 +298,13 @@ export default function DetailKeuangan({ id }: { id: string }) {
                 >
                   {sibuk && <Putaran />} {sibuk ? "Menyimpan…" : "Ya, lanjutkan"}
                 </button>
-                <button disabled={sibuk} onClick={() => setPilih(null)}>
+                <button className="tombol tombol-sekunder" disabled={sibuk} onClick={() => setPilih(null)}>
                   Batal
                 </button>
               </div>
             </section>
           )}
+          <TombolLaporan laporan={{judul:"Detail tagihan "+d.santri_nama,cakupan:d.kelas_nama+" · "+d.judul+" · "+d.periode,bagian:detailTagihanLaporan(d)}} nonaktif={muat||!profil}/>
           <div className="spp-detail-kisi">
             <section className="izin-panel">
               <h2>Riwayat pembayaran</h2>

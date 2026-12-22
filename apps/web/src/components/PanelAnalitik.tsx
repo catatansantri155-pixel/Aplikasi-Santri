@@ -28,6 +28,7 @@ export interface DataPanelAnalitik {
 }
 export interface PropsPanelAnalitik {
   data: DataPanelAnalitik;
+  unduh?: ReactNode;
   galat: {
     hadir: string | null;
     setoran: string | null;
@@ -139,6 +140,7 @@ function SatuPeriode({
 
 export default function PanelAnalitik({
   data,
+  unduh,
   galat,
   muatUlang,
   semester,
@@ -208,6 +210,7 @@ export default function PanelAnalitik({
           </div>
         ))}
       </div>
+      {unduh}
       <div className="analitik-kisi">
         <KartuAnalitik
           judul="Kehadiran per pekan"

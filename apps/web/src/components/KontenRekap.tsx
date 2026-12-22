@@ -1,6 +1,7 @@
 "use client";
 import TombolLaporan from "@/components/TombolLaporan";
 import PilihCari from "@/components/PilihCari";
+import ui from "@/app/keuangan-laporan-ui.module.css";
 import { rekapSantriLaporan, rekapKelasLaporan, grafikHifzhLaporan } from "@/lib/laporan-bagian";
 import { bagian } from "@/lib/laporan-unduh";
 import { RangkaKartu, RangkaGrafik } from "@/components/Muat";
@@ -250,7 +251,7 @@ function TabelSantri({ baris }: { baris: RekapSantriInti[] }) {
     return <p>Belum ada baris rekap pada periode ini.</p>;
   }
   return (
-    <div className="tabel-bungkus tabel-adaptif laporan-tabel">
+    <div className="tabel-bungkus tabel-adaptif laporan-tabel rekap-tabel">
       <table style={gayaTabel}>
         <thead>
           <tr>
@@ -324,7 +325,7 @@ function TabelKelas({ baris }: { baris: RekapSantriInti[] }) {
   const ringkasan = useMemo(() => ringkasPerKelas(baris), [baris]);
   if (ringkasan.length === 0) return null;
   return (
-    <div className="tabel-bungkus tabel-adaptif laporan-tabel">
+    <div className="tabel-bungkus tabel-adaptif laporan-tabel rekap-tabel">
       <table style={gayaTabel}>
         <thead>
           <tr>
@@ -533,13 +534,7 @@ export default function KontenRekap() {
             keterangan); peran bersesi ganda mendapat pemindah
             Semua/Hifzh/Diniyyah agar tabel tidak tercampur. */}
         <div
-          style={{
-            display: "flex",
-            gap: 10,
-            flexWrap: "wrap",
-            alignItems: "center",
-            marginBottom: 12,
-          }}
+          className={ui.recapFilters}
         >
           {sesiKunci ? (
             <span className="lencana lencana--besar lencana--netral">
@@ -572,13 +567,7 @@ export default function KontenRekap() {
           )}
         </div>
         <div
-          style={{
-            display: "flex",
-            gap: 10,
-            flexWrap: "wrap",
-            alignItems: "center",
-            marginBottom: 12,
-          }}
+          className={ui.recapFilters}
         >
           <div className="segmen" role="group" aria-label="Mode rekap">
             <button
@@ -597,9 +586,9 @@ export default function KontenRekap() {
             </button>
           </div>
           {modeRekap === "pekanan" ? (
-            <PilihCari ariaLabel="Pilih pekan" style={{width:"auto",minWidth:230}} nilai={pekanTerpilih} onUbah={setPekanTerpilih} placeholder="Ketik tanggal pekan…" opsi={daftarPekan.map(p=>({nilai:p,label:`Pekan mulai ${formatTanggal(p)}`}))} />
+            <PilihCari ariaLabel="Pilih pekan" style={{width:"100%",minWidth:0}} nilai={pekanTerpilih} onUbah={setPekanTerpilih} placeholder="Ketik tanggal pekan…" opsi={daftarPekan.map(p=>({nilai:p,label:`Pekan mulai ${formatTanggal(p)}`}))} />
           ) : (
-            <PilihCari ariaLabel="Pilih semester" style={{width:"auto",minWidth:230}} nilai={semesterTerpilih} onUbah={setSemesterTerpilih} placeholder="Ketik nama semester…" opsi={daftarSemester.map(s=>({nilai:s.id,label:s.nama}))} />
+            <PilihCari ariaLabel="Pilih semester" style={{width:"100%",minWidth:0}} nilai={semesterTerpilih} onUbah={setSemesterTerpilih} placeholder="Ketik nama semester…" opsi={daftarSemester.map(s=>({nilai:s.id,label:s.nama}))} />
           )}
         </div>
 
@@ -619,8 +608,7 @@ export default function KontenRekap() {
       {tampilGrafikHifzh && (
       <section className="kartu laporan-bagian">
         <h2>Grafik perkembangan hifzh</h2>
-        <TombolLaporan laporan={{judul:"Perkembangan hifzh",cakupan:modeGrafik==="mingguan"?"Mingguan":"Bulanan",contoh:sumberContoh,bagian:[grafikHifzhLaporan(grafik[modeGrafik])]}} nonaktif={!grafik[modeGrafik].length||(!peran&&!sumberContoh)}/>
-        <div style={{ marginBottom: 12 }}>
+        <div className={ui.recapFilters}>
           <div className="segmen" role="group" aria-label="Mode grafik">
             <button
               type="button"
@@ -638,6 +626,7 @@ export default function KontenRekap() {
             </button>
           </div>
         </div>
+        <TombolLaporan laporan={{judul:"Perkembangan hifzh",cakupan:modeGrafik==="mingguan"?"Mingguan":"Bulanan",contoh:sumberContoh,bagian:[grafikHifzhLaporan(grafik[modeGrafik])]}} nonaktif={!grafik[modeGrafik].length||(!peran&&!sumberContoh)}/>
         <div
           style={{
             display: "flex",
