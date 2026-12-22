@@ -114,7 +114,8 @@ export default function DetailInformasi({ id }: { id: string }) {
           </button>
         </p>
       ) : !data ? (
-        <div className="informasi-kosong">
+        <div className="informasi-kosong" role="status">
+          <Ikon nama="catatan" ukuran={28} />
           <strong>Informasi tidak tersedia.</strong>
           <p>
             Informasi mungkin sudah berakhir, ditarik, atau tidak ditujukan
@@ -129,7 +130,7 @@ export default function DetailInformasi({ id }: { id: string }) {
               Anda.
             </p>
           )}
-          <TombolLaporan laporan={{judul:data.judul,cakupan:data.tanggal+" · "+data.kategori,catatan:"Isi teks informasi; lampiran gambar tidak disertakan.",bagian:[informasiLaporan([data])]}}/>
+
           <KartuInformasi data={data} detail />
           {data.untuk_saya && (data.wajib_konfirmasi || data.dibaca_pada) && (
             <div className="informasi-konfirmasi">
@@ -175,14 +176,15 @@ export default function DetailInformasi({ id }: { id: string }) {
               </button>
             </p>
           )}
+          <TombolLaporan laporan={{judul:data.judul,cakupan:data.tanggal+" · "+data.kategori,catatan:"Isi teks informasi; lampiran gambar tidak disertakan.",bagian:[informasiLaporan([data])]}}/>
           {admin && (
             <div className="informasi-konfirmasi">
               <h2>Ringkasan pembacaan</h2>
               {stat ? (
-                <p>
-                  {stat.dibaca} akun sudah membaca · {stat.dikonfirmasi} akun
-                  mengonfirmasi versi ini.
-                </p>
+                <div className="informasi-stat-baca">
+                  <div><span>Sudah membaca</span><strong>{stat.dibaca}</strong></div>
+                  <div><span>Mengonfirmasi</span><strong>{stat.dikonfirmasi}</strong></div>
+                </div>
               ) : (
                 <p className="catatan-kaki">
                   Ringkasan belum tersedia.{" "}

@@ -1,5 +1,5 @@
 "use client";
-import { PenandaMuat, Putaran } from "@/components/Muat";
+import { PenandaMuat, Putaran, RangkaDaftar } from "@/components/Muat";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import KopLayanan from "@/components/KopLayanan";
 import { Ikon } from "@/components/Ikon";
@@ -280,7 +280,7 @@ export default function KelolaBanner() {
                   {sibuk && <Putaran />}{" "}
                   {sibuk ? "Menyimpan…" : "Simpan banner"}
                 </button>
-                <button type="button" onClick={() => setEditor(undefined)}>
+                <button type="button" className="tombol tombol-sekunder" onClick={() => setEditor(undefined)}>
                   Batal
                 </button>
               </div>
@@ -320,14 +320,14 @@ export default function KelolaBanner() {
           daftar kelola menampilkan 20 banner per halaman. Banner diputar
           otomatis dan hanya menampilkan gambar.
         </p>
-        {muat && <PenandaMuat teks="Memuat banner…" />}
+        {muat && <div role="status" aria-label="Memuat banner" aria-busy="true"><RangkaDaftar jumlah={2} /></div>}
         {editor === undefined && galat && (
           <p role="alert" className="pesan-galat">
             {galat}
           </p>
         )}
         {!muat && !galat && !data.length && (
-          <p>Belum ada banner pada pilihan ini.</p>
+          <div className="informasi-kosong" role="status"><Ikon nama="gambar" ukuran={28}/><strong>Belum ada banner</strong><p>{arsip ? "Banner yang diarsipkan akan muncul di sini." : "Tambahkan banner untuk menayangkan gambar pada Beranda."}</p></div>
         )}
         <div className="pondok-daftar">
           {data.slice(0, 20).map((b) => (
@@ -343,13 +343,13 @@ export default function KelolaBanner() {
               <div className="banner-status"><small>Urutan {b.urutan}</small><span className={`lencana ${b.tayang && !arsip ? "lencana--hadir" : "lencana--netral"}`}>{arsip ? "Diarsipkan" : b.tayang ? "Tayang" : "Tidak tayang"}</span></div>
               <div className="izin-tindakan">
                 {!arsip && (
-                  <button disabled={sibuk} onClick={() => buka(b)}>
+                  <button className="tombol tombol-sekunder" disabled={sibuk} onClick={() => buka(b)}>
                     Ubah / ganti gambar
                   </button>
                 )}
                 <button
                   disabled={sibuk}
-                  className={arsip ? "" : "spp-bahaya"}
+                  className={arsip ? "tombol tombol-sekunder" : "tombol tombol-sekunder spp-bahaya"}
                   onClick={() => hapus(b)}
                 >
                   {arsip ? "Pulihkan" : "Hapus"}
@@ -358,8 +358,9 @@ export default function KelolaBanner() {
             </article>
           ))}
         </div>
-        <nav className="izin-paginasi" aria-label="Halaman banner">
+        {(halaman > 0 || data.length > 20) && <nav className="izin-paginasi" aria-label="Halaman banner">
           <button
+            className="tombol tombol-sekunder"
             disabled={muat || halaman === 0}
             onClick={() => setHalaman((v) => v - 1)}
           >
@@ -367,12 +368,13 @@ export default function KelolaBanner() {
           </button>
           <span>Halaman {halaman + 1}</span>
           <button
+            className="tombol tombol-sekunder"
             disabled={muat || data.length <= 20}
             onClick={() => setHalaman((v) => v + 1)}
           >
             Berikutnya
           </button>
-        </nav>
+        </nav>}
       </section>
     </div>
   );

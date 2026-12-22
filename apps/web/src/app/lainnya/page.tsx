@@ -1,7 +1,7 @@
 "use client";
 import ui from "../pendukung-ui.module.css";
 import { Ikon } from "@/components/Ikon";
-import { PenandaMuat } from "@/components/Muat";
+import { RangkaDaftar } from "@/components/Muat";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -69,12 +69,13 @@ export default function Lainnya() {
       <p className="subjudul">Temukan fitur yang tersedia untuk akun Anda.</p></div></header>
       {!peran &&
         (galat ? (
-          <p role="status">{galat}</p>
+          <div className="informasi-kosong" role="alert"><strong>Akses belum dapat dimuat</strong><p>{galat}</p><button type="button" className="tombol tombol-sekunder" onClick={()=>window.location.reload()}>Muat ulang</button></div>
         ) : (
-          <PenandaMuat teks="Memuat akses akun…" />
+          <div role="status" aria-label="Memuat akses akun" aria-busy="true"><RangkaDaftar jumlah={4} /></div>
         ))}
       {peran && <div className={ui.menuSearch}><label>Cari fitur<input type="search" placeholder="Nama fitur atau modul" value={cari} onChange={e=>setCari(e.target.value)} /></label>{cari && <button type="button" className="tombol tombol-sekunder" onClick={()=>setCari("")}>Reset</button>}</div>}
-      {peran && hasil.every(k=>!k.items.length) && <p className="informasi-kosong" role="status">Tidak ada fitur yang cocok.</p>}
+      {peran && cari.trim() && <p className={ui.searchResult} role="status">{hasil.reduce((total,k)=>total+k.items.length,0)} fitur ditemukan</p>}
+      {peran && hasil.every(k=>!k.items.length) && <div className="informasi-kosong" role="status"><Ikon nama="cari" ukuran={28} /><strong>Tidak ada fitur yang cocok.</strong><p>Coba nama fitur atau modul lainnya.</p><button type="button" className="tombol tombol-sekunder" onClick={()=>setCari("")}>Tampilkan semua fitur</button></div>}
       {hasil.filter(k=>k.items.length>0).map((k) => (
         <section className="fitur-kelompok" key={k.judul}>
           <h2>{k.judul}</h2>

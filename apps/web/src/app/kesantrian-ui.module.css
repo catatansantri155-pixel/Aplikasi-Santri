@@ -208,3 +208,21 @@
  .root .calendarFilters { grid-template-columns:repeat(2,minmax(0,1fr)); }
  .root .students { grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); }
 }
+
+/* Kalender: keep month navigation and day grid compact, without changing other modules. */
+.calendarMonthHead { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+.calendarMonthHead > h2 { flex:1 1 100px; min-width:0; }
+.calendarMonthHead :global(.pondok-aksi) { flex:none; }
+:global(.kerangka[data-halaman="kalender"] .konten) .root :global(.kal-kisi) button { justify-content:center; align-items:center; gap:2px; font-variant-numeric:tabular-nums; }
+:global(.kerangka[data-halaman="kalender"] .konten) .root :global(.kal-kisi) button[data-hari-ini=true] { border-color:var(--ui-accent); font-weight:600; }
+:global(.kerangka[data-halaman="kalender"] .konten) .root :global(.kal-kisi) button:disabled { background:transparent; border-color:transparent; }
+:global(.kerangka[data-halaman="kalender"] .konten) .root :global(.kal-kisi) small { color:var(--ui-accent); font-size:var(--ui-size-caption); line-height:1; }
+:global(.kerangka[data-halaman="kalender"] .konten) .root :global(.kal-hari) { gap:3px; }
+@media(max-width:365px) {
+ .calendarMonthHead > h2 { flex-basis:100%; }
+ .calendarMonthHead :global(.pondok-aksi) { justify-content:flex-start; }
+}
+/* Legacy tablet margin plus a 100% flex basis overflowed the calendar header. */
+@media(max-width:900px) {
+ :global(.kerangka[data-halaman="kalender"] .konten) .root :global(.layanan-aksi-utama) { flex:1 1 100%; margin:0; max-width:100%; }
+}
