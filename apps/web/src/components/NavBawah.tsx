@@ -13,6 +13,7 @@
  *                    Kehadiran · Akun
  * - pengajar diniyyah: Beranda · Santri · Nilai→/diniyyah ·
  *                      Kehadiran · Akun
+ * - pengajar ekstrakurikuler: Beranda · Santri · Nilai→/ekstrakurikuler · Kehadiran · Akun
  * - musyrif        : Beranda · Santri · Catatan · Olahraga · Akun
  * Slot terakhir kini AKUN (arahan user 4 Nov 2026: "tombol menu
  * hapus aja, ganti akun") — halaman Menu gugur karena kisi modul
@@ -83,6 +84,14 @@ function slotUntukStaf(peran: Peran): SlotNav[] {
         SLOT_BERANDA,
         SLOT_SANTRI,
         { href: "/diniyyah", label: "Nilai", ikon: "diniyyah" },
+        SLOT_KEHADIRAN,
+        SLOT_AKUN,
+      ];
+    case PERAN.PENGAJAR_EKSTRAKURIKULER:
+      return [
+        SLOT_BERANDA,
+        SLOT_SANTRI,
+        { href: "/ekstrakurikuler", label: "Nilai", ikon: "bintang" },
         SLOT_KEHADIRAN,
         SLOT_AKUN,
       ];

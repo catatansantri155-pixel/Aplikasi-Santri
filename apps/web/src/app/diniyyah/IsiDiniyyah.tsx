@@ -51,7 +51,6 @@ import {
   useEffect,
   useMemo,
   useState,
-  type CSSProperties,
 } from "react";
 import Link from "next/link";
 import { Ikon } from "@/components/Ikon";
@@ -87,29 +86,10 @@ import {
   type SemesterRef,
 } from "@/lib/data/diniyyah";
 
-const GAYA_PILIH: CSSProperties = {
-  minHeight: 44,
-  padding: "9px 11px",
-  fontSize: "var(--ui-size-input)",
-  fontWeight: 400,
-  fontFamily: "inherit",
-  lineHeight: 1.5,
-  minWidth: 0,
-  maxWidth: "100%",
-  border: "1px solid var(--masukan)",
-  borderRadius: "var(--ui-radius-control)",
-  background: "var(--permukaan)",
-};
-
 function tanggalHariIni(): string {
   const d = new Date();
   const dua = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${dua(d.getMonth() + 1)}-${dua(d.getDate())}`;
-}
-
-/** Label mapel — daftar mapel kini terkelola dari aplikasi. */
-function LabelMapel({ mapel }: { mapel: string }) {
-  return <>{mapel}</>;
 }
 
 export type TabDiniyyah = "harian" | "ujian" | "ringkasan";
@@ -649,7 +629,6 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
         Nilai harian dan nilai ujian semester gasal dan genap beserta
         rata-ratanya.
       </p></div></header>
-      {santriTerpilih&&<TombolLaporan laporan={{judul:"Nilai diniyyah "+santriTerpilih.nama,cakupan:santriTerpilih.kelasNama+" · seluruh mata pelajaran",contoh:sumberContoh,catatan:"Rata-rata gabungan memakai rumus sementara.",bagian:[nilaiHarianLaporan(harian.filter(r=>r.santriId===santriId),[santriTerpilih]),nilaiUjianLaporan(ujian.filter(r=>r.santriId===santriId),[santriTerpilih])]}} muat={async()=>{const [h,u]=await Promise.all([ambilNilaiHarianSantri(santriTerpilih.id),ambilNilaiUjianSantri(santriTerpilih.id)]);return {judul:"Nilai diniyyah "+santriTerpilih.nama,cakupan:santriTerpilih.kelasNama+" · seluruh mata pelajaran",contoh:h.sumberContoh||u.sumberContoh,catatan:"Rata-rata gabungan memakai rumus sementara.",bagian:[nilaiHarianLaporan(h.data,[santriTerpilih]),nilaiUjianLaporan(u.data,[santriTerpilih]),ringkasanMapelLaporan(hitungRingkasanMapel(h.data,u.data,namaMapelAktif),santriTerpilih)]}}} nonaktif={!muatSelesai||!!galatMuat}/>}
 
 
       {galatMuat && (
@@ -675,21 +654,15 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
       <div className={styles.panel}>
         {/* ------------ Pilih santri & mapel ------------ */}
         <section className={`kartu diniyyah-bagian ${styles.card}`}>
-          <h2>Santri & mata pelajaran</h2>
+          <h2>{tab === "ringkasan" ? "Pilih santri" : "Santri & mata pelajaran"}</h2>
           <div className="formulir" style={{ maxWidth: "100%" }}>
             <label>
               Santri
               <PilihCari ariaLabel="Santri" nilai={santriId} onUbah={setSantriId} placeholder={semuaSantri.length===0?"Belum ada santri":"Ketik nama atau NIS…"} opsi={[{nilai:"",label:semuaSantri.length===0?"Belum ada santri":"Pilih santri…"},...semuaSantri.map(s=>({nilai:s.id,label:`${s.nama} — Kelas ${s.kelasTingkat}`,cari:`${s.nis??""} ${s.namaAyahWali} ${s.kelasNama}`}))]} />
             </label>
-            <div>
-              <span
-                style={{
-                  display: "block",
-                  fontSize: "calc(13px * var(--skala-teks, 1))",
-                  fontWeight: 600,
-                  marginBottom: 6,
-                }}
-              >
+            {tab !== "ringkasan" && (
+            <div className={styles.field}>
+              <span>
                 Mata pelajaran
               </span>
               <div
@@ -710,6 +683,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
                 ))}
               </div>
             </div>
+            )}
           </div>
 
         </section>
@@ -718,15 +692,17 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
         {tab === "harian" && (
           <section className={`kartu diniyyah-bagian ${styles.card}`}>
             <h2>Nilai harian</h2>
-            <p>
-              Satu nilai per tanggal dan mata pelajaran. Data pada tanggal yang sama akan diperbarui.
-            </p>
+            <p className={styles.meta}>Satu nilai per tanggal dan mapel. Menyimpan ulang akan memperbarui nilai.</p>
             {pantauanAdmin ? (
               <p className="catatan-pantauan" role="note">
                 {pesanModePantauan("pengajar diniyyah")}
               </p>
             ) : (
               <div className="formulir" style={{ maxWidth: "100%" }}>
+                <div className={styles.gradeContext}>
+                  <span>Santri</span><strong>{santriTerpilih ? `${santriTerpilih.nama} · Kelas ${santriTerpilih.kelasTingkat}` : "Belum dipilih"}</strong>
+                  <span>Mata pelajaran</span><strong>{mapel}</strong>
+                </div>
                 <label>
                   Tanggal
                   <input
@@ -736,7 +712,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
                   />
                 </label>
                 <label>
-                  Mapel terpilih: <LabelMapel mapel={mapel} />
+                  Nilai (0–100)
                   <input
                     type="number"
                     min={0}
@@ -760,19 +736,6 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
                     akan memperbaruinya.
                   </p>
                 )}
-                <p className="catatan-kaki" style={{ margin: 0 }}>
-                  {santriTerpilih ? (
-                    <>
-                      Santri terpilih:{" "}
-                      <strong>
-                        {santriTerpilih.nama} — Kelas{" "}
-                        {santriTerpilih.kelasTingkat}
-                      </strong>
-                    </>
-                  ) : (
-                    "Pilih santri terlebih dahulu — nilai tidak akan tersimpan sebelum santri dipilih."
-                  )}
-                </p>
                 <button
                   type="button"
                   className="tombol"
@@ -788,11 +751,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
               </div>
             )}
             {pesanHarian && (
-              <p
-                className="catatan-kaki"
-                role="status"
-                style={{ marginTop: 10 }}
-              >
+              <p className={styles.gradeFeedback} data-error={!pesanHarian.startsWith("Tersimpan:")} role={pesanHarian.startsWith("Tersimpan:") ? "status" : "alert"}>
                 {pesanHarian}
               </p>
             )}
@@ -803,10 +762,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
         {tab === "ujian" && (
           <section className={`kartu diniyyah-bagian ${styles.card}`}>
             <h2>Nilai ujian semester</h2>
-            <p>
-              Nilai ujian per mapel untuk semester gasal atau genap
-              {santriTerpilih ? ` — santri: ${santriTerpilih.nama}` : ""}.
-            </p>
+            <p className={styles.meta}>Nilai per mapel untuk semester gasal atau genap.</p>
             {semesterBelumAda && (
               <p>
                 <strong>Belum ada data semester.</strong> Semester gasal/genap
@@ -821,12 +777,16 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
               </p>
             ) : (
               <div className="formulir" style={{ maxWidth: "100%" }}>
+                <div className={styles.gradeContext}>
+                  <span>Santri</span><strong>{santriTerpilih ? `${santriTerpilih.nama} · Kelas ${santriTerpilih.kelasTingkat}` : "Belum dipilih"}</strong>
+                  <span>Mata pelajaran</span><strong>{mapel}</strong>
+                </div>
                 <label>
                   Semester
                   <PilihCari ariaLabel="Semester" disabled={daftarSemester.length===0} nilai={semesterUjianId} onUbah={setSemesterUjianId} placeholder={daftarSemester.length===0?"Belum ada semester":"Ketik nama semester…"} opsi={daftarSemester.map(s=>({nilai:s.id,label:`${s.nama} — ${s.tahunAjaran} (${LABEL_SEMESTER[s.jenis]})`}))} />
                 </label>
                 <label>
-                  Mapel terpilih: <LabelMapel mapel={mapel} />
+                  Nilai (0–100)
                   <input
                     type="number"
                     min={0}
@@ -852,19 +812,6 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
                     memperbaruinya.
                   </p>
                 )}
-                <p className="catatan-kaki" style={{ margin: 0 }}>
-                  {santriTerpilih ? (
-                    <>
-                      Santri terpilih:{" "}
-                      <strong>
-                        {santriTerpilih.nama} — Kelas{" "}
-                        {santriTerpilih.kelasTingkat}
-                      </strong>
-                    </>
-                  ) : (
-                    "Pilih santri terlebih dahulu — nilai tidak akan tersimpan sebelum santri dipilih."
-                  )}
-                </p>
                 <button
                   type="button"
                   className="tombol"
@@ -882,11 +829,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
               </div>
             )}
             {pesanUjian && (
-              <p
-                className="catatan-kaki"
-                role="status"
-                style={{ marginTop: 10 }}
-              >
+              <p className={styles.gradeFeedback} data-error={!pesanUjian.startsWith("Tersimpan:")} role={pesanUjian.startsWith("Tersimpan:") ? "status" : "alert"}>
                 {pesanUjian}
               </p>
             )}
@@ -923,20 +866,10 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
                 {harian.slice(0, 10).map((n) => (
                   <div
                     key={n.id}
-                    className={styles.gradeRow}
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      gap: 10,
-                      flexWrap: "wrap",
-                      paddingBottom: 6,
-                      borderBottom: "1px solid var(--garis)",
-                      fontSize: "calc(13px * var(--skala-teks, 1))",
-                    }}
+                    className={styles.gradeHistoryRow}
                   >
                     <span>
-                      {n.tanggal} · <LabelMapel mapel={n.mapel} />
+                      <strong>{n.mapel}</strong><small className={styles.meta}>{n.tanggal}</small>
                     </span>
                     {editHarianId === n.id ? (
                       <span
@@ -1026,21 +959,10 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
                 {ujian.map((u) => (
                   <div
                     key={u.id}
-                    className={styles.gradeRow}
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      gap: 10,
-                      flexWrap: "wrap",
-                      paddingBottom: 6,
-                      borderBottom: "1px solid var(--garis)",
-                      fontSize: "calc(13px * var(--skala-teks, 1))",
-                    }}
+                    className={styles.gradeHistoryRow}
                   >
                     <span>
-                      {u.semesterNama} ({LABEL_SEMESTER[u.jenisSemester]}) ·{" "}
-                      <LabelMapel mapel={u.mapel} />
+                      <strong>{u.mapel}</strong><small className={styles.meta}>{u.semesterNama} · {LABEL_SEMESTER[u.jenisSemester]}</small>
                     </span>
                     {editUjianId === u.id ? (
                       <span
@@ -1123,6 +1045,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
           </section>
         )}
       </div>
+      {santriTerpilih&&<TombolLaporan laporan={{judul:"Nilai diniyyah "+santriTerpilih.nama,cakupan:santriTerpilih.kelasNama+" · seluruh mata pelajaran",contoh:sumberContoh,catatan:"Rata-rata gabungan memakai rumus sementara.",bagian:[nilaiHarianLaporan(harian.filter(r=>r.santriId===santriId),[santriTerpilih]),nilaiUjianLaporan(ujian.filter(r=>r.santriId===santriId),[santriTerpilih])]}} muat={async()=>{const [h,u]=await Promise.all([ambilNilaiHarianSantri(santriTerpilih.id),ambilNilaiUjianSantri(santriTerpilih.id)]);return {judul:"Nilai diniyyah "+santriTerpilih.nama,cakupan:santriTerpilih.kelasNama+" · seluruh mata pelajaran",contoh:h.sumberContoh||u.sumberContoh,catatan:"Rata-rata gabungan memakai rumus sementara.",bagian:[nilaiHarianLaporan(h.data,[santriTerpilih]),nilaiUjianLaporan(u.data,[santriTerpilih]),ringkasanMapelLaporan(hitungRingkasanMapel(h.data,u.data,namaMapelAktif),santriTerpilih)]}}} nonaktif={!muatSelesai||!!galatMuat}/>}
           {/* Kelola mata pelajaran — hanya admin & pengajar diniyyah
               (mode contoh: boleh, datanya fiktif). Ditaruh sebagai
               rincian terlipat agar kartu kerja harian tetap ringkas. */}

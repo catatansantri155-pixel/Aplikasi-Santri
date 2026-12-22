@@ -416,11 +416,9 @@ function IsiHalamanKehadiran() {
       )}
       <header className="master-modul-hero"><div><h1 className="judul-halaman">Kehadiran</h1>
       <p className="subjudul">
-        {sesiBoleh.length > 1
-          ? `Isi kehadiran santri untuk sesi ${sesiBoleh
-              .map((jenis) => LABEL_SESI[jenis].toLowerCase())
-              .join(", ")}.`
-          : `Isi kehadiran santri untuk sesi ${LABEL_SESI[sesiEfektif].toLowerCase()} — sesuai peran Anda.`}
+        {pantauanAdmin
+          ? "Pantau kehadiran santri dan ajukan revisi status."
+          : `Catat kehadiran santri untuk sesi ${LABEL_SESI[sesiEfektif].toLowerCase()}.`}
       </p></div></header>
 
       {galatMuat && (
@@ -456,7 +454,7 @@ function IsiHalamanKehadiran() {
         </label>
         <div className={styles.field}><span>Sesi</span>
         {sesiBoleh.length > 1 ? (
-          <div className={styles.choiceGrid} role="group" aria-label="Jenis sesi">
+          <div className={`${styles.choiceGrid} ${styles.sessionChoices}`} role="group" aria-label="Jenis sesi">
             {sesiBoleh.map((jenis) => (
               <button
                 key={jenis}
@@ -469,9 +467,7 @@ function IsiHalamanKehadiran() {
             ))}
           </div>
         ) : (
-          <span className="lencana lencana--besar lencana--netral">
-            Sesi {LABEL_SESI[sesiEfektif]}
-          </span>
+          <div className={styles.sessionReadOnly}><Ikon nama="jam" ukuran={18} />{LABEL_SESI[sesiEfektif]}</div>
         )}
         </div>
         <label className={styles.field}>Slot jadwal
@@ -505,6 +501,7 @@ function IsiHalamanKehadiran() {
           TETAP terlihat dengan konfirmasi yang menyebut jumlah
           tertimpa (pengecualian user). */}
       <section className={styles.card} aria-label="Ringkasan status">
+        <div className={styles.gradeSectionHead}><h2>Ringkasan kelas {tingkat}</h2><span>{santriKelas.length} santri</span></div>
         <div className={styles.statusGrid}>
           {STATUS_KEHADIRAN.map((st) => (
             <div key={st} className={`${styles.statusTile} lencana--${st}`}>
@@ -513,10 +510,11 @@ function IsiHalamanKehadiran() {
             </div>
           ))}
         </div>
-        {!pantauanAdmin && <div className={styles.actions}>
+        {!pantauanAdmin && <div className={styles.attendanceBulk}>
           <button
             type="button"
             className="tombol tombol-sekunder"
+            disabled={sedangMenyimpan || !idBisaDiubah.some((id) => !pilihan[id])}
             onClick={() => {
               setPilihan((lama) => isiKosongSebagaiHadir(lama, idBisaDiubah));
               setKotor(true);
@@ -527,6 +525,7 @@ function IsiHalamanKehadiran() {
           <button
             type="button"
             className={`tombol tombol-sekunder ${styles.danger}`}
+            disabled={sedangMenyimpan || idBisaDiubah.length === 0}
             onClick={() => {
               const tertimpa = hitungTertimpa(pilihan, idBisaDiubah);
               if (
@@ -558,7 +557,6 @@ function IsiHalamanKehadiran() {
             : ""}{" "}
 
         </p>
-        <TombolLaporan saring laporan={{judul:"Kehadiran kelas "+tingkat,cakupan:tanggal+" · "+LABEL_SESI[sesiEfektif]+(jadwalTerpilih?" · "+jadwalTerpilih.jamLabel:""),contoh:sumberContoh,catatan:"Hanya status yang tersimpan di database; perubahan formulir belum disimpan tidak ikut.",bagian:[kehadiranLaporan(barisTersimpan.filter(b=>santriKelas.some(s=>s.id===b.santriId)&&b.tanggal===tanggal&&b.sesiJenis===sesiEfektif&&(!jadwalId||b.jadwalId===jadwalId)),santriKelas)]}} muat={async()=>{const hasil=await ambilKehadiran(tanggal,sesiEfektif,jadwalId??undefined);return {judul:"Kehadiran kelas "+tingkat,cakupan:tanggal+" · "+LABEL_SESI[sesiEfektif]+(jadwalTerpilih?" · "+jadwalTerpilih.jamLabel:""),contoh:hasil.sumberContoh,catatan:"Hanya status tersimpan.",bagian:[kehadiranLaporan(hasil.data.filter(b=>santriKelas.some(s=>s.id===b.santriId)),santriKelas)]}}} nonaktif={!profilDimuat||!!galatMuat||!santriKelas.length}/>
         <div className={styles.progressHead}><strong>{jumlahTerisi} dari {santriKelas.length} santri terisi</strong><span>{jumlahBelumDiisi} belum diisi</span></div>
         <progress className={styles.progress} aria-label="Progres pencatatan kelas" value={jumlahTerisi} max={santriKelas.length || 1} />
         {pantauanAdmin && (
@@ -595,9 +593,7 @@ function IsiHalamanKehadiran() {
                   </div>
                 </div>
                 {bacaSaja ? (
-                  <div
-                    style={{ display: "flex", alignItems: "center", gap: 8 }}
-                  >
+                  <div className={styles.attendanceReadOnly}>
                     {statusTersimpan !== undefined ? (
                       <>
                         <span
@@ -606,14 +602,14 @@ function IsiHalamanKehadiran() {
                           {LABEL_STATUS[statusTersimpan as StatusKehadiran]}
                         </span>
                         <span
-                          style={{ color: "var(--teks-redup)", fontSize: 13 }}
+                          className={styles.meta}
                         >
                           Tersimpan
                         </span>
                       </>
                     ) : (
                       <span
-                        style={{ color: "var(--teks-redup)", fontSize: 13 }}
+                        className={styles.meta}
                       >
                         Belum diisi
                       </span>
@@ -635,6 +631,7 @@ function IsiHalamanKehadiran() {
                           aria-pressed={terpilih}
                           aria-label={LABEL_STATUS[st]}
                           title={LABEL_STATUS[st]}
+                          disabled={sedangMenyimpan}
                           onClick={() => {
                             setPilihan((lama) => ({ ...lama, [s.id]: st }));
                             setKotor(true);
@@ -652,7 +649,7 @@ function IsiHalamanKehadiran() {
               </div>
             );
           })}
-          {santriKelas.length === 0 && <p>Belum ada santri pada kelas ini.</p>}
+          {santriKelas.length === 0 && <div className={styles.empty}><Ikon nama="santri" ukuran={26} /><strong>Belum ada santri</strong><p>Pilih kelas lain yang tersedia.</p></div>}
         </div>
 
         {!pantauanAdmin && (
@@ -684,6 +681,8 @@ function IsiHalamanKehadiran() {
           </p>
         )}
       </section>
+
+        <TombolLaporan saring laporan={{judul:"Kehadiran kelas "+tingkat,cakupan:tanggal+" · "+LABEL_SESI[sesiEfektif]+(jadwalTerpilih?" · "+jadwalTerpilih.jamLabel:""),contoh:sumberContoh,catatan:"Hanya status yang tersimpan di database; perubahan formulir belum disimpan tidak ikut.",bagian:[kehadiranLaporan(barisTersimpan.filter(b=>santriKelas.some(s=>s.id===b.santriId)&&b.tanggal===tanggal&&b.sesiJenis===sesiEfektif&&(!jadwalId||b.jadwalId===jadwalId)),santriKelas)]}} muat={async()=>{const hasil=await ambilKehadiran(tanggal,sesiEfektif,jadwalId??undefined);return {judul:"Kehadiran kelas "+tingkat,cakupan:tanggal+" · "+LABEL_SESI[sesiEfektif]+(jadwalTerpilih?" · "+jadwalTerpilih.jamLabel:""),contoh:hasil.sumberContoh,catatan:"Hanya status tersimpan.",bagian:[kehadiranLaporan(hasil.data.filter(b=>santriKelas.some(s=>s.id===b.santriId)),santriKelas)]}}} nonaktif={!profilDimuat||!!galatMuat||!santriKelas.length}/>
 
       {/* ------------ Revisi — KHUSUS ADMIN ------------ */}
       {adalahAdmin ? (

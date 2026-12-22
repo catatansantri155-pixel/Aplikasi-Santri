@@ -1,16 +1,18 @@
-/**
- * Halaman Ekstrakurikuler — meniru struktur app/diniyyah/page.tsx.
- *
- * Gerbang peran modul (src/lib/akses.ts): hanya admin & pengajar
- * ekstrakurikuler yang melihat isi halaman ini.
- */
+/** Halaman Ekstrakurikuler — tab mengikuti query URL seperti Diniyyah. */
 import PenjagaModul from "@/components/PenjagaModul";
-import IsiHalamanEkstrakurikuler from "./IsiEkstrakurikuler";
+import IsiHalamanEkstrakurikuler, { type TabEkstrakurikuler } from "./IsiEkstrakurikuler";
 
-export default function HalamanEkstrakurikuler() {
+export default async function HalamanEkstrakurikuler({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string | string[] }>;
+}) {
+  const { tab: mentah } = await searchParams;
+  const tab: TabEkstrakurikuler | null =
+    mentah === "harian" || mentah === "ujian" || mentah === "ringkasan" ? mentah : null;
   return (
     <PenjagaModul modul="ekstrakurikuler">
-      <IsiHalamanEkstrakurikuler />
+      <IsiHalamanEkstrakurikuler tab={tab} />
     </PenjagaModul>
   );
 }

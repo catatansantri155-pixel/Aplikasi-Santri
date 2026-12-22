@@ -222,3 +222,62 @@
  .record,.record:first-child,.record:last-child { padding:12px; background:var(--permukaan); border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); }
  .saveInner { grid-template-columns:minmax(0,1fr) minmax(140px,auto); align-items:center; }
 }
+
+/* Audit 22 Des, tahap 3 — localized academic workflow refinements. */
+.gradeSectionHead { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px 8px; min-width:0; }
+.gradeSectionHead > span { color:var(--teks-redup); font-size:var(--ui-size-caption); }
+.gradeContext { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.8fr); align-items:baseline; gap:5px 8px; padding:10px 12px; border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); background:linear-gradient(145deg,var(--ui-accent-soft),var(--permukaan)); font-size:var(--ui-size-control); min-width:0; }
+.gradeContext > span { color:var(--teks-redup); font-size:var(--ui-size-caption); }
+.gradeContext > strong { color:var(--teks); font-weight:600; overflow-wrap:anywhere; }
+.gradeContext > strong + span { margin-top:0; }
+:global(.kerangka[data-halaman] .konten) .root .gradeHistoryRow { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:8px; padding:10px 0; min-width:0; border-bottom:1px solid var(--ui-card-border); font-size:var(--ui-size-control); }
+.gradeHistoryRow > span:first-child { display:grid; gap:4px; min-width:0; overflow-wrap:anywhere; }
+.gradeHistoryRow > span:first-child strong { font-weight:600; }
+.gradeHistoryRow > span:nth-child(2) { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:6px; min-width:0; }
+.gradeHistoryRow > span:nth-child(2) > strong,.gradeValue { font-size:calc(19px * var(--skala-teks,1)); font-weight:600; color:var(--ui-accent); line-height:1.3; font-variant-numeric:tabular-nums; align-self:center; }
+.gradeHistoryRow :global(.tombol-kecil) { min-height:44px; white-space:nowrap; overflow-wrap:normal; }
+.gradeHistoryRow:last-child { border-bottom:0!important; }
+.bulkDetails { border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); background:var(--permukaan); min-width:0; }
+.bulkDetails summary { display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--ui-accent); padding:9px 11px; cursor:pointer; list-style:none; }
+.bulkDetails summary::-webkit-details-marker { display:none; }
+.bulkDetails summary svg { flex:none; }
+.bulkDetails[open] summary > svg { transform:rotate(90deg); }
+.bulkDetails > label,.bulkDetails > button { margin:8px !important; width:calc(100% - 16px)!important; }
+.manageDetails { margin:0!important; background:var(--permukaan); border:1px solid var(--ui-card-border); }
+.manageDetails summary { min-height:48px; padding-block:10px; }
+.attendanceBulk { display:grid; gap:8px; min-width:0; }
+.sessionReadOnly { display:flex; align-items:center; gap:7px; min-height:44px; padding:8px 10px; border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); background:var(--ui-accent-soft); color:var(--ui-accent); font-size:var(--ui-size-control); font-weight:500; }
+.sessionReadOnly svg { flex:none; }
+.sessionChoices { grid-auto-flow:row; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.sessionChoices > button:last-child:nth-child(odd) { grid-column:1/-1; }
+:global(.kerangka[data-halaman="kehadiran"] .konten) .root .sessionChoices button { overflow-wrap:normal; white-space:normal; }
+:global(.kerangka[data-halaman="kehadiran"] .konten) .root .statusGrid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.statusTile { border:1px solid color-mix(in srgb,currentColor 12%,transparent); }
+.statusTile span { white-space:nowrap; overflow-wrap:normal; }
+.attendanceReadOnly { display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; }
+:global(.kerangka[data-halaman="kehadiran"] .konten) .root :global(.pil-status-grup) { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; padding:4px; min-width:0; }
+:global(.kerangka[data-halaman="kehadiran"] .konten) .root :global(.pil-status) { min-width:0; padding:6px 1px; white-space:normal; }
+:global(.kerangka[data-halaman="kehadiran"] .konten) .root :global(.pil-status-label) { font-size:var(--ui-size-caption); white-space:nowrap; overflow-wrap:normal; }
+:global(.kerangka[data-halaman="diniyyah"] .konten) .root :global(.grup-chip) { grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr)); }
+:global(.kerangka[data-halaman="diniyyah"] .konten) .root :global(.chip) { min-height:44px; overflow-wrap:normal; word-break:normal; }
+@media(max-width:400px) {
+ :global(.kerangka[data-halaman="hifzh"] .konten) .root :global(.form-materi) > :nth-child(2) { grid-column:1/-1; }
+ .gradeHistoryRow > span:nth-child(2):has(button) { grid-column:1/-1; justify-content:flex-start; }
+ .gradeHistoryRow > span:nth-child(2):has(button) > strong { margin-right:auto; }
+}
+@media(max-width:365px) {
+ :global(.kerangka[data-halaman="kehadiran"] .konten) .root .statusGrid,
+ :global(.kerangka[data-halaman="kehadiran"] .konten) .root :global(.pil-status-grup) { grid-template-columns:repeat(6,minmax(0,1fr)); }
+ .statusGrid > div,:global(.kerangka[data-halaman="kehadiran"] .konten) .root :global(.pil-status) { grid-column:span 2; }
+ .statusGrid > div:nth-last-child(-n+2),:global(.kerangka[data-halaman="kehadiran"] .konten) .root :global(.pil-status:nth-last-child(-n+2)) { grid-column:span 3; }
+ :global(.kerangka[data-halaman="diniyyah"] .konten) .root :global(.grup-chip) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ :global(.kerangka[data-halaman="diniyyah"] .konten) .root :global(.chip:last-child:nth-child(odd)) { grid-column:1/-1; }
+}
+@media(min-width:768px) {
+ .gradeContext { grid-template-columns:minmax(0,1fr) minmax(0,2fr); align-items:baseline; gap:4px 12px; }
+ .gradeContext > strong + span { margin-top:0; }
+ .attendanceBulk { grid-template-columns:1fr 1fr; align-items:start; }
+}
+
+.gradeFeedback { padding:10px 12px; border-radius:var(--ui-radius-control); border:1px solid var(--ui-card-border); background:var(--ui-accent-soft); color:var(--ui-accent); font-size:var(--ui-size-control); line-height:1.5; }
+.gradeFeedback[data-error=true] { border-color:color-mix(in srgb,var(--status-alpa) 35%,var(--ui-card-border)); background:color-mix(in srgb,var(--status-alpa) 8%,var(--permukaan)); color:var(--status-alpa); }
