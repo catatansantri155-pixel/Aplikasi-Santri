@@ -1,12 +1,16 @@
 "use client";
 import PilihCari from "@/components/PilihCari";
+import Link from "next/link";
+import { Ikon } from "@/components/Ikon";
+import TombolLaporan from "@/components/TombolLaporan";
+import { bagian } from "@/lib/laporan-unduh";
 
 import styles from "../akademik-ui.module.css";
-import { Putaran } from "@/components/Muat";
+import { Putaran, RangkaKartu } from "@/components/Muat";
 
 /**
  * Isi Halaman Ekstrakurikuler (komponen klien) — meniru struktur
- * app/diniyyah/IsiDiniyyah.tsx yang disederhanakan (tanpa tab):
+ * app/diniyyah/IsiDiniyyah.tsx (tab Harian, Ujian, Ringkasan):
  * 1) Pilih santri (PilihCari) & kegiatan (PilihCari dari daftar
  *    terkelola, atau ketik bebas bila kegiatan belum terdaftar).
  * 2) Form nilai harian (tanggal + kegiatan + nilai) dan form nilai
@@ -25,7 +29,7 @@ import { Putaran } from "@/components/Muat";
  * dijalankan), lapisan data melempar pesan ramah yang ditampilkan
  * apa adanya; pilihan kegiatan sementara memakai daftar cadangan.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PenandaTahap from "@/components/PenandaTahap";
 import KartuGalat from "@/components/KartuGalat";
 import { ambilDaftarSantri, type Santri } from "@/lib/data/santri";
@@ -52,7 +56,7 @@ import {
 const PESAN_PANTAUAN_EKSTRAKURIKULER =
   "Mode pantauan admin — nilai dan kehadiran ekstrakurikuler " +
   "hanya diisi pengajar ekstrakurikuler; admin memantau daftar " +
-  "nilainya di bawah.";
+  "nilainya pada tab Ringkasan.";
 
 function tanggalHariIni(): string {
   const d = new Date();
@@ -65,7 +69,14 @@ function tanggalHariIni(): string {
  * dipasang page.tsx lewat PenjagaModul: halaman ini hanya dirender
  * untuk admin & pengajar ekstrakurikuler.
  */
-export default function IsiHalamanEkstrakurikuler() {
+export type TabEkstrakurikuler = "harian" | "ujian" | "ringkasan";
+const DAFTAR_TAB = [
+  { kunci: "harian", label: "Harian", ikon: "pena" },
+  { kunci: "ujian", label: "Ujian", ikon: "kehadiran" },
+  { kunci: "ringkasan", label: "Ringkasan", ikon: "grafik" },
+] as const;
+
+export default function IsiHalamanEkstrakurikuler({ tab }: { tab: TabEkstrakurikuler | null }) {
   const [semuaSantri, setSemuaSantri] = useState<Santri[]>([]);
   const [daftarSemester, setDaftarSemester] = useState<SemesterRef[]>([]);
   const [sumberContoh, setSumberContoh] = useState(false);
@@ -95,6 +106,8 @@ export default function IsiHalamanEkstrakurikuler() {
   const [harian, setHarian] = useState<NilaiHarianEkstrakurikuler[]>([]);
   const [ujian, setUjian] = useState<NilaiUjianEkstrakurikuler[]>([]);
   const [galatNilai, setGalatNilai] = useState<string | null>(null);
+  const [nilaiUntuk, setNilaiUntuk] = useState<string | null>(null);
+  const urutanMuatNilai = useRef(0);
 
   // Form nilai harian
   const [tanggalHarian, setTanggalHarian] = useState<string>(() =>
@@ -177,10 +190,14 @@ export default function IsiHalamanEkstrakurikuler() {
   }, [muatAwal]);
 
   const muatNilai = useCallback(async (id: string) => {
+    const urutan = ++urutanMuatNilai.current;
+    setNilaiUntuk(null);
+    setGalatNilai(null);
     if (!id) {
       setHarian([]);
       setUjian([]);
       setGalatNilai(null);
+      setNilaiUntuk("");
       return;
     }
     try {
@@ -188,15 +205,19 @@ export default function IsiHalamanEkstrakurikuler() {
         ambilNilaiHarianSantri(id),
         ambilNilaiUjianSantri(id),
       ]);
+      if (urutan !== urutanMuatNilai.current) return;
       setHarian(h.data);
       setUjian(u.data);
       setGalatNilai(null);
     } catch (e: unknown) {
+      if (urutan !== urutanMuatNilai.current) return;
       setHarian([]);
       setUjian([]);
       setGalatNilai(
         e instanceof Error ? e.message : "Gagal memuat nilai santri ini.",
       );
+    } finally {
+      if (urutan === urutanMuatNilai.current) setNilaiUntuk(id);
     }
   }, []);
 
@@ -231,6 +252,9 @@ export default function IsiHalamanEkstrakurikuler() {
     !sumberContoh &&
     peranMasuk !== null &&
     !bolehInput(peranMasuk, "ekstrakurikuler");
+  const tabAktif = tab ?? (pantauanAdmin ? "ringkasan" : "harian");
+  const nilaiSiap = nilaiUntuk === santriId && !galatNilai;
+  const sedangSimpanNilai = simpanHarianBerjalan || simpanUjianBerjalan;
 
   /* Nama kegiatan AKTIF dari daftar terkelola — sumber pilihan
      PilihCari. Bila daftar belum termuat/kosong, cadangan konstanta
@@ -413,16 +437,25 @@ export default function IsiHalamanEkstrakurikuler() {
         </p>
       )}
 
+      <nav aria-label="Bagian ekstrakurikuler" className={styles.tabs}>
+        {DAFTAR_TAB.map((t) => (
+          <Link key={t.kunci} href={`/ekstrakurikuler?tab=${t.kunci}`} aria-current={tabAktif === t.kunci ? "page" : undefined}>
+            <Ikon nama={t.ikon} ukuran={20} /><span>{t.label}</span>
+          </Link>
+        ))}
+      </nav>
+      {!muatSelesai && !galatMuat ? <RangkaKartu /> : (
       <div className={styles.panel}>
         {/* ------------ Pilih santri & kegiatan ------------ */}
         <section className={`kartu diniyyah-bagian ${styles.card}`}>
-          <h2>Santri &amp; kegiatan</h2>
+          <h2>{tabAktif === "ringkasan" ? "Pilih santri" : "Santri & kegiatan"}</h2>
           <div className="formulir" style={{ maxWidth: "100%" }}>
             <label>
               Santri
               <PilihCari
                 ariaLabel="Santri"
                 nilai={santriId}
+                disabled={sedangSimpanNilai}
                 onUbah={setSantriId}
                 placeholder={
                   semuaSantri.length === 0
@@ -445,11 +478,13 @@ export default function IsiHalamanEkstrakurikuler() {
                 ]}
               />
             </label>
+            {tabAktif !== "ringkasan" && <>
             <label>
               Kegiatan
               <PilihCari
                 ariaLabel="Kegiatan ekstrakurikuler"
                 nilai={kegiatan}
+                disabled={sedangSimpanNilai}
                 onUbah={(nilai) => {
                   setKegiatan(nilai);
                   setKegiatanBebas("");
@@ -461,20 +496,26 @@ export default function IsiHalamanEkstrakurikuler() {
                 }))}
               />
             </label>
-            <label>
-              Kegiatan lain (ketik bebas, bila belum terdaftar)
-              <input
-                type="text"
-                value={kegiatanBebas}
-                onChange={(e) => setKegiatanBebas(e.target.value)}
-                placeholder="Mis. Robotik — kosongkan untuk memakai pilihan di atas"
-              />
-            </label>
+            <details className={styles.bulkDetails} open={kegiatanBebas.trim() ? true : undefined}>
+              <summary>Kegiatan lain <Ikon nama="chevron-kanan" ukuran={16} /></summary>
+              <label>
+                Nama kegiatan belum terdaftar (opsional)
+                <input
+                  type="text"
+                  disabled={sedangSimpanNilai}
+                  value={kegiatanBebas}
+                  onChange={(e) => setKegiatanBebas(e.target.value)}
+                  placeholder="Mis. Robotik"
+                />
+                <small className={styles.meta}>Kosongkan untuk memakai kegiatan yang dipilih di atas.</small>
+              </label>
+            </details>
+            </>}
           </div>
         </section>
 
         {/* ------------ Form nilai harian ------------ */}
-        <section className={`kartu diniyyah-bagian ${styles.card}`}>
+        {tabAktif === "harian" && <section className={`kartu diniyyah-bagian ${styles.card}`}>
           <h2>Nilai harian</h2>
           <p>
             Satu nilai per tanggal dan kegiatan. Data pada tanggal yang
@@ -486,6 +527,10 @@ export default function IsiHalamanEkstrakurikuler() {
             </p>
           ) : (
             <div className="formulir" style={{ maxWidth: "100%" }}>
+              <div className={styles.gradeContext}>
+                <span>Santri</span><strong>{santriTerpilih ? `${santriTerpilih.nama} · Kelas ${santriTerpilih.kelasTingkat}` : "Belum dipilih"}</strong>
+                <span>Kegiatan</span><strong>{kegiatanEfektif || "Belum dipilih"}</strong>
+              </div>
               <label>
                 Tanggal
                 <input
@@ -495,7 +540,7 @@ export default function IsiHalamanEkstrakurikuler() {
                 />
               </label>
               <label>
-                Kegiatan terpilih: {kegiatanEfektif || "—"}
+                Nilai (0–100)
                 <input
                   type="number"
                   min={0}
@@ -507,7 +552,8 @@ export default function IsiHalamanEkstrakurikuler() {
                   onChange={(e) => setNilaiHarianInput(e.target.value)}
                 />
               </label>
-              {nilaiHarianAda && (
+              {santriId && !nilaiSiap && (galatNilai ? <KartuGalat pesan={galatNilai} onCobaLagi={() => void muatNilai(santriId)} /> : <p className={styles.meta} role="status">Memuat nilai tersimpan…</p>)}
+              {nilaiSiap && nilaiHarianAda && (
                 <p
                   className="catatan-kaki"
                   style={{ margin: 0 }}
@@ -519,24 +565,11 @@ export default function IsiHalamanEkstrakurikuler() {
                   {tanggalHarian}; menyimpan akan memperbaruinya.
                 </p>
               )}
-              <p className="catatan-kaki" style={{ margin: 0 }}>
-                {santriTerpilih ? (
-                  <>
-                    Santri terpilih:{" "}
-                    <strong>
-                      {santriTerpilih.nama} — Kelas{" "}
-                      {santriTerpilih.kelasTingkat}
-                    </strong>
-                  </>
-                ) : (
-                  "Pilih santri terlebih dahulu — nilai tidak akan tersimpan sebelum santri dipilih."
-                )}
-              </p>
               <button
                 type="button"
                 className="tombol"
                 onClick={tanganiSimpanHarian}
-                disabled={simpanHarianBerjalan || !santriId}
+                disabled={sedangSimpanNilai || !santriId || !nilaiSiap}
               >
                 {simpanHarianBerjalan && <Putaran />}{" "}
                 {simpanHarianBerjalan
@@ -548,14 +581,14 @@ export default function IsiHalamanEkstrakurikuler() {
             </div>
           )}
           {pesanHarian && (
-            <p className="catatan-kaki" role="status" style={{ marginTop: 10 }}>
+              <p className={styles.gradeFeedback} data-error={!pesanHarian.startsWith("Tersimpan:")} role={pesanHarian.startsWith("Tersimpan:") ? "status" : "alert"}>
               {pesanHarian}
             </p>
           )}
-        </section>
+        </section>}
 
         {/* ------------ Form nilai ujian ------------ */}
-        <section className={`kartu diniyyah-bagian ${styles.card}`}>
+        {tabAktif === "ujian" && <section className={`kartu diniyyah-bagian ${styles.card}`}>
           <h2>Nilai ujian semester</h2>
           <p>
             Nilai ujian per kegiatan untuk semester gasal atau genap
@@ -575,6 +608,10 @@ export default function IsiHalamanEkstrakurikuler() {
             </p>
           ) : (
             <div className="formulir" style={{ maxWidth: "100%" }}>
+              <div className={styles.gradeContext}>
+                <span>Santri</span><strong>{santriTerpilih ? `${santriTerpilih.nama} · Kelas ${santriTerpilih.kelasTingkat}` : "Belum dipilih"}</strong>
+                <span>Kegiatan</span><strong>{kegiatanEfektif || "Belum dipilih"}</strong>
+              </div>
               <label>
                 Semester
                 <PilihCari
@@ -594,7 +631,7 @@ export default function IsiHalamanEkstrakurikuler() {
                 />
               </label>
               <label>
-                Kegiatan terpilih: {kegiatanEfektif || "—"}
+                Nilai (0–100)
                 <input
                   type="number"
                   min={0}
@@ -607,7 +644,8 @@ export default function IsiHalamanEkstrakurikuler() {
                   disabled={daftarSemester.length === 0}
                 />
               </label>
-              {nilaiUjianAda && (
+              {santriId && !nilaiSiap && (galatNilai ? <KartuGalat pesan={galatNilai} onCobaLagi={() => void muatNilai(santriId)} /> : <p className={styles.meta} role="status">Memuat nilai tersimpan…</p>)}
+              {nilaiSiap && nilaiUjianAda && (
                 <p
                   className="catatan-kaki"
                   style={{ margin: 0 }}
@@ -620,24 +658,11 @@ export default function IsiHalamanEkstrakurikuler() {
                   memperbaruinya.
                 </p>
               )}
-              <p className="catatan-kaki" style={{ margin: 0 }}>
-                {santriTerpilih ? (
-                  <>
-                    Santri terpilih:{" "}
-                    <strong>
-                      {santriTerpilih.nama} — Kelas{" "}
-                      {santriTerpilih.kelasTingkat}
-                    </strong>
-                  </>
-                ) : (
-                  "Pilih santri terlebih dahulu — nilai tidak akan tersimpan sebelum santri dipilih."
-                )}
-              </p>
               <button
                 type="button"
                 className="tombol"
                 onClick={tanganiSimpanUjian}
-                disabled={simpanUjianBerjalan || !santriId || !semesterUjianId}
+                disabled={sedangSimpanNilai || !santriId || !semesterUjianId || !nilaiSiap}
               >
                 {simpanUjianBerjalan && <Putaran />}{" "}
                 {simpanUjianBerjalan
@@ -649,27 +674,23 @@ export default function IsiHalamanEkstrakurikuler() {
             </div>
           )}
           {pesanUjian && (
-            <p className="catatan-kaki" role="status" style={{ marginTop: 10 }}>
+              <p className={styles.gradeFeedback} data-error={!pesanUjian.startsWith("Tersimpan:")} role={pesanUjian.startsWith("Tersimpan:") ? "status" : "alert"}>
               {pesanUjian}
             </p>
           )}
-        </section>
+        </section>}
 
         {/* ------------ Daftar nilai santri terpilih ------------ */}
-        <section className={`kartu diniyyah-bagian ${styles.card}`}>
+        {tabAktif === "ringkasan" && <section className={`kartu diniyyah-bagian ${styles.card}`}>
           <h2>
             {santriTerpilih
               ? `Nilai ${santriTerpilih.nama}`
               : "Daftar nilai"}
           </h2>
-          {galatNilai && (
-            <p className="catatan-kaki" role="status">
-              {galatNilai}
-            </p>
-          )}
+          {pantauanAdmin && <p className="catatan-pantauan" role="note">{PESAN_PANTAUAN_EKSTRAKURIKULER}</p>}
           {!santriTerpilih ? (
-            <p>Pilih santri — daftar nilainya akan muncul di sini.</p>
-          ) : (
+            <div className={styles.empty}><Ikon nama="santri" ukuran={26} /><strong>Pilih santri</strong><p>Daftar nilai seluruh kegiatan akan muncul setelah santri dipilih.</p></div>
+          ) : nilaiUntuk !== santriId ? <RangkaKartu /> : galatNilai ? <KartuGalat pesan={galatNilai} onCobaLagi={() => void muatNilai(santriId)} /> : (
             <>
               <h3 className="diniyyah-subbagian">Nilai harian terakhir</h3>
               {harian.length === 0 ? (
@@ -679,23 +700,13 @@ export default function IsiHalamanEkstrakurikuler() {
                   {harian.slice(0, 20).map((n) => (
                     <div
                       key={n.id}
-                      className={styles.gradeRow}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 10,
-                        flexWrap: "wrap",
-                        paddingBottom: 6,
-                        borderBottom: "1px solid var(--garis)",
-                        fontSize: "calc(13px * var(--skala-teks, 1))",
-                      }}
+                      className={styles.gradeHistoryRow}
                     >
                       <span>
-                        {n.tanggal} · {n.kegiatan}
-                        {n.pengisiNama ? ` · ${n.pengisiNama}` : ""}
+                        <strong>{n.kegiatan}</strong>
+                        <small className={styles.meta}>{n.tanggal}{n.pengisiNama ? ` · ${n.pengisiNama}` : ""}</small>
                       </span>
-                      <strong style={{ fontVariantNumeric: "tabular-nums" }}>
+                      <strong className={styles.gradeValue}>
                         {formatNilai(n.nilai)}
                       </strong>
                     </div>
@@ -711,24 +722,13 @@ export default function IsiHalamanEkstrakurikuler() {
                   {ujian.map((u) => (
                     <div
                       key={u.id}
-                      className={styles.gradeRow}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 10,
-                        flexWrap: "wrap",
-                        paddingBottom: 6,
-                        borderBottom: "1px solid var(--garis)",
-                        fontSize: "calc(13px * var(--skala-teks, 1))",
-                      }}
+                      className={styles.gradeHistoryRow}
                     >
                       <span>
-                        {u.semesterNama} ({LABEL_SEMESTER[u.jenisSemester]}) ·{" "}
-                        {u.kegiatan}
-                        {u.pengisiNama ? ` · ${u.pengisiNama}` : ""}
+                        <strong>{u.kegiatan}</strong>
+                        <small className={styles.meta}>{u.semesterNama} · {LABEL_SEMESTER[u.jenisSemester]}{u.pengisiNama ? ` · ${u.pengisiNama}` : ""}</small>
                       </span>
-                      <strong style={{ fontVariantNumeric: "tabular-nums" }}>
+                      <strong className={styles.gradeValue}>
                         {formatNilai(u.nilai)}
                       </strong>
                     </div>
@@ -737,14 +737,36 @@ export default function IsiHalamanEkstrakurikuler() {
               )}
             </>
           )}
-        </section>
-      </div>
+        </section>}
+      </div>)}
+
+      {tabAktif === "ringkasan" && santriTerpilih && nilaiSiap && (
+        <TombolLaporan laporan={{
+          judul: `Nilai ekstrakurikuler ${santriTerpilih.nama}`,
+          cakupan: `${santriTerpilih.kelasNama} · seluruh kegiatan`,
+          bagian: [],
+          contoh: sumberContoh,
+        }} muat={async () => {
+          const [h, u] = await Promise.all([ambilNilaiHarianSantri(santriTerpilih.id), ambilNilaiUjianSantri(santriTerpilih.id)]);
+          return {
+            judul: `Nilai ekstrakurikuler ${santriTerpilih.nama}`,
+            cakupan: `${santriTerpilih.kelasNama} · seluruh kegiatan`,
+            contoh: h.sumberContoh || u.sumberContoh,
+            bagian: [
+              bagian("Nilai harian", ["Santri", "Kelas", "Tanggal", "Kegiatan", "Nilai", "Pengisi"],
+                h.data.filter(n => n.santriId === santriTerpilih.id).map(n => [santriTerpilih.nama, santriTerpilih.kelasNama, n.tanggal, n.kegiatan, n.nilai, n.pengisiNama])),
+              bagian("Nilai ujian", ["Santri", "Kelas", "Semester", "Jenis semester", "Kegiatan", "Nilai", "Pengisi"],
+                u.data.filter(n => n.santriId === santriTerpilih.id).map(n => [santriTerpilih.nama, santriTerpilih.kelasNama, n.semesterNama, LABEL_SEMESTER[n.jenisSemester], n.kegiatan, n.nilai, n.pengisiNama])),
+            ],
+          };
+        }} />
+      )}
 
       {/* Tambah kegiatan — hanya admin & pengajar ekstrakurikuler
           (mode contoh: boleh, datanya fiktif). Terlipat agar kartu
           kerja harian tetap ringkas, pola "Kelola mata pelajaran". */}
       {bolehKelolaKegiatan && (
-        <details className="rincian" style={{ marginTop: 14 }}>
+        <details className={`rincian ${styles.manageDetails}`}>
           <summary>Kelola kegiatan</summary>
           <div>
             {daftarKegiatan.length > 0 ? (

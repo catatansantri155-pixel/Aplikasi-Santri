@@ -483,7 +483,7 @@ export default function FormSetoran({
 
         <aside className="kolom-samping-form" aria-label="Ringkasan setoran">
           <section className="kartu-samping ringkasan-setoran">
-            <span className="label-ringkasan">RINGKASAN SETORAN</span>
+            <span className="label-ringkasan">Ringkasan setoran</span>
             <div className="santri-ringkasan">
               {santriTerpilih ? (
                 <AvatarInisial nama={santriTerpilih.nama} ukuran="kecil" />
@@ -594,8 +594,7 @@ export default function FormSetoran({
             className="tombol"
             disabled={mengirim || !santriTerpilih}
           >
-            <Ikon nama={mengirim ? "jam" : "centang"} ukuran={17} />
-            {mengirim && <Putaran />} {mengirim ? "Menyimpan…" : "Simpan setoran"}
+            {mengirim ? <Putaran /> : <Ikon nama="centang" ukuran={17} />} {mengirim ? "Menyimpan…" : "Simpan setoran"}
           </button>
         </div>
       </div>

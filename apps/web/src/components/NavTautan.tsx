@@ -53,6 +53,7 @@ export const TAUTAN_NAV: {
   { href: "/kehadiran", label: "Kehadiran", ikon: "kehadiran", modul: "kehadiran" },
   { href: "/hifzh", label: "Hifzh", ikon: "hifzh", modul: "hifzh" },
   { href: "/diniyyah", label: "Diniyyah", ikon: "diniyyah", modul: "diniyyah" },
+  { href: "/ekstrakurikuler", label: "Ekstrakurikuler", ikon: "bintang", modul: "ekstrakurikuler" },
   { href: "/olahraga", label: "Olahraga", ikon: "olahraga", modul: "olahraga" },
   { href: "/catatan", label: "Catatan", ikon: "catatan", modul: "catatan" },
   { href: "/laporan", label: "Laporan", ikon: "rekap", modul: "laporan" },

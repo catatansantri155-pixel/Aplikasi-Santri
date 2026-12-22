@@ -39,6 +39,7 @@ export default function Kerangka({ children }: { children: ReactNode }) {
     kehadiran: "Kehadiran",
     hifzh: "Hifzh",
     diniyyah: "Diniyyah",
+    ekstrakurikuler: "Ekstrakurikuler",
     olahraga: "Olahraga",
     catatan: "Catatan",
     laporan: "Laporan",
