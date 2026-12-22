@@ -1,5 +1,5 @@
 "use client";
-import { PenandaMuat, Putaran } from "@/components/Muat";
+import { RangkaDaftar, Putaran } from "@/components/Muat";
 import { useEffect, useState } from "react";
 import {
   ambilNotifikasi,
@@ -87,6 +87,18 @@ export default function PusatNotifikasi() {
             Informasi pondok, perizinan, dan tagihan yang ditujukan untuk akun Anda.
           </p></div></header>
         </div>
+
+      </div>
+      {!supabaseTerhubung() && (
+        <p className="catatan-kaki">
+          Mode contoh · notifikasi asli tersedia setelah layanan terhubung.
+        </p>
+      )}
+      <div className="notifikasi-ringkasan">
+        <div className="notifikasi-jumlah" aria-live="polite">
+          <span>Belum dibaca</span>
+          <strong>{memuat || galat ? "—" : belumJumlah}</strong>
+        </div>
         <button
           type="button"
           className="tombol tombol-sekunder notifikasi-baca-semua"
@@ -95,15 +107,6 @@ export default function PusatNotifikasi() {
         >
           {menyimpan ? <Putaran /> : <Ikon nama="centang" ukuran={18} />} {menyimpan ? "Menyimpan…" : "Tandai semua dibaca"}
         </button>
-      </div>
-      {!supabaseTerhubung() && (
-        <p className="catatan-kaki">
-          Mode contoh · notifikasi asli tersedia setelah layanan terhubung.
-        </p>
-      )}
-      <div className="notifikasi-ringkasan" aria-live="polite">
-        <span><Ikon nama="lonceng" ukuran={20} /> Belum dibaca</span>
-        <strong>{memuat || galat ? "—" : belumJumlah}</strong>
       </div>
       <div
         className="notifikasi-filter"
@@ -130,8 +133,8 @@ export default function PusatNotifikasi() {
         >
           Belum dibaca{!memuat && !galat ? ` (${belumJumlah})` : ""}
         </button>
-        <button type="button" disabled={memuat} onClick={() => setUlang((n) => n + 1)}>
-          <Ikon nama="muat-ulang" ukuran={17} /> Muat ulang
+        <button type="button" aria-label="Muat ulang" title="Muat ulang" disabled={memuat} onClick={() => setUlang((n) => n + 1)}>
+          <Ikon nama="muat-ulang" ukuran={18} /> <span>Muat ulang</span>
         </button>
       </div>
       {pesan && (
@@ -148,21 +151,21 @@ export default function PusatNotifikasi() {
         </p>
       )}
       {memuat ? (
-        <PenandaMuat teks="Memuat notifikasi…" />
+        <div role="status" aria-label="Memuat notifikasi" aria-busy="true"><RangkaDaftar jumlah={3} /></div>
       ) : (
         !galat &&
         (data.length ? (
           <DaftarNotifikasi data={data} lengkap />
         ) : (
-          <div className="informasi-kosong">
+          <div className="informasi-kosong" role="status">
+            <Ikon nama={belum ? "centang" : "lonceng"} ukuran={28} />
             <strong>
               {belum
                 ? "Semua notifikasi sudah dibaca."
                 : "Belum ada notifikasi."}
             </strong>
             <p>
-              Pengumuman yang masih tayang dan sesuai penerima akan tampil di
-              sini.
+              {belum ? "Notifikasi yang sudah dibaca tetap tersedia pada tab Semua." : "Informasi, perizinan, dan tagihan yang ditujukan untuk akun Anda akan muncul di sini."}
             </p>
           </div>
         ))

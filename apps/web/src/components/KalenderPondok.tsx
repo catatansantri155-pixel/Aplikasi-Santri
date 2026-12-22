@@ -4,7 +4,7 @@ import PilihCari from "@/components/PilihCari";
 import { agendaLaporan } from "@/lib/laporan-bagian";
 
 import styles from "@/app/kesantrian-ui.module.css";
-import { PenandaMuat, Putaran } from "@/components/Muat";
+import { RangkaDaftar, Putaran } from "@/components/Muat";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import KopLayanan from "@/components/KopLayanan";
 import { Ikon } from "@/components/Ikon";
@@ -84,6 +84,8 @@ export default function KalenderPondok() {
   let days: string[] = [];
   try {
     days = hariKalender(bulan);
+    // Tampilkan hanya pekan yang memuat setidaknya satu tanggal bulan ini.
+    while (days.length > 7 && !days.slice(-7).some(d => d.startsWith(bulan))) days = days.slice(0, -7);
   } catch {
     /* Bulan tidak valid ditampilkan sebagai kalender kosong. */
   }
@@ -263,7 +265,7 @@ export default function KalenderPondok() {
         </section>
       )}
       <section className="izin-panel">
-        <div className="layanan-bilah">
+        <div className={styles.calendarMonthHead}>
           <h2>{bulan ? bulanTagihan(bulan) : "Pilih bulan"}</h2>
           <div className="pondok-aksi">
             <button type="button"
@@ -274,7 +276,7 @@ export default function KalenderPondok() {
                 setHari("");
               }}
             >
-              ‹
+              <Ikon nama="panah-kiri" ukuran={18} />
             </button>
             <button type="button"
               aria-label="Bulan berikutnya"
@@ -284,7 +286,7 @@ export default function KalenderPondok() {
                 setHari("");
               }}
             >
-              ›
+              <Ikon nama="chevron-kanan" ukuran={18} />
             </button>
           <button
             type="button"
@@ -348,6 +350,7 @@ export default function KalenderPondok() {
                 key={d}
                 aria-label={`${tanggalKeuangan(d)}${n ? `, ${n} agenda` : ""}`}
                 aria-pressed={hari === d}
+                aria-current={d === hariWib() ? "date" : undefined}
                 data-hari-ini={d === hariWib()}
                 disabled={d.slice(0, 7) !== bulan}
                 onClick={() => setHari(hari === d ? "" : d)}
@@ -374,7 +377,7 @@ export default function KalenderPondok() {
           </h2>
           {hari && <button type="button" className="tombol tombol-sekunder" onClick={() => setHari("")}>Semua tanggal</button>}
         </div>
-        {muat && <PenandaMuat teks="Memuat agenda…" />}
+        {muat && <div role="status" aria-label="Memuat agenda" aria-busy="true"><RangkaDaftar jumlah={2} /></div>}
         {galat && (
           <p className="pesan-galat" role="alert">
             {galat}
@@ -383,7 +386,7 @@ export default function KalenderPondok() {
         {!muat && !galat && !tampil.length && (
           <div className={styles.empty}><Ikon nama="kalender" ukuran={26} /><strong>Belum ada agenda</strong><p>{!supabaseTerhubung() ? "Mode contoh: belum ada agenda untuk ditampilkan." : hari ? "Tidak ada agenda pada tanggal ini." : arsip ? "Belum ada agenda di arsip." : "Belum ada agenda untuk bulan ini."}</p></div>
         )}
-        <TombolLaporan saring laporan={{judul:"Agenda pondok",cakupan:(hari||bulan)+" · "+(arsip?"Arsip":"Agenda aktif"),bagian:[agendaLaporan(tampil)]}} nonaktif={muat||!!galat||!tampil.length}/>
+        {!muat && !galat && tampil.length > 0 && <TombolLaporan saring laporan={{judul:"Agenda pondok",cakupan:(hari||bulan)+" · "+(arsip?"Arsip":"Agenda aktif"),bagian:[agendaLaporan(tampil)]}} nonaktif={muat||!!galat||!tampil.length}/>}
         <div className="pondok-daftar">
           {tampil.map((a) => (
             <article className="pondok-kartu" key={a.id}>

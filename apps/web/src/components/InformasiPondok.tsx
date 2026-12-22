@@ -3,7 +3,7 @@ import TombolLaporan from "@/components/TombolLaporan";
 import PilihCari from "@/components/PilihCari";
 import { informasiLaporan } from "@/lib/laporan-bagian";
 import { seluruhHalaman, labelPeriodeLaporan } from "@/lib/laporan-unduh";
-import { PenandaMuat, Putaran } from "@/components/Muat";
+import { PenandaMuat, Putaran, RangkaDaftar } from "@/components/Muat";
 import { Ikon } from "@/components/Ikon";
 import { arsipPondok } from "@/lib/data/pondok-layanan";
 import PenerimaInformasi from "@/components/PenerimaInformasi";
@@ -131,7 +131,7 @@ export default function InformasiPondok({
     const form = document.getElementById("editor-informasi");
     form?.scrollIntoView({ block: "start" });
     form
-      ?.querySelector<HTMLInputElement>("input")
+      ?.querySelector<HTMLElement>("[data-fokus-editor]")
       ?.focus({ preventScroll: true });
   }, [editor, id]);
   useEffect(() => {
@@ -248,50 +248,6 @@ export default function InformasiPondok({
           </button>
         ) : null}
       </div>
-      {!ringkas && admin && (
-        <div className="info-tab" role="group" aria-label="Tampilan informasi">
-          <button
-            type="button"
-            className="tombol tombol-sekunder"
-            aria-pressed={!arsip}
-            disabled={menyimpan}
-            onClick={() => {
-              setArsip(false);
-              setHalaman(0);
-              setEditor(false);
-            }}
-          >
-            Aktif
-          </button>
-          <button
-            type="button"
-            className="tombol tombol-sekunder"
-            aria-pressed={arsip}
-            disabled={menyimpan}
-            onClick={() => {
-              setArsip(true);
-              setHalaman(0);
-              setEditor(false);
-            }}
-          >
-            Arsip
-          </button>
-        </div>
-      )}
-      {!ringkas && (
-        <>
-          <div className="info-filter-baris">
-          <FilterPeriode
-            nilai={filter}
-            onUbah={(v) => {
-              setFilter(v);
-              setHalaman(0);
-            }}
-          />
-          <button type="button" className="tombol tombol-sekunder" disabled={memuat} onClick={() => setUlangan(n => n+1)}><Ikon nama="muat-ulang" ukuran={17} /> Muat ulang</button>
-          </div>
-        </>
-      )}
       {!ringkas && editor && admin && (
         <form
           id="editor-informasi"
@@ -299,9 +255,10 @@ export default function InformasiPondok({
           onSubmit={simpan}
         >
           <fieldset className="informasi-editor-bidang" disabled={menyimpan}>
-            <h3>{id ? "Ubah informasi" : "Informasi baru"}</h3>
-            <fieldset className="informasi-template" disabled={menyimpan}>
-              <legend>Mulai dari template</legend>
+            <h3 tabIndex={-1} data-fokus-editor>{id ? "Ubah informasi" : "Informasi baru"}</h3>
+            <details className="informasi-template-pilihan">
+              <summary><span><Ikon nama="catatan" ukuran={18} /> Mulai dari template (opsional)</span><Ikon nama="chevron-kanan" ukuran={16} /></summary>
+              <div className="informasi-template-isi">
               <p>
                 Pilih contoh, lalu sesuaikan judul dan isi di bawah. Pilihan ini
                 belum mengubah tulisan Anda.
@@ -336,7 +293,9 @@ export default function InformasiPondok({
                   Gunakan template
                 </button>
               </div>
-              <label>
+              </div>
+            </details>
+            <label>
                 Latar kartu
                 <select
                   value={isian.tema ?? "hijau"}
@@ -358,7 +317,6 @@ export default function InformasiPondok({
                   ))}
                 </select>
               </label>
-            </fieldset>
             <label>
               Judul
               <input
@@ -395,6 +353,17 @@ export default function InformasiPondok({
                 />
               </label>
             </div>
+            <label>
+              Isi
+              <textarea
+                value={isian.isi}
+                rows={6}
+                minLength={berkas || isian.gambar_path ? undefined : 10}
+                maxLength={12000}
+                required={!berkas && !isian.gambar_path}
+                onChange={(e) => setIsian({ ...isian, isi: e.target.value })}
+              />
+            </label>
             <div className="informasi-unggah">
               <label>
                 Gambar / poster (opsional)
@@ -448,17 +417,6 @@ export default function InformasiPondok({
                 </button>
               )}
             </div>
-            <label>
-              Isi
-              <textarea
-                value={isian.isi}
-                rows={6}
-                minLength={berkas || isian.gambar_path ? undefined : 10}
-                maxLength={12000}
-                required={!berkas && !isian.gambar_path}
-                onChange={(e) => setIsian({ ...isian, isi: e.target.value })}
-              />
-            </label>
             <PenerimaInformasi nilai={isian} onUbah={setIsian} />
             <label>
               Status
@@ -517,6 +475,50 @@ export default function InformasiPondok({
           </fieldset>
         </form>
       )}
+      {!ringkas && admin && (
+        <div className="info-tab" role="group" aria-label="Tampilan informasi">
+          <button
+            type="button"
+            className="tombol tombol-sekunder"
+            aria-pressed={!arsip}
+            disabled={menyimpan}
+            onClick={() => {
+              setArsip(false);
+              setHalaman(0);
+              setEditor(false);
+            }}
+          >
+            Aktif
+          </button>
+          <button
+            type="button"
+            className="tombol tombol-sekunder"
+            aria-pressed={arsip}
+            disabled={menyimpan}
+            onClick={() => {
+              setArsip(true);
+              setHalaman(0);
+              setEditor(false);
+            }}
+          >
+            Arsip
+          </button>
+        </div>
+      )}
+      {!ringkas && (
+        <>
+          <div className="info-filter-baris">
+          <FilterPeriode
+            nilai={filter}
+            onUbah={(v) => {
+              setFilter(v);
+              setHalaman(0);
+            }}
+          />
+          <button type="button" className="tombol tombol-sekunder info-refresh" aria-label="Muat ulang" title="Muat ulang" disabled={memuat} onClick={() => setUlangan(n => n+1)}><Ikon nama="muat-ulang" ukuran={18} /> <span>Muat ulang</span></button>
+          </div>
+        </>
+      )}
       {sukses && (
         <p className="pesan-sukses" role="status">
           {sukses}
@@ -531,9 +533,10 @@ export default function InformasiPondok({
         </div>
       )}
       {memuat ? (
-        <PenandaMuat teks="Memuat informasi pondok…" />
+        ringkas ? <PenandaMuat teks="Memuat informasi pondok…" /> : <div role="status" aria-label="Memuat informasi pondok" aria-busy="true"><RangkaDaftar jumlah={3} /></div>
       ) : !galat && !baris.length ? (
-        <div className="informasi-kosong">
+        <div className="informasi-kosong" role="status">
+          {!ringkas && <Ikon nama="catatan" ukuran={28} />}
           <strong>
             Belum ada informasi
             {filter.mode !== "semua" ? " pada periode ini" : ""}.
@@ -541,7 +544,7 @@ export default function InformasiPondok({
           <p>Pengumuman dari pondok akan tampil di sini setelah diterbitkan.</p>
         </div>
       ) : null}
-      {!ringkas && !memuat && !galat && peran && <TombolLaporan laporan={{judul:"Informasi pondok",cakupan:labelPeriodeLaporan(filter)+" · "+(arsip?"Arsip":"Informasi sesuai akses"),catatan:"Isi teks informasi; lampiran gambar tidak disertakan.",bagian:[informasiLaporan(baris)]}} muat={async()=>({judul:"Informasi pondok",cakupan:labelPeriodeLaporan(filter)+" · "+(arsip?"Arsip":"Informasi sesuai akses"),catatan:"Isi teks informasi; lampiran gambar tidak disertakan.",bagian:[informasiLaporan(await seluruhHalaman(h=>ambilInformasi({filter,halaman:h,arsip,ringkas:false}))) ]})} nonaktif={!jumlah}/>}
+      {!ringkas && !memuat && !galat && peran && jumlah>0 && <TombolLaporan laporan={{judul:"Informasi pondok",cakupan:labelPeriodeLaporan(filter)+" · "+(arsip?"Arsip":"Informasi sesuai akses"),catatan:"Isi teks informasi; lampiran gambar tidak disertakan.",bagian:[informasiLaporan(baris)]}} muat={async()=>({judul:"Informasi pondok",cakupan:labelPeriodeLaporan(filter)+" · "+(arsip?"Arsip":"Informasi sesuai akses"),catatan:"Isi teks informasi; lampiran gambar tidak disertakan.",bagian:[informasiLaporan(await seluruhHalaman(h=>ambilInformasi({filter,halaman:h,arsip,ringkas:false}))) ]})} nonaktif={!jumlah}/>}
       <div className="informasi-daftar">
         {baris.map((b) => (
           <KartuInformasi
