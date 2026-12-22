@@ -472,7 +472,6 @@ function IsiHalamanOlahraga() {
       {/* ------------ Daftar sesi ------------ */}
       <section className="kartu olahraga-bagian" id="daftar-sesi">
         <h2>Sesi olahraga</h2>
-        <TombolLaporan laporan={{judul:"Daftar sesi olahraga",cakupan:labelPeriodeLaporan(filterPeriode),contoh:sumberContoh,bagian:[sesiOlahragaLaporan(sesiTerurut)]}} nonaktif={!!galatMuat||!sesiTerurut.length}/>
         <FilterPeriode
           nilai={filterPeriode}
           onUbah={(v) => {
@@ -480,6 +479,7 @@ function IsiHalamanOlahraga() {
             setBatasSesi(10);
           }}
         />
+        <TombolLaporan laporan={{judul:"Daftar sesi olahraga",cakupan:labelPeriodeLaporan(filterPeriode),contoh:sumberContoh,bagian:[sesiOlahragaLaporan(sesiTerurut)]}} nonaktif={!!galatMuat||!sesiTerurut.length}/>
         {daftarSesi.length > 0 && sesiTerurut.length === 0 && (
           <div className={ui.empty}><h3>Sesi tidak ditemukan</h3><button className="tombol tombol-sekunder" onClick={() => { setFilterPeriode(SEMUA_PERIODE); setBatasSesi(10); }}>Reset periode</button></div>
         )}
@@ -567,12 +567,11 @@ function IsiHalamanOlahraga() {
       {sesiTerpilih && (
         <section className="kartu olahraga-bagian" id="kehadiran-sesi">
           <h2>Kehadiran — {sesiTerpilih.kegiatan}</h2>
-          <TombolLaporan saring laporan={{judul:"Kehadiran olahraga "+sesiTerpilih.kegiatan,cakupan:sesiTerpilih.tanggal+" · "+(filterKelas==="semua"?"Semua kelas berizin":"Kelas "+filterKelas),contoh:sumberContoh,bagian:[hadirOlahragaLaporan(Object.entries(pilihan).map(([santriId,status])=>({id:santriId,santriId,status})),santriTampil)]}} muat={async()=>{const h=await ambilKehadiranSesi(sesiTerpilih.id);return {judul:"Kehadiran olahraga "+sesiTerpilih.kegiatan,cakupan:sesiTerpilih.tanggal+" · "+(filterKelas==="semua"?"Semua kelas berizin":"Kelas "+filterKelas),contoh:h.sumberContoh,catatan:"Hanya kehadiran tersimpan.",bagian:[hadirOlahragaLaporan(h.data,santriTampil)]}}} nonaktif={memuatKehadiran||!!galatKehadiran}/>
           <p className={ui.meta}>{formatTanggalPanjang(sesiTerpilih.tanggal)}</p>
           {memuatKehadiran && <p role="status"><Putaran ukuran={14}/> Memuat kehadiran sesi…</p>}
           {galatKehadiran && <div className={ui.context}><p className="pesan-galat" role="alert">{galatKehadiran}</p><button className="tombol tombol-sekunder" onClick={() => void muatKehadiran(sesiTerpilih.id)}>Coba lagi</button></div>}
           <div className={ui.sportStats} aria-label="Ringkasan status seluruh sesi">
-            {STATUS_KEHADIRAN.map(st => <div key={st}><strong>{Object.values(pilihan).filter(v => v === st).length}</strong><span>{LABEL_STATUS[st]}</span></div>)}
+            {STATUS_KEHADIRAN.map(st => <div key={st} className={`lencana--${st}`}><strong>{Object.values(pilihan).filter(v => v === st).length}</strong><span>{LABEL_STATUS[st]}</span></div>)}
           </div>
           <div className={ui.filterSummary}><span className={ui.meta}>Terisi {jumlahTerisi} dari {semuaSantri.length} santri</span></div>
           <progress className={ui.progress} max={Math.max(1,semuaSantri.length)} value={jumlahTerisi} aria-label="Progres pengisian kehadiran"/>
@@ -669,6 +668,7 @@ function IsiHalamanOlahraga() {
               </select>
             </label>
           </div>
+          <TombolLaporan saring laporan={{judul:"Kehadiran olahraga "+sesiTerpilih.kegiatan,cakupan:sesiTerpilih.tanggal+" · "+(filterKelas==="semua"?"Semua kelas berizin":"Kelas "+filterKelas),contoh:sumberContoh,bagian:[hadirOlahragaLaporan(Object.entries(pilihan).map(([santriId,status])=>({id:santriId,santriId,status})),santriTampil)]}} muat={async()=>{const h=await ambilKehadiranSesi(sesiTerpilih.id);return {judul:"Kehadiran olahraga "+sesiTerpilih.kegiatan,cakupan:sesiTerpilih.tanggal+" · "+(filterKelas==="semua"?"Semua kelas berizin":"Kelas "+filterKelas),contoh:h.sumberContoh,catatan:"Hanya kehadiran tersimpan.",bagian:[hadirOlahragaLaporan(h.data,santriTampil)]}}} nonaktif={memuatKehadiran||!!galatKehadiran}/>
           <div className={ui.students}>
             {santriTampil.map((s) => (
               <div

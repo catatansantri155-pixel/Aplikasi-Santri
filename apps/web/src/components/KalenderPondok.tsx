@@ -3,7 +3,7 @@ import TombolLaporan from "@/components/TombolLaporan";
 import PilihCari from "@/components/PilihCari";
 import { agendaLaporan } from "@/lib/laporan-bagian";
 
-import styles from "@/app/akademik-ui.module.css";
+import styles from "@/app/kesantrian-ui.module.css";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import KopLayanan from "@/components/KopLayanan";
@@ -169,10 +169,11 @@ export default function KalenderPondok() {
         }
       />
       {editor !== undefined && admin && (
-        <section className={`izin-panel ${styles.card}`} key={editor?.id ?? "baru"}>
+        <section className="izin-panel" key={editor?.id ?? "baru"} id="form-agenda">
           <h2>{editor ? "Ubah agenda" : "Agenda baru"}</h2>
           <form onSubmit={simpan}>
             <fieldset className="izin-form" disabled={sibuk}>
+              <div className={styles.formHeading}><h3>Identitas dan jadwal</h3></div>
               <label className="izin-lebar">
                 Judul
                 <input
@@ -225,6 +226,7 @@ export default function KalenderPondok() {
                   dan staf.
                 </small>
               </label>
+              <div className={styles.formHeading}><h3>Lokasi dan keterangan</h3></div>
               <label className="izin-lebar">
                 Lokasi
                 <input
@@ -252,7 +254,7 @@ export default function KalenderPondok() {
                   {sibuk && <Putaran />}{" "}
                   {sibuk ? "Menyimpan…" : "Simpan agenda"}
                 </button>
-                <button type="button" onClick={() => setEditor(undefined)}>
+                <button type="button" className="tombol tombol-sekunder" onClick={() => setEditor(undefined)}>
                   Batal
                 </button>
               </div>
@@ -260,7 +262,7 @@ export default function KalenderPondok() {
           </form>
         </section>
       )}
-      <section className={`izin-panel ${styles.card}`}>
+      <section className="izin-panel">
         <div className="layanan-bilah">
           <h2>{bulan ? bulanTagihan(bulan) : "Pilih bulan"}</h2>
           <div className="pondok-aksi">
@@ -284,9 +286,18 @@ export default function KalenderPondok() {
             >
               ›
             </button>
+          <button
+            type="button"
+            className="layanan-refresh"
+            aria-label="Muat ulang kalender"
+            disabled={muat}
+            onClick={() => setUlang((v) => v + 1)}
+          >
+            <Ikon nama="muat-ulang" ukuran={18} />
+          </button>
           </div>
         </div>
-        <div className="izin-filter">
+        <div className={`izin-filter ${styles.calendarFilters}`}>
           <label>
             Bulan dan tahun
             <input
@@ -317,18 +328,9 @@ export default function KalenderPondok() {
               </select>
             </label>
           )}
-          <button
-            type="button"
-            className="layanan-refresh"
-            aria-label="Muat ulang kalender"
-            disabled={muat}
-            onClick={() => setUlang((v) => v + 1)}
-          >
-            <Ikon nama="muat-ulang" ukuran={18} />
-          </button>
         </div>
         <div className={styles.calendarChoose}>
-          <label className={styles.field}>Pilih tanggal
+          <label className={styles.fieldLabel}>Pilih tanggal
             <input type="date" value={hari} min={days.find(d => d.startsWith(bulan))} max={days.filter(d => d.startsWith(bulan)).at(-1)} onChange={e => { const d=e.target.value; if (!d || d.slice(0,7) === bulan) setHari(d); }} />
           </label>
           <button type="button" className="tombol tombol-sekunder" onClick={() => { const today = hariWib(); setBulan(today.slice(0,7)); setHari(today); }}>Hari ini</button>
@@ -365,7 +367,7 @@ export default function KalenderPondok() {
           Pilih tanggal untuk menyaring agenda. Waktu ditampilkan dalam WIB.
         </p>
       </section>
-      <section className={`izin-panel ${styles.card}`}>
+      <section className="izin-panel">
         <div className="layanan-bilah">
           <h2>
             {hari ? `Agenda ${tanggalKeuangan(hari)}` : "Agenda bulan ini"}
@@ -398,13 +400,13 @@ export default function KalenderPondok() {
               {admin && (
                 <div className="izin-tindakan">
                   {!arsip && (
-                    <button disabled={sibuk} onClick={() => buka(a)}>
+                    <button className="tombol tombol-sekunder" disabled={sibuk} onClick={() => buka(a)}>
                       Ubah
                     </button>
                   )}
                   <button
                     disabled={sibuk}
-                    className={arsip ? "" : "spp-bahaya"}
+                    className={arsip ? "tombol tombol-sekunder" : `tombol tombol-sekunder ${styles.danger}`}
                     onClick={() => hapus(a)}
                   >
                     {arsip ? "Pulihkan" : "Hapus"}
