@@ -116,8 +116,20 @@ export interface LogRevisi {
 export interface ProfilSaya {
   id: string;
   nama: string;
+  /** Peran utama dari kolom `profiles.peran`. */
   peran: PeranDb;
+  /** Peran utama + peran tambahan, unik, urutan dipertahankan. */
+  semuaPeran: PeranDb[];
 }
+
+const SEMUA_PERAN_DB: PeranDb[] = [
+  "admin",
+  "pengajar_hifzh",
+  "pengajar_diniyyah",
+  "pengajar_ekstrakurikuler",
+  "musyrif",
+  "wali",
+];
 
 /* ------------------------------------------------------------------ */
 /* Profil pengguna yang sedang masuk                                    */
@@ -133,9 +145,46 @@ export interface ProfilSaya {
  */
 export async function ambilProfilSaya(): Promise<HasilSantri<ProfilSaya>> {
   if (!supabaseTerhubung()) {
-    // MODE CONTOH: profil admin fiksi.
+    // MODE CONTOH: profil admin fiksi. Penanda uji peran rangkap yang
+    // sama dengan lib/sesi.ts (santri.contohProfilRangkap) dihormati
+    // agar halaman Kehadiran bisa diuji sebagai pengajar rangkap /
+    // satu peran; hanya dibaca tanpa env Supabase, inert di produksi.
+    try {
+      const contohRangkap = localStorage.getItem(
+        "santri.contohProfilRangkap",
+      );
+      if (
+        contohRangkap === "idris" ||
+        contohRangkap === "rangkap" ||
+        contohRangkap === "satu"
+      ) {
+        const semuaPeran: PeranDb[] =
+          contohRangkap === "idris"
+            ? ["pengajar_hifzh", "pengajar_diniyyah", "musyrif"]
+            : contohRangkap === "rangkap"
+              ? ["pengajar_hifzh", "pengajar_diniyyah"]
+              : ["pengajar_diniyyah"];
+        return {
+          data: {
+            id: `contoh-${contohRangkap}`,
+            nama:
+              contohRangkap === "idris" ? "Idris (contoh)" : "Ustadz Contoh",
+            peran: semuaPeran[0],
+            semuaPeran,
+          },
+          sumberContoh: true,
+        };
+      }
+    } catch {
+      // abaikan — kembali ke profil admin contoh
+    }
     return {
-      data: { id: "profil-contoh-admin", nama: "Admin Contoh", peran: "admin" },
+      data: {
+        id: "profil-contoh-admin",
+        nama: "Admin Contoh",
+        peran: "admin",
+        semuaPeran: ["admin"],
+      },
       sumberContoh: true,
     };
   }
@@ -147,17 +196,46 @@ export async function ambilProfilSaya(): Promise<HasilSantri<ProfilSaya>> {
   if (galatSesi || !user) {
     throw new Error("Belum ada sesi login yang aktif.");
   }
-  const { data, error } = await supabase
+  // Peran tambahan ikut dibaca agar pengajar rangkap melihat sesi
+  // semua perannya (pola sama dengan ambilProfilLogin di lib/sesi.ts).
+  let { data, error } = await supabase
     .from("profiles")
-    .select("id, nama, peran")
+    .select("id, nama, peran, peran_tambahan")
     .eq("id", user.id)
     .single();
+  if (
+    error &&
+    (error.code === "42703" ||
+      error.code === "PGRST204" ||
+      /peran_tambahan/.test(error.message))
+  ) {
+    // Migrasi kolom peran_tambahan belum diterapkan: ulangi query
+    // lama agar halaman tetap aman (peran tambahan kosong).
+    ({ data, error } = await supabase
+      .from("profiles")
+      .select("id, nama, peran")
+      .eq("id", user.id)
+      .single());
+  }
   if (error) {
     throw new Error(`Gagal membaca profil pengguna: ${error.message}`);
   }
-  const baris = data as { id: string; nama: string; peran: PeranDb };
+  const baris = data as {
+    id: string;
+    nama: string;
+    peran: PeranDb;
+    peran_tambahan?: PeranDb[] | null;
+  };
+  const semuaPeran: PeranDb[] = [
+    ...new Set<PeranDb>([
+      baris.peran,
+      ...(baris.peran_tambahan ?? []).filter((peran) =>
+        SEMUA_PERAN_DB.includes(peran),
+      ),
+    ]),
+  ];
   return {
-    data: { id: baris.id, nama: baris.nama, peran: baris.peran },
+    data: { id: baris.id, nama: baris.nama, peran: baris.peran, semuaPeran },
     sumberContoh: false,
   };
 }

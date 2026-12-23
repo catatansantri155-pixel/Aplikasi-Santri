@@ -237,6 +237,23 @@ export function daftarSesiUntukPeran(
   return [...SEMUA_JENIS_SESI];
 }
 
+/**
+ * Gabungan jenis sesi dari SEMUA peran yang dimiliki (peran rangkap),
+ * urutan tetap hifzh, diniyyah, ekstrakurikuler. Meniru pola menu
+ * gabungan bolehAksesModulSemuaPeran: pengajar hifzh utama + diniyyah
+ * tambahan melihat sesi keduanya tanpa switch peran dulu. Peran
+ * tunggal hasilnya sama persis dengan daftarSesiUntukPeran; admin,
+ * musyrif, dan wali tetap semua sesi; belum diketahui = kosong.
+ */
+export function daftarSesiUntukSemuaPeran(
+  semuaPeran: Peran[] | null | undefined,
+): JenisSesi[] {
+  if (!semuaPeran?.length) return [];
+  return SEMUA_JENIS_SESI.filter((sesi) =>
+    semuaPeran.some((peran) => daftarSesiUntukPeran(peran).includes(sesi)),
+  );
+}
+
 /** True bila data jenis sesi ini boleh tampil untuk peran tsb. */
 export function sesiBolehDilihat(
   peran: Peran | null | undefined,
@@ -293,6 +310,20 @@ export function bolehInput(
 ): boolean {
   if (!peran) return false;
   return PETA_INPUT_MODUL[modul].includes(peran);
+}
+
+/**
+ * True bila SALAH SATU peran yang dimiliki boleh mengisi formulir
+ * awal modul (peran rangkap, pola sama dengan menu gabungan). Akun
+ * admin yang juga pengajar mengisi dalam kapasitas pengajarnya;
+ * admin murni tetap mode pantauan.
+ */
+export function bolehInputSemuaPeran(
+  semuaPeran: Peran[] | null | undefined,
+  modul: KunciModulInput,
+): boolean {
+  if (!semuaPeran?.length) return false;
+  return semuaPeran.some((peran) => bolehInput(peran, modul));
 }
 
 /**

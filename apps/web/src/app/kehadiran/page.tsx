@@ -43,10 +43,11 @@ import { Putaran, RangkaKartu } from "@/components/Muat";
  * bersama admin + para pengajar, tetapi sebelumnya pengajar bisa
  * berpindah ke sesi milik peran lain dan membaca baris
  * tersimpannya — kebocoran tampilan lintas peran. Kini jenis sesi
- * yang tampil & termuat mengikuti daftarSesiUntukPeran di
+ * yang tampil & termuat mengikuti daftarSesiUntukSemuaPeran di
  * src/lib/akses.ts: pengajar hifzh hanya sesi hifzh, pengajar
  * diniyyah hanya sesi diniyyah, pengajar ekstrakurikuler hanya sesi
- * ekstrakurikuler (tanpa pemindah sesi), admin tetap semua sesi
+ * ekstrakurikuler (tanpa pemindah sesi), pengajar rangkap melihat
+ * gabungan sesi semua perannya, admin tetap semua sesi
  * dengan pemisah yang jelas. Data tidak dimuat sama sekali sebelum
  * profil diketahui, agar tidak ada kedipan data sesi peran lain.
  */
@@ -56,9 +57,9 @@ import KartuGalat from "@/components/KartuGalat";
 import PenjagaModul from "@/components/PenjagaModul";
 import AvatarInisial from "@/components/AvatarInisial";
 import {
-  bolehInput,
+  bolehInputSemuaPeran,
   bolehRevisiKehadiran,
-  daftarSesiUntukPeran,
+  daftarSesiUntukSemuaPeran,
   pesanModePantauan,
   type JenisSesi,
 } from "@/lib/akses";
@@ -175,7 +176,10 @@ function IsiHalamanKehadiran() {
   /* Jenis sesi yang boleh tampil untuk peran yang masuk — satu-
      satunya sumber kebenaran gerbang sesi halaman ini. */
   const sesiBoleh: JenisSesi[] = useMemo(
-    () => daftarSesiUntukPeran(profil?.peran ?? null),
+    () =>
+      daftarSesiUntukSemuaPeran(
+        profil?.semuaPeran ?? (profil ? [profil.peran] : null),
+      ),
     [profil],
   );
   /* Sesi yang benar-benar dipakai memuat & merender data: pilihan
@@ -284,14 +288,18 @@ function IsiHalamanKehadiran() {
   const jumlahTerisi = santriKelas.filter((s) => pilihan[s.id]).length;
 
   // Revisi tetap khusus admin — aturan terpusat di src/lib/akses.ts.
-  const adalahAdmin = bolehRevisiKehadiran(profil?.peran);
+  const adalahAdmin = profil
+    ? profil.semuaPeran.some((peran) => bolehRevisiKehadiran(peran))
+    : false;
 
   /* Mode pantauan admin: admin tidak mengisi kehadiran dari nol
-     (bolehInput); formulir massal disembunyikan, daftar sesi dan
+     (bolehInputSemuaPeran); formulir massal disembunyikan, daftar sesi dan
      revisi tetap tampil. Mode contoh (profil contoh admin) tidak
      diterapkan — sejalan doktrin peta akses di lib/akses.ts. */
   const pantauanAdmin =
-    !sumberContoh && profil !== null && !bolehInput(profil.peran, "kehadiran");
+    !sumberContoh &&
+    profil !== null &&
+    !bolehInputSemuaPeran(profil.semuaPeran, "kehadiran");
 
   /** Status yang sudah tersimpan di basis data, per santri. */
   const petaTersimpan = useMemo(

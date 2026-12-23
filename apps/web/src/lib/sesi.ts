@@ -83,11 +83,17 @@ export async function ambilProfilLogin(): Promise<ProfilLogin | null> {
       const contohRangkap = localStorage.getItem(
         "santri.contohProfilRangkap",
       );
-      if (contohRangkap === "idris" || contohRangkap === "satu") {
+      if (
+        contohRangkap === "idris" ||
+        contohRangkap === "rangkap" ||
+        contohRangkap === "satu"
+      ) {
         const semuaPeran: Peran[] =
           contohRangkap === "idris"
             ? ["pengajar_hifzh", "pengajar_diniyyah", "musyrif"]
-            : ["pengajar_diniyyah"];
+            : contohRangkap === "rangkap"
+              ? ["pengajar_hifzh", "pengajar_diniyyah"]
+              : ["pengajar_diniyyah"];
         return {
           id: `contoh-${contohRangkap}`,
           nama: contohRangkap === "idris" ? "Idris (contoh)" : "Ustadz Contoh",
