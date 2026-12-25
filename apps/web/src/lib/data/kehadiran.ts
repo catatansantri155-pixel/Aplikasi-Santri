@@ -100,6 +100,9 @@ export interface BarisKehadiran {
   jadwalId: string | null;
   jamLabel: string;
   status: StatusKehadiran;
+  /** Mata pelajaran (diniyyah) / kegiatan (ekstrakurikuler) pertemuan
+      ini, dipilih pengajar per pertemuan; null untuk hifzh/data lama. */
+  mapel: string | null;
   pengisiNama: string | null;
 }
 
@@ -467,6 +470,7 @@ function contohKeBaris(k: KehadiranContoh): BarisKehadiran {
     jadwalId: k.jadwalId,
     jamLabel: k.jamLabel,
     status: k.status,
+    mapel: k.mapel ?? null,
     pengisiNama: k.pengisiNama,
   };
 }
@@ -478,12 +482,25 @@ interface BarisKehadiranDb {
   sesi_jenis: SesiKehadiran;
   jadwal_id: string | null;
   status: StatusKehadiran;
+  mapel?: string | null;
   jadwal: { jam_label: string } | null;
   pengisi: { nama: string } | null;
 }
 
 const PILIHAN_KEHADIRAN =
+  "id, santri_id, tanggal, sesi_jenis, jadwal_id, status, mapel, jadwal:jadwal_id ( jam_label ), pengisi:pengisi_id ( nama )";
+/** Pilihan lama tanpa kolom mapel — cadangan bila migrasi kolom
+    mapel kehadiran belum diterapkan (pola peran_tambahan). */
+const PILIHAN_KEHADIRAN_LAMA =
   "id, santri_id, tanggal, sesi_jenis, jadwal_id, status, jadwal:jadwal_id ( jam_label ), pengisi:pengisi_id ( nama )";
+
+function kolomMapelBelumAda(error: { code?: string; message: string }): boolean {
+  return (
+    error.code === "42703" ||
+    error.code === "PGRST204" ||
+    /mapel/.test(error.message)
+  );
+}
 
 function barisDbKeBaris(b: BarisKehadiranDb): BarisKehadiran {
   return {
@@ -494,6 +511,7 @@ function barisDbKeBaris(b: BarisKehadiranDb): BarisKehadiran {
     jadwalId: b.jadwal_id,
     jamLabel: b.jadwal?.jam_label ?? "-",
     status: b.status,
+    mapel: b.mapel ?? null,
     pengisiNama: b.pengisi?.nama ?? null,
   };
 }
@@ -520,13 +538,19 @@ export async function ambilKehadiran(
     return { data, sumberContoh: true };
   }
   const supabase = buatKlienBrowser();
-  let kueri = supabase
-    .from("kehadiran")
-    .select(PILIHAN_KEHADIRAN)
-    .eq("tanggal", tanggal)
-    .eq("sesi_jenis", sesiJenis);
-  if (jadwalId) kueri = kueri.eq("jadwal_id", jadwalId);
-  const { data, error } = await kueri.order("santri_id", { ascending: true });
+  const buatKueri = (pilihan: string) => {
+    let kueri = supabase
+      .from("kehadiran")
+      .select(pilihan)
+      .eq("tanggal", tanggal)
+      .eq("sesi_jenis", sesiJenis);
+    if (jadwalId) kueri = kueri.eq("jadwal_id", jadwalId);
+    return kueri.order("santri_id", { ascending: true });
+  };
+  let { data, error } = await buatKueri(PILIHAN_KEHADIRAN);
+  if (error && kolomMapelBelumAda(error)) {
+    ({ data, error } = await buatKueri(PILIHAN_KEHADIRAN_LAMA));
+  }
   if (error) {
     throw new Error(`Gagal membaca kehadiran: ${error.message}`);
   }
@@ -550,15 +574,22 @@ export async function ambilRiwayatKehadiranSantri(
     return { data, sumberContoh: true };
   }
   const supabase = buatKlienBrowser();
-  const buat = () => supabase
+  const buat = (pilihan: string) => () => supabase
     .from("kehadiran")
-    .select(PILIHAN_KEHADIRAN, {count:"exact"})
+    .select(pilihan, {count:"exact"})
     .eq("santri_id", santriId)
     .in("sesi_jenis", ["hifzh", "diniyyah", "ekstrakurikuler"])
     .order("tanggal", { ascending: false }).order("id");
   let baris:BarisKehadiranDb[];
-  if (lengkap) baris=await semuaBaris<BarisKehadiranDb>(buat);
-  else {const {data,error}=await buat().limit(60);if(error)throw Error(error.message);baris=(data??[]) as unknown as BarisKehadiranDb[];}
+  try {
+    if (lengkap) baris=await semuaBaris<BarisKehadiranDb>(buat(PILIHAN_KEHADIRAN));
+    else {const {data,error}=await buat(PILIHAN_KEHADIRAN)().limit(60);if(error)throw error;baris=(data??[]) as unknown as BarisKehadiranDb[];}
+  } catch (e) {
+    const galat = e as { code?: string; message?: string };
+    if (!galat.message || !kolomMapelBelumAda({code: galat.code, message: galat.message})) throw e;
+    if (lengkap) baris=await semuaBaris<BarisKehadiranDb>(buat(PILIHAN_KEHADIRAN_LAMA));
+    else {const {data,error}=await buat(PILIHAN_KEHADIRAN_LAMA)().limit(60);if(error)throw Error(error.message);baris=(data??[]) as unknown as BarisKehadiranDb[];}
+  }
   return {
     data: baris.map(barisDbKeBaris),
     sumberContoh: false,
@@ -637,6 +668,8 @@ export interface PermintaanSimpanKehadiran {
   tanggal: string;
   sesiJenis: SesiKehadiran;
   jadwalId: string | null;
+  /** Mata pelajaran/kegiatan pertemuan ini; kosong untuk hifzh. */
+  mapel?: string | null;
   entri: EntriKehadiranBaru[];
 }
 
@@ -672,6 +705,7 @@ export async function simpanKehadiranMassal(
         jadwalId: permintaan.jadwalId,
         jamLabel: jadwal?.jamLabel ?? "-",
         status: e.status,
+        mapel: permintaan.mapel?.trim() ? permintaan.mapel.trim() : null,
         pengisiNama: profil.data.nama,
       });
     }
@@ -682,17 +716,27 @@ export async function simpanKehadiranMassal(
   }
 
   const supabase = buatKlienBrowser();
+  const mapelBersih = permintaan.mapel?.trim() ? permintaan.mapel.trim() : null;
   const baris = permintaan.entri.map((e) => ({
     santri_id: e.santriId,
     tanggal: permintaan.tanggal,
     sesi_jenis: permintaan.sesiJenis,
     jadwal_id: permintaan.jadwalId,
     status: e.status,
+    mapel: mapelBersih,
     pengisi_id: profil.data.id,
   }));
-  const { error } = await supabase.from("kehadiran").upsert(baris, {
+  let { error } = await supabase.from("kehadiran").upsert(baris, {
     onConflict: "santri_id,tanggal,sesi_jenis,jadwal_id",
   });
+  if (error && kolomMapelBelumAda(error)) {
+    // Migrasi kolom mapel belum diterapkan: simpan tanpa mapel agar
+    // pencatatan kehadiran tidak terhalang.
+    const barisLama = baris.map(({ mapel: _mapel, ...sisa }) => sisa);
+    ({ error } = await supabase.from("kehadiran").upsert(barisLama, {
+      onConflict: "santri_id,tanggal,sesi_jenis,jadwal_id",
+    }));
+  }
   if (error) {
     throw new Error(`Gagal menyimpan kehadiran: ${error.message}`);
   }

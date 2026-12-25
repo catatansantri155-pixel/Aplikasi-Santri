@@ -48,6 +48,7 @@ export const MAPEL_DINIYYAH_CONTOH: string[] = [
   "Shorof",
   "Fiqih",
   "Tauhid",
+  "Akhlaq",
 ];
 
 /**

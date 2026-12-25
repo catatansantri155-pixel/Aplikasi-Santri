@@ -69,6 +69,8 @@ import {
   isiKosongSebagaiHadir,
   timpaSemuaJadiHadir,
 } from "@/lib/kehadiran-isi";
+import { ambilDaftarMapel } from "@/lib/data/diniyyah";
+import { ambilDaftarKegiatan } from "@/lib/data/ekstrakurikuler";
 import {
   ambilDaftarSantri,
   saringanKelasModulSaya,
@@ -156,6 +158,12 @@ function IsiHalamanKehadiran() {
       konteks ringkas + tombol Ubah; di desktop selalu tampil). */
   const [daftarJadwal, setDaftarJadwal] = useState<JadwalSesi[]>([]);
   const [jadwalId, setJadwalId] = useState<string | null>(null);
+  /** Pilihan mata pelajaran (diniyyah) / kegiatan (ekstrakurikuler)
+      pertemuan ini; kosong untuk hifzh. Terisi otomatis dari mapel
+      slot atau baris tersimpan, bisa diganti pengajar per pertemuan. */
+  const [mapelPilihan, setMapelPilihan] = useState<string>("");
+  const [daftarMapel, setDaftarMapel] = useState<string[]>([]);
+  const [daftarKegiatan, setDaftarKegiatan] = useState<string[]>([]);
   const [tingkat, setTingkat] = useState<number>(1);
 
   // Isi formulir
@@ -194,10 +202,21 @@ function IsiHalamanKehadiran() {
   const muatAwal = useCallback(async () => {
     setGalatMuat(null);
     try {
-      const [profilHasil, santriHasil] = await Promise.all([
-        ambilProfilSaya(),
-        ambilDaftarSantri(),
-      ]);
+      const [profilHasil, santriHasil, mapelHasil, kegiatanHasil] =
+        await Promise.all([
+          ambilProfilSaya(),
+          ambilDaftarSantri(),
+          ambilDaftarMapel().catch(() => null),
+          ambilDaftarKegiatan().catch(() => null),
+        ]);
+      if (mapelHasil)
+        setDaftarMapel(
+          mapelHasil.data.filter((m) => m.aktif).map((m) => m.nama),
+        );
+      if (kegiatanHasil)
+        setDaftarKegiatan(
+          kegiatanHasil.data.filter((k) => k.aktif).map((k) => k.nama),
+        );
       setProfil(profilHasil.data);
       setSemuaSantri(santriHasil.data);
       const [tautanHifzh, tautanDiniyyah, tautanEkstra] = await Promise.all([
@@ -252,6 +271,9 @@ function IsiHalamanKehadiran() {
       jadwalId ?? undefined,
     );
     setBarisTersimpan(hasil.data);
+    // Mapel pertemuan mengikuti baris tersimpan bila sudah ada;
+    // bila belum, efek di bawah mengisinya dari mapel slot.
+    setMapelPilihan(hasil.data.find((b) => b.mapel)?.mapel ?? "");
     const awal: Record<string, StatusKehadiran> = {};
     for (const b of hasil.data) awal[b.santriId] = b.status;
     setPilihan(awal);
@@ -279,6 +301,32 @@ function IsiHalamanKehadiran() {
     () => daftarJadwal.find((j) => j.id === jadwalId) ?? null,
     [daftarJadwal, jadwalId],
   );
+
+  /* Isi awal mapel dari mapel slot terpilih bila baris tersimpan
+     belum punya mapel dan pengajar belum memilih sendiri. */
+  useEffect(() => {
+    if (sesiEfektif === "hifzh") return;
+    const mapelTersimpan = barisTersimpan.find((b) => b.mapel)?.mapel;
+    if (!mapelPilihan && !mapelTersimpan && jadwalTerpilih?.mapel) {
+      setMapelPilihan(jadwalTerpilih.mapel);
+    }
+  }, [sesiEfektif, jadwalTerpilih, mapelPilihan, barisTersimpan]);
+
+  /** Opsi kolom mapel sesuai sesi; nilai tersimpan/slot yang tidak
+      ada di daftar aktif tetap ditampilkan agar tidak hilang. */
+  const opsiMapel = useMemo(() => {
+    const dasar =
+      sesiEfektif === "diniyyah"
+        ? daftarMapel
+        : sesiEfektif === "ekstrakurikuler"
+          ? daftarKegiatan
+          : [];
+    const semua = [...dasar];
+    for (const nilai of [mapelPilihan, jadwalTerpilih?.mapel ?? ""]) {
+      if (nilai && !semua.includes(nilai)) semua.push(nilai);
+    }
+    return semua;
+  }, [sesiEfektif, daftarMapel, daftarKegiatan, mapelPilihan, jadwalTerpilih]);
 
   const namaSantri = useCallback(
     (id: string) => semuaSantri.find((s) => s.id === id)?.nama ?? id,
@@ -365,10 +413,11 @@ function IsiHalamanKehadiran() {
         tanggal,
         sesiJenis: sesiEfektif,
         jadwalId,
+        mapel: sesiEfektif === "hifzh" ? null : mapelPilihan || null,
         entri,
       });
       setPesanSimpan(
-        `Tersimpan: ${hasil.data.tersimpan} santri untuk sesi ${LABEL_SESI[sesiEfektif]} tanggal ${tanggal}.` +
+        `Tersimpan: ${hasil.data.tersimpan} santri untuk sesi ${LABEL_SESI[sesiEfektif]}${sesiEfektif !== "hifzh" && mapelPilihan ? ` mata pelajaran ${mapelPilihan}` : ""} tanggal ${tanggal}.` +
           (hasil.data.dilewatiAnakSendiri > 0
             ? " Kehadiran anak Anda sendiri dilewati — perlu diisi pengajar lain."
             : "") +
@@ -481,6 +530,11 @@ function IsiHalamanKehadiran() {
         <label className={styles.field}>Slot jadwal
         <PilihCari ariaLabel="Slot jadwal" nilai={jadwalId??""} onUbah={(v)=>{const nilai=v||null;mintaGantiKonteks(()=>setJadwalId(nilai));}} placeholder={daftarJadwal.length===0?"Belum ada jadwal tersedia":"Ketik jam atau mapel…"} opsi={daftarJadwal.map(j=>({nilai:j.id,label:j.jamLabel+(j.mapel?` · ${j.mapel}`:"")}))} />
         </label>
+        {sesiEfektif !== "hifzh" && (
+        <label className={styles.field}>{sesiEfektif === "diniyyah" ? "Mata pelajaran" : "Mata pelajaran / kegiatan"}
+        <PilihCari ariaLabel={sesiEfektif === "diniyyah" ? "Mata pelajaran" : "Mata pelajaran / kegiatan"} nilai={mapelPilihan} onUbah={(v)=>{setMapelPilihan(v);setKotor(true);}} placeholder={opsiMapel.length===0?"Belum ada daftar tersedia":"Ketik nama pelajaran…"} opsi={[{nilai:"",label:"Belum dipilih"},...opsiMapel.map(nama=>({nilai:nama,label:nama}))]} />
+        </label>
+        )}
         <div className={styles.field}><span>Kelas</span>
         <div className={styles.choiceGrid} role="group" aria-label="Kelas">
           {[1, 2, 3].map((t) => (
@@ -560,9 +614,12 @@ function IsiHalamanKehadiran() {
         </h2>
         <p>
           {formatTanggalRingkas(tanggal)}
-          {jadwalTerpilih
-            ? ` · Slot ${jadwalTerpilih.jamLabel}${jadwalTerpilih.mapel ? ` · ${jadwalTerpilih.mapel}` : ""}`
-            : ""}{" "}
+          {jadwalTerpilih ? ` · Slot ${jadwalTerpilih.jamLabel}` : ""}
+          {sesiEfektif !== "hifzh" && mapelPilihan
+            ? ` · Mata pelajaran ${mapelPilihan}`
+            : jadwalTerpilih?.mapel
+              ? ` · ${jadwalTerpilih.mapel}`
+              : ""}{" "}
 
         </p>
         <div className={styles.progressHead}><strong>{jumlahTerisi} dari {santriKelas.length} santri terisi</strong><span>{jumlahBelumDiisi} belum diisi</span></div>
@@ -690,7 +747,7 @@ function IsiHalamanKehadiran() {
         )}
       </section>
 
-        <TombolLaporan saring laporan={{judul:"Kehadiran kelas "+tingkat,cakupan:tanggal+" · "+LABEL_SESI[sesiEfektif]+(jadwalTerpilih?" · "+jadwalTerpilih.jamLabel:""),contoh:sumberContoh,catatan:"Hanya status yang tersimpan di database; perubahan formulir belum disimpan tidak ikut.",bagian:[kehadiranLaporan(barisTersimpan.filter(b=>santriKelas.some(s=>s.id===b.santriId)&&b.tanggal===tanggal&&b.sesiJenis===sesiEfektif&&(!jadwalId||b.jadwalId===jadwalId)),santriKelas)]}} muat={async()=>{const hasil=await ambilKehadiran(tanggal,sesiEfektif,jadwalId??undefined);return {judul:"Kehadiran kelas "+tingkat,cakupan:tanggal+" · "+LABEL_SESI[sesiEfektif]+(jadwalTerpilih?" · "+jadwalTerpilih.jamLabel:""),contoh:hasil.sumberContoh,catatan:"Hanya status tersimpan.",bagian:[kehadiranLaporan(hasil.data.filter(b=>santriKelas.some(s=>s.id===b.santriId)),santriKelas)]}}} nonaktif={!profilDimuat||!!galatMuat||!santriKelas.length}/>
+        <TombolLaporan saring laporan={{judul:"Kehadiran kelas "+tingkat,cakupan:tanggal+" · "+LABEL_SESI[sesiEfektif]+(jadwalTerpilih?" · "+jadwalTerpilih.jamLabel:"")+(sesiEfektif!=="hifzh"&&mapelPilihan?" · Mata pelajaran "+mapelPilihan:""),contoh:sumberContoh,catatan:"Hanya status yang tersimpan di database; perubahan formulir belum disimpan tidak ikut.",bagian:[kehadiranLaporan(barisTersimpan.filter(b=>santriKelas.some(s=>s.id===b.santriId)&&b.tanggal===tanggal&&b.sesiJenis===sesiEfektif&&(!jadwalId||b.jadwalId===jadwalId)),santriKelas)]}} muat={async()=>{const hasil=await ambilKehadiran(tanggal,sesiEfektif,jadwalId??undefined);return {judul:"Kehadiran kelas "+tingkat,cakupan:tanggal+" · "+LABEL_SESI[sesiEfektif]+(jadwalTerpilih?" · "+jadwalTerpilih.jamLabel:"")+(sesiEfektif!=="hifzh"&&mapelPilihan?" · Mata pelajaran "+mapelPilihan:""),contoh:hasil.sumberContoh,catatan:"Hanya status tersimpan.",bagian:[kehadiranLaporan(hasil.data.filter(b=>santriKelas.some(s=>s.id===b.santriId)),santriKelas)]}}} nonaktif={!profilDimuat||!!galatMuat||!santriKelas.length}/>
 
       {/* ------------ Revisi — KHUSUS ADMIN ------------ */}
       {adalahAdmin ? (

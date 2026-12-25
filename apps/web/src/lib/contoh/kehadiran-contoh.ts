@@ -24,6 +24,8 @@ export interface KehadiranContoh {
   jadwalId: string | null;
   jamLabel: string;
   status: StatusKehadiranContoh;
+  /** Mata pelajaran/kegiatan pertemuan ini (diniyyah/ekstrakurikuler). */
+  mapel?: string | null;
   pengisiNama: string;
 }
 

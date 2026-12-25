@@ -36,7 +36,7 @@
 .root .filterHead { display:flex; align-items:center; gap:8px; }
 .filterHead svg,.sectionIcon { color:var(--ui-accent); }
 .attendanceFilters { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; align-items:start; }
-.attendanceFilters > :nth-child(3),.attendanceFilters > :nth-child(4) { grid-column:1/-1; }
+.attendanceFilters > :nth-child(3),.attendanceFilters > :nth-child(4),.attendanceFilters > :nth-child(5) { grid-column:1/-1; }
 :global(.kerangka[data-halaman] .konten) .root .field :is(input:not([type="checkbox"]):not([type="radio"]),select) { width:100%; background:var(--permukaan); border:1px solid var(--masukan); padding:8px 10px; }
 .choiceGrid { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:4px; border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); background:var(--permukaan); padding:3px; min-width:0; }
 .choiceGrid button { min-width:0; min-height:44px; overflow-wrap:normal; word-break:normal; hyphens:none; white-space:normal; background:transparent; color:var(--teks-redup); border:1px solid transparent; border-radius:7px; box-shadow:none; padding:5px; font-size:var(--ui-size-control); font-weight:500; line-height:1.35; }
