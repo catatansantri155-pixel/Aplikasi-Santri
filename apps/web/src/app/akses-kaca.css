@@ -123,6 +123,13 @@
   box-shadow: none;
   scroll-margin-block: 16px;
 }
+/* Perintah user 26 Des 2026: teks kolom Email dan Kata sandi di
+   halaman Masuk tidak bold dan lebih kecil. Hanya varian masuk,
+   halaman Daftar tidak berubah. */
+.akses-shell.akses-kaca[data-varian="masuk"] .formulir input {
+  font-size: 15px;
+  font-weight: 400;
+}
 .akses-kaca .formulir input::placeholder {
   color: var(--akses-muted);
   opacity: .9;
