@@ -18,6 +18,7 @@
  */
 
 import { pastikanBukanAnakSendiri, pastikanBukanAnakSendiriDariBaris } from "@/lib/data/anak-sendiri";
+import { saringanKelasModulSaya } from "@/lib/data/santri";
 import { semuaBaris } from "@/lib/data/halaman";
 import { ambilSemesterAdmin } from "@/lib/data/admin";
 import { tanggalIsoHariIni } from "@/lib/tanggal";
@@ -346,7 +347,12 @@ for (const u of UJIAN_CONTOH) {
    FUNGSI BACA
    ===================================================================== */
 
-/** Daftar santri untuk pilihan formulir (ringkas). */
+/**
+ * Daftar santri untuk pilihan formulir (ringkas), disaring ke kelas
+ * tautan pengajar_hifzh saya (pola diniyyah: pemilih tidak
+ * menampilkan kelas yang simpanannya akan ditolak RLS). Admin dan
+ * mode contoh tanpa saringan.
+ */
 export async function ambilDaftarSantri(): Promise<HasilMuat<SantriRingkas[]>> {
   if (!envSupabaseTerisi()) {
     return { sumber: "contoh", data: SANTRI_CONTOH };
@@ -356,7 +362,7 @@ export async function ambilDaftarSantri(): Promise<HasilMuat<SantriRingkas[]>> {
     const data = await semuaBaris<Record<string, unknown>>(() =>
       supabase
         .from("santri")
-        .select("id,nama,kelas:kelas_id(tingkat)", { count: "exact" })
+        .select("id,nama,kelas_id,kelas:kelas_id(tingkat)", { count: "exact" })
         .eq("status_aktif", true)
         .order("nama")
         .order("id"),
@@ -364,15 +370,19 @@ export async function ambilDaftarSantri(): Promise<HasilMuat<SantriRingkas[]>> {
     const baris = (data ?? []) as unknown as Array<{
       id: string;
       nama: string;
+      kelas_id: string;
       kelas: { tingkat: number } | null;
     }>;
+    const kelasModul = await saringanKelasModulSaya("pengajar_hifzh");
     return {
       sumber: "supabase",
-      data: baris.map((b) => ({
-        id: b.id,
-        nama: b.nama,
-        kelasTingkat: b.kelas?.tingkat ?? null,
-      })),
+      data: baris
+        .filter((b) => !kelasModul || kelasModul.has(b.kelas_id))
+        .map((b) => ({
+          id: b.id,
+          nama: b.nama,
+          kelasTingkat: b.kelas?.tingkat ?? null,
+        })),
     };
   } catch {
     throw new Error(
@@ -699,7 +709,9 @@ export async function simpanBarisUjian(
     throw new Error(
       error.code === "23505"
         ? "Juz ini baru saja diisi. Muat ulang sebelum memperbarui."
-        : "Ujian belum tersimpan. Periksa akses penguji dan muat ulang sebelum mencoba lagi.",
+        : error.code === "PGRST116"
+          ? "Ujian tidak tersimpan: barisnya tidak ditemukan atau Anda tidak berhak mengubahnya. Muat ulang lalu coba lagi."
+          : `Gagal menyimpan ujian: ${error.message ?? "kesalahan tidak dikenal"}`,
     );
   return {
     sumber: "supabase",
