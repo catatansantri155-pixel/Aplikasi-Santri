@@ -19,7 +19,7 @@ import { PESAN_ANAK_SENDIRI, pisahkanAnakSendiri } from "@/lib/data/anak-sendiri
 import { semuaBaris } from "@/lib/data/halaman";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung, type HasilSantri } from "@/lib/data/santri";
-import { JADWAL_CONTOH } from "@/lib/contoh/santri-contoh";
+import { JADWAL_CONTOH, KELAS_CONTOH } from "@/lib/contoh/santri-contoh";
 import {
   idKehadiranContohBaru,
   revisiKehadiranContoh,
@@ -80,6 +80,10 @@ export interface JadwalSesi {
   jamLabel: string;
   /** Mapel/pelajaran slot ini (mis. Nahwu, Bahasa Arab); boleh kosong. */
   mapel: string | null;
+  /** Kelas pemilik slot; null = berlaku semua kelas (slot lama/umum). */
+  kelasId: string | null;
+  kelasTingkat: number | null;
+  kelasNama: string | null;
   /** Slot nonaktif tidak tampil di pilihan kehadiran. */
   aktif: boolean;
 }
@@ -89,6 +93,8 @@ export interface JadwalSesiBaru {
   jenis: SesiKehadiran;
   jamLabel: string;
   mapel: string | null;
+  /** Kelas pemilik slot; null = semua kelas. */
+  kelasId: string | null;
 }
 
 export interface BarisKehadiran {
@@ -274,13 +280,19 @@ export async function ambilSemuaJadwalSesi(): Promise<
           j.jenis === "hifzh" ||
           j.jenis === "diniyyah" ||
           j.jenis === "ekstrakurikuler",
-      ).map((j) => ({
-        id: j.id,
-        jenis: j.jenis,
-        jamLabel: j.jamLabel,
-        mapel: j.mapel,
-        aktif: j.aktif,
-      })),
+      ).map((j) => {
+        const kelas = KELAS_CONTOH.find((k) => k.id === j.kelasId);
+        return {
+          id: j.id,
+          jenis: j.jenis,
+          jamLabel: j.jamLabel,
+          mapel: j.mapel,
+          kelasId: j.kelasId,
+          kelasTingkat: kelas?.tingkat ?? null,
+          kelasNama: kelas?.nama ?? null,
+          aktif: j.aktif,
+        };
+      }),
       sumberContoh: true,
     };
   }
@@ -288,10 +300,19 @@ export async function ambilSemuaJadwalSesi(): Promise<
   let hasil: { data: unknown; error: { message: string } | null } =
     await supabase
       .from("jadwal_sesi")
+      .select("id, jenis, jam_label, mapel, aktif, kelas_id, kelas:kelas_id ( tingkat, nama )")
+      .in("jenis", ["hifzh", "diniyyah", "ekstrakurikuler"])
+      .order("jenis", { ascending: true })
+      .order("jam_label", { ascending: true });
+  if (hasil.error) {
+    // Migrasi kolom kelas_id belum diterapkan: semua slot semua kelas.
+    hasil = await supabase
+      .from("jadwal_sesi")
       .select("id, jenis, jam_label, mapel, aktif")
       .in("jenis", ["hifzh", "diniyyah", "ekstrakurikuler"])
       .order("jenis", { ascending: true })
       .order("jam_label", { ascending: true });
+  }
   if (hasil.error) {
     // Migrasi kolom aktif belum diterapkan: semua slot dianggap aktif.
     hasil = await supabase
@@ -310,6 +331,8 @@ export async function ambilSemuaJadwalSesi(): Promise<
     jam_label: string;
     mapel: string | null;
     aktif?: boolean | null;
+    kelas_id?: string | null;
+    kelas?: { tingkat: number; nama: string } | null;
   }[];
   return {
     data: baris.map((j) => ({
@@ -317,6 +340,9 @@ export async function ambilSemuaJadwalSesi(): Promise<
       jenis: j.jenis,
       jamLabel: j.jam_label,
       mapel: j.mapel,
+      kelasId: j.kelas_id ?? null,
+      kelasTingkat: j.kelas?.tingkat ?? null,
+      kelasNama: j.kelas?.nama ?? null,
       aktif: j.aktif !== false,
     })),
     sumberContoh: false,
@@ -334,6 +360,7 @@ function bersihkanSlot(masukan: JadwalSesiBaru): JadwalSesiBaru {
     jenis: masukan.jenis,
     jamLabel,
     mapel: masukan.mapel?.trim() ? masukan.mapel.trim() : null,
+    kelasId: masukan.kelasId || null,
   };
 }
 
@@ -349,7 +376,15 @@ export async function tambahJadwalSesi(
       aktif: true,
     };
     JADWAL_CONTOH.push(slot);
-    return { data: slot, sumberContoh: true };
+    const kelas = KELAS_CONTOH.find((k) => k.id === bersih.kelasId);
+    return {
+      data: {
+        ...slot,
+        kelasTingkat: kelas?.tingkat ?? null,
+        kelasNama: kelas?.nama ?? null,
+      },
+      sumberContoh: true,
+    };
   }
   const supabase = buatKlienBrowser();
   // hari: slot berlaku tiap hari (kehadiran tidak menyaring hari);
@@ -362,17 +397,21 @@ export async function tambahJadwalSesi(
       hari: 1,
       jam_label: bersih.jamLabel,
       mapel: bersih.mapel,
+      // Hanya dikirim bila kelas dipilih, agar slot semua kelas tetap
+      // bisa dibuat sebelum migrasi kolom kelas_id diterapkan.
+      ...(bersih.kelasId ? { kelas_id: bersih.kelasId } : {}),
       aktif: true,
     })
-    .select("id, jenis, jam_label, mapel, aktif")
+    .select("id, jenis, jam_label, mapel, aktif, kelas_id, kelas:kelas_id ( tingkat, nama )")
     .single();
   if (error) throw new Error(`Gagal menambah slot: ${error.message}`);
-  const j = data as {
+  const j = data as unknown as {
     id: string; jenis: SesiKehadiran; jam_label: string;
-    mapel: string | null; aktif: boolean;
+    mapel: string | null; aktif: boolean; kelas_id: string | null;
+    kelas: { tingkat: number; nama: string } | null;
   };
   return {
-    data: { id: j.id, jenis: j.jenis, jamLabel: j.jam_label, mapel: j.mapel, aktif: j.aktif },
+    data: { id: j.id, jenis: j.jenis, jamLabel: j.jam_label, mapel: j.mapel, kelasId: j.kelas_id, kelasTingkat: j.kelas?.tingkat ?? null, kelasNama: j.kelas?.nama ?? null, aktif: j.aktif },
     sumberContoh: false,
   };
 }
@@ -387,25 +426,27 @@ export async function ubahJadwalSesi(
     const slot = JADWAL_CONTOH.find((j) => j.id === id);
     if (!slot) throw new Error("Slot tidak ditemukan.");
     Object.assign(slot, bersih);
+    const kelas = KELAS_CONTOH.find((k) => k.id === slot.kelasId);
     return {
-      data: { id: slot.id, jenis: bersih.jenis, jamLabel: slot.jamLabel, mapel: slot.mapel, aktif: slot.aktif },
+      data: { id: slot.id, jenis: bersih.jenis, jamLabel: slot.jamLabel, mapel: slot.mapel, kelasId: slot.kelasId, kelasTingkat: kelas?.tingkat ?? null, kelasNama: kelas?.nama ?? null, aktif: slot.aktif },
       sumberContoh: true,
     };
   }
   const supabase = buatKlienBrowser();
   const { data, error } = await supabase
     .from("jadwal_sesi")
-    .update({ jenis: bersih.jenis, jam_label: bersih.jamLabel, mapel: bersih.mapel })
+    .update({ jenis: bersih.jenis, jam_label: bersih.jamLabel, mapel: bersih.mapel, kelas_id: bersih.kelasId })
     .eq("id", id)
-    .select("id, jenis, jam_label, mapel, aktif")
+    .select("id, jenis, jam_label, mapel, aktif, kelas_id, kelas:kelas_id ( tingkat, nama )")
     .single();
   if (error) throw new Error(`Gagal mengubah slot: ${error.message}`);
-  const j = data as {
+  const j = data as unknown as {
     id: string; jenis: SesiKehadiran; jam_label: string;
-    mapel: string | null; aktif: boolean;
+    mapel: string | null; aktif: boolean; kelas_id: string | null;
+    kelas: { tingkat: number; nama: string } | null;
   };
   return {
-    data: { id: j.id, jenis: j.jenis, jamLabel: j.jam_label, mapel: j.mapel, aktif: j.aktif },
+    data: { id: j.id, jenis: j.jenis, jamLabel: j.jam_label, mapel: j.mapel, kelasId: j.kelas_id, kelasTingkat: j.kelas?.tingkat ?? null, kelasNama: j.kelas?.nama ?? null, aktif: j.aktif },
     sumberContoh: false,
   };
 }

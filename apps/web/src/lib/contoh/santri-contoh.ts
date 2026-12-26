@@ -32,6 +32,8 @@ export interface JadwalContoh {
   jenis: "hifzh" | "diniyyah" | "ekstrakurikuler" | "olahraga";
   jamLabel: string;
   mapel: string | null;
+  /** Kelas pemilik slot; null = semua kelas (slot per kelas 26 Des 2026). */
+  kelasId: string | null;
   /** Slot nonaktif hilang dari pilihan kehadiran (rapat 22 Des 2026). */
   aktif: boolean;
 }
@@ -103,6 +105,7 @@ export const JADWAL_CONTOH: JadwalContoh[] = [
     jenis: "hifzh",
     jamLabel: "Ba'da Subuh",
     mapel: null,
+    kelasId: null,
     aktif: true,
   },
   {
@@ -110,13 +113,23 @@ export const JADWAL_CONTOH: JadwalContoh[] = [
     jenis: "diniyyah",
     jamLabel: "10.30-11.30",
     mapel: null,
+    kelasId: null,
     aktif: true,
   },
   {
     id: "c0000000-0000-4000-8000-000000000003",
     jenis: "diniyyah",
     jamLabel: "Ba'da Zhuhur",
-    mapel: null,
+    mapel: "Akhlaq",
+    kelasId: "a0000000-0000-4000-8000-000000000002",
+    aktif: true,
+  },
+  {
+    id: "c0000000-0000-4000-8000-000000000009",
+    jenis: "diniyyah",
+    jamLabel: "Ba'da Zhuhur",
+    mapel: "Nahwu",
+    kelasId: "a0000000-0000-4000-8000-000000000003",
     aktif: true,
   },
   {
@@ -124,6 +137,7 @@ export const JADWAL_CONTOH: JadwalContoh[] = [
     jenis: "diniyyah",
     jamLabel: "Ba'da Ashr",
     mapel: null,
+    kelasId: null,
     aktif: true,
   },
   {
@@ -131,6 +145,7 @@ export const JADWAL_CONTOH: JadwalContoh[] = [
     jenis: "diniyyah",
     jamLabel: "Ba'da Maghrib",
     mapel: null,
+    kelasId: null,
     aktif: true,
   },
   {
@@ -138,6 +153,7 @@ export const JADWAL_CONTOH: JadwalContoh[] = [
     jenis: "ekstrakurikuler",
     jamLabel: "Ba'da Ashr",
     mapel: "Bahasa Arab",
+    kelasId: null,
     aktif: true,
   },
   {
@@ -145,6 +161,7 @@ export const JADWAL_CONTOH: JadwalContoh[] = [
     jenis: "olahraga",
     jamLabel: "Ahad Pagi",
     mapel: null,
+    kelasId: null,
     aktif: true,
   },
   {
@@ -152,6 +169,7 @@ export const JADWAL_CONTOH: JadwalContoh[] = [
     jenis: "olahraga",
     jamLabel: "Kamis Pagi",
     mapel: null,
+    kelasId: null,
     aktif: true,
   },
 ];

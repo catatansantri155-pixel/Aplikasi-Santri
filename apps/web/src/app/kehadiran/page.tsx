@@ -296,6 +296,27 @@ function IsiHalamanKehadiran() {
     );
   }, [semuaSantri, tingkat, kelasTautanSesi, sesiEfektif]);
 
+  /** Slot yang tampil untuk kelas terpilih: slot kelas itu ditambah
+      slot semua kelas (kelasId kosong, termasuk slot lama). Kelas
+      dipilih dulu agar jam sama yang beda pelajaran antar kelas
+      tidak membingungkan pengajar. */
+  const jadwalKelas = useMemo(
+    () =>
+      daftarJadwal.filter(
+        (j) => j.kelasTingkat === null || j.kelasTingkat === tingkat,
+      ),
+    [daftarJadwal, tingkat],
+  );
+
+  /* Ganti kelas/sesi: slot terpilih yang bukan milik kelas ini
+     diganti slot pertama kelas ini agar mapelnya ikut benar. */
+  useEffect(() => {
+    if (jadwalId && !jadwalKelas.some((j) => j.id === jadwalId)) {
+      setJadwalId(jadwalKelas[0]?.id ?? null);
+      setMapelPilihan("");
+    }
+  }, [jadwalKelas, jadwalId]);
+
   /** Slot jadwal terpilih — untuk baris konteks kartu formulir. */
   const jadwalTerpilih = useMemo(
     () => daftarJadwal.find((j) => j.id === jadwalId) ?? null,
@@ -527,14 +548,6 @@ function IsiHalamanKehadiran() {
           <div className={styles.sessionReadOnly}><Ikon nama="jam" ukuran={18} />{LABEL_SESI[sesiEfektif]}</div>
         )}
         </div>
-        <label className={styles.field}>Slot jadwal
-        <PilihCari ariaLabel="Slot jadwal" nilai={jadwalId??""} onUbah={(v)=>{const nilai=v||null;mintaGantiKonteks(()=>setJadwalId(nilai));}} placeholder={daftarJadwal.length===0?"Belum ada jadwal tersedia":"Ketik jam atau mapel…"} opsi={daftarJadwal.map(j=>({nilai:j.id,label:j.jamLabel+(j.mapel?` · ${j.mapel}`:"")}))} />
-        </label>
-        {sesiEfektif !== "hifzh" && (
-        <label className={styles.field}>{sesiEfektif === "diniyyah" ? "Mata pelajaran" : "Mata pelajaran / kegiatan"}
-        <PilihCari ariaLabel={sesiEfektif === "diniyyah" ? "Mata pelajaran" : "Mata pelajaran / kegiatan"} nilai={mapelPilihan} onUbah={(v)=>{setMapelPilihan(v);setKotor(true);}} placeholder={opsiMapel.length===0?"Belum ada daftar tersedia":"Ketik nama pelajaran…"} opsi={[{nilai:"",label:"Belum dipilih"},...opsiMapel.map(nama=>({nilai:nama,label:nama}))]} />
-        </label>
-        )}
         <div className={styles.field}><span>Kelas</span>
         <div className={styles.choiceGrid} role="group" aria-label="Kelas">
           {[1, 2, 3].map((t) => (
@@ -549,10 +562,18 @@ function IsiHalamanKehadiran() {
           ))}
         </div>
         </div>
+        <label className={styles.field}>Slot jadwal
+        <PilihCari ariaLabel="Slot jadwal" nilai={jadwalId??""} onUbah={(v)=>{const nilai=v||null;mintaGantiKonteks(()=>{setJadwalId(nilai);setMapelPilihan("");});}} placeholder={jadwalKelas.length===0?"Belum ada jadwal tersedia":"Ketik jam atau mapel…"} opsi={jadwalKelas.map(j=>({nilai:j.id,label:j.jamLabel+(j.mapel?` · ${j.mapel}`:"")+` · ${j.kelasNama ?? "Semua kelas"}`}))} />
+        </label>
+        {sesiEfektif !== "hifzh" && (
+        <label className={styles.field}>{sesiEfektif === "diniyyah" ? "Mata pelajaran" : "Mata pelajaran / kegiatan"}
+        <PilihCari ariaLabel={sesiEfektif === "diniyyah" ? "Mata pelajaran" : "Mata pelajaran / kegiatan"} nilai={mapelPilihan} onUbah={(v)=>{setMapelPilihan(v);setKotor(true);}} placeholder={opsiMapel.length===0?"Belum ada daftar tersedia":"Ketik nama pelajaran…"} opsi={[{nilai:"",label:"Belum dipilih"},...opsiMapel.map(nama=>({nilai:nama,label:nama}))]} />
+        </label>
+        )}
         </div>
-      {daftarJadwal.length === 0 && (
+      {jadwalKelas.length === 0 && (
         <p className="catatan-kaki" style={{ marginTop: -6 }}>
-          Belum ada jadwal tersedia untuk sesi ini — pencatatan tetap dapat
+          Belum ada jadwal tersedia untuk sesi dan kelas ini — pencatatan tetap dapat
           dilanjutkan.
         </p>
       )}

@@ -30,6 +30,7 @@ import {
   type JadwalSesi,
   type SesiKehadiran,
 } from "@/lib/data/kehadiran";
+import { ambilKelasAdmin, type KelasRingkasan } from "@/lib/data/admin";
 
 const JENIS_SLOT: SesiKehadiran[] = ["hifzh", "diniyyah", "ekstrakurikuler"];
 
@@ -46,18 +47,25 @@ export default function BagianJadwal() {
   const [jenisBaru, setJenisBaru] = useState<SesiKehadiran>("diniyyah");
   const [jamBaru, setJamBaru] = useState("");
   const [mapelBaru, setMapelBaru] = useState("");
+  const [kelasBaru, setKelasBaru] = useState("");
+  const [daftarKelas, setDaftarKelas] = useState<KelasRingkasan[]>([]);
 
   // Formulir ubah slot (satu baris pada satu waktu)
   const [editId, setEditId] = useState<string | null>(null);
   const [jenisEdit, setJenisEdit] = useState<SesiKehadiran>("diniyyah");
   const [jamEdit, setJamEdit] = useState("");
   const [mapelEdit, setMapelEdit] = useState("");
+  const [kelasEdit, setKelasEdit] = useState("");
 
   const muat = useCallback(async () => {
     setGalatMuat(null);
     try {
-      const hasil = await ambilSemuaJadwalSesi();
+      const [hasil, kelasHasil] = await Promise.all([
+        ambilSemuaJadwalSesi(),
+        ambilKelasAdmin().catch(() => null),
+      ]);
       setDaftarSlot(hasil.data);
+      if (kelasHasil) setDaftarKelas(kelasHasil.data);
     } catch (e: unknown) {
       setGalatMuat(
         e instanceof Error ? e.message : "Gagal memuat slot jadwal.",
@@ -81,16 +89,19 @@ export default function BagianJadwal() {
         jenis: jenisBaru,
         jamLabel: jamBaru,
         mapel: mapelBaru.trim() || null,
+        kelasId: kelasBaru || null,
       });
       setPesan(
         `Slot tersimpan: ${LABEL_SESI[hasil.data.jenis]} · ${hasil.data.jamLabel}` +
           (hasil.data.mapel ? ` · ${hasil.data.mapel}` : "") +
+          ` · ${hasil.data.kelasNama ?? "Semua kelas"}` +
           (hasil.sumberContoh
             ? " (Data contoh — tersimpan sementara di halaman ini.)"
             : ""),
       );
       setJamBaru("");
       setMapelBaru("");
+      setKelasBaru("");
       await muat();
     } catch (e: unknown) {
       setPesanGalat(true);
@@ -107,6 +118,7 @@ export default function BagianJadwal() {
     setJenisEdit(slot.jenis);
     setJamEdit(slot.jamLabel);
     setMapelEdit(slot.mapel ?? "");
+    setKelasEdit(slot.kelasId ?? "");
     setPesan(null);
   }
 
@@ -121,11 +133,12 @@ export default function BagianJadwal() {
         jenis: jenisEdit,
         jamLabel: jamEdit,
         mapel: mapelEdit.trim() || null,
+        kelasId: kelasEdit || null,
       });
       setPesan(
         `Perubahan slot tersimpan: ${LABEL_SESI[hasil.data.jenis]} · ${hasil.data.jamLabel}` +
           (hasil.data.mapel ? ` · ${hasil.data.mapel}` : "") +
-          ".",
+          ` · ${hasil.data.kelasNama ?? "Semua kelas"}.`,
       );
       setEditId(null);
       await muat();
@@ -193,6 +206,8 @@ export default function BagianJadwal() {
     setJam: (s: string) => void,
     mapel: string,
     setMapel: (s: string) => void,
+    kelas: string,
+    setKelas: (s: string) => void,
   ) => (
     <>
       <label>
@@ -209,6 +224,23 @@ export default function BagianJadwal() {
             </option>
           ))}
         </select>
+      </label>
+      <label>
+        Kelas
+        <select
+          className="masukan"
+          value={kelas}
+          disabled={sibuk}
+          onChange={(e) => setKelas(e.target.value)}
+        >
+          <option value="">Semua kelas</option>
+          {daftarKelas.map((k) => (
+            <option key={k.id} value={k.id}>
+              {k.nama}
+            </option>
+          ))}
+        </select>
+        <small className={ui.caption}>Jam sama bisa beda pelajaran tiap kelas.</small>
       </label>
       <label>
         Jam
@@ -244,7 +276,7 @@ export default function BagianJadwal() {
   return (
     <section className="admin-bagian admin-panel-v2">
       <h2>Kelola slot jadwal</h2>
-      <p>Atur jam dan pelajaran per sesi untuk pencatatan kehadiran. Slot nonaktif tidak muncul dalam pilihan kehadiran; riwayat tetap tersimpan.</p>
+      <p>Atur jam dan pelajaran per sesi dan per kelas untuk pencatatan kehadiran. Slot Semua kelas tampil untuk setiap kelas. Slot nonaktif tidak muncul dalam pilihan kehadiran; riwayat tetap tersimpan.</p>
       {!memuat && !galatMuat && (
         <div className={`${ui.stats} ${ui.scheduleStats}`} aria-label="Ringkasan slot jadwal">
           <div><small>Total slot</small><strong>{daftarSlot.length}</strong></div>
@@ -259,7 +291,7 @@ export default function BagianJadwal() {
           <Ikon nama="chevron-kanan" ukuran={17} />
         </summary>
         <div className={`formulir ${ui.scheduleForm}`}>
-          {kolomSlot(jenisBaru, setJenisBaru, jamBaru, setJamBaru, mapelBaru, setMapelBaru)}
+          {kolomSlot(jenisBaru, setJenisBaru, jamBaru, setJamBaru, mapelBaru, setMapelBaru, kelasBaru, setKelasBaru)}
           <button type="button" className="tombol" onClick={() => void tanganiTambah()} disabled={sibuk || !jamBaru.trim()}>
             {sibuk && <Putaran />} {sibuk ? "Menyimpan…" : "Tambah slot"}
           </button>
@@ -288,7 +320,7 @@ export default function BagianJadwal() {
                         <LingkaranIkon nama="jam" warna="hijau" />
                         <div className={ui.scheduleIdentity}>
                           <h3>{slot.jamLabel}</h3>
-                          <p className={ui.caption}>{slot.mapel || "Tanpa pelajaran khusus"}</p>
+                          <p className={ui.caption}>{slot.mapel || "Tanpa pelajaran khusus"} · {slot.kelasNama ?? "Semua kelas"}</p>
                         </div>
                         <span className={`lencana ${slot.aktif ? "lencana--hadir" : "lencana--netral"} ${ui.scheduleStatus}`}>
                           {slot.aktif ? "Aktif" : "Nonaktif"}
@@ -312,7 +344,7 @@ export default function BagianJadwal() {
 
                       {editId === slot.id && (
                         <div className={`formulir ${ui.scheduleForm}`}>
-                          {kolomSlot(jenisEdit, setJenisEdit, jamEdit, setJamEdit, mapelEdit, setMapelEdit)}
+                          {kolomSlot(jenisEdit, setJenisEdit, jamEdit, setJamEdit, mapelEdit, setMapelEdit, kelasEdit, setKelasEdit)}
                           <div className={ui.actions}>
                             <button type="button" className="tombol" onClick={() => void tanganiSimpanUbah()} disabled={sibuk || !jamEdit.trim()}>
                               {sibuk && <Putaran />} {sibuk ? "Menyimpan…" : "Simpan perubahan"}
