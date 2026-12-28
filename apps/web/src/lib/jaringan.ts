@@ -45,3 +45,25 @@ export function fetchTerbatas(
     asal?.removeEventListener("abort", batal);
   });
 }
+
+/** Transport bersama browser/server. Timeout per permintaan, bukan janji
+ * bahwa mutasi di server telah dibatalkan. Tidak menambahkan retry mutasi. */
+export function batasWaktuSupabase(input: RequestInfo | URL): number {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return url.includes("/storage/v1/") ? 60_000 : url.includes("/auth/v1/") ? 12_000 : 25_000;
+}
+
+export function opsiTransportSupabase() {
+  return {
+    db: { timeout: 25_000, retry: false },
+    global: {
+      fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+        fetchTerbatas(input, init, batasWaktuSupabase(input)),
+    },
+  };
+}
+
+/** Layanan yang terputus tidak sama dengan kredensial yang ditolak. */
+export function sesiDitolak(error: { name?: string; status?: number } | null | undefined): boolean {
+  return !error || error.name === "AuthSessionMissingError" || error.status === 401 || error.status === 403;
+}

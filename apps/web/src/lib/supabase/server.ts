@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { opsiTransportSupabase } from "@/lib/jaringan";
 
 /**
  * Klien Supabase untuk Server Components / Route Handlers.
@@ -13,6 +14,7 @@ export async function buatKlienServer() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      ...opsiTransportSupabase(),
       cookies: {
         getAll() {
           return cookieStore.getAll();

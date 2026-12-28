@@ -6,18 +6,18 @@ async function main() {
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "qa-anon";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "qa-service";
   let role = "admin", creates = 0, deletes = 0;
-  let profileFail = false, deleteFail = false, archiveFail = false, duplicate = false;
+  let profileFail = false, deleteFail = false, archiveFail = false, duplicate = false, authFail = false, createFail = false;
   (globalThis as any).__adminClient = (_url: string, key: string) =>
     key === "qa-anon"
       ? { auth: { getUser: async (token: string) => ({
-          data: { user: token === "test" ? { id: "qa-caller" } : null },
-          error: null,
+          data: { user: token === "test" && !authFail ? { id: "qa-caller" } : null },
+          error: authFail ? { status: 503 } : null,
         }) } }
       : {
           auth: { admin: {
             createUser: async () => {
               creates++;
-              return duplicate ? { error: { message: "already registered" } } : { data: { user: { id: "qa-new" } }, error: null };
+              return duplicate ? { error: { message: "already registered", status: 422 } } : createFail ? { error: { message: "network", status: 503 } } : { data: { user: { id: "qa-new" } }, error: null };
             },
             deleteUser: async () => { deletes++; return { error: deleteFail ? {} : null }; },
           }},
@@ -38,10 +38,18 @@ async function main() {
   };
   await check(valid, 401, "test");
   await check(valid, 401, "Bearer invalid");
-  for (role of ["pengajar_hifzh", "pengajar_diniyyah", "musyrif", "wali"]) await check(valid, 403);
+  for (role of ["pengajar_hifzh", "pengajar_diniyyah", "pengajar_ekstrakurikuler", "musyrif", "wali"]) await check(valid, 403);
   role = "admin";
   for (const body of [null, [], "text", {}, {...valid, peran: "admin"}, {...valid, nama: "x".repeat(201)}, {...valid, nama: "🌱".repeat(5000)}]) await check(body, 400);
   assert.equal(creates, 0);
+  authFail = true;
+  assert.match((await check(valid, 503)).error, /belum merespons/);
+  assert.equal(creates, 0);
+  authFail = false;
+  createFail = true;
+  assert.match((await check(valid, 503)).error, /belum terkonfirmasi/);
+  assert.equal(creates, 1);
+  createFail = false;
   duplicate = true;
   await check(valid, 400);
   duplicate = false; profileFail = true;
@@ -59,6 +67,6 @@ async function main() {
   assert.match(success.kataSandiSementara, /[0-9]/);
   assert.match(success.kataSandiSementara, /[!@#$%^&*_-]/);
   assert.equal(success.kataSandiSementara.length, 18);
-  console.log("PASS: admin API actual handler, four denied roles, token, invalid body, length, duplicate, rollback, rollback failure, archive, no-store (Supabase mocked).");
+  console.log("PASS: admin API actual handler, five denied roles, token, transient auth/create errors without retry, invalid body, length, duplicate, rollback, rollback failure, archive, no-store (Supabase mocked).");
 }
 main().catch((e) => { console.error(e); process.exitCode = 1; });
