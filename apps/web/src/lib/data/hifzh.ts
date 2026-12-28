@@ -126,6 +126,7 @@ export interface HasilSimpan {
   /** true hanya bila benar-benar tertulis ke database Supabase. */
   tersimpanKeDatabase: boolean;
   data?: BarisUjianHifzh;
+  idSetoran?: string;
 }
 
 /** Nama penyimak pada data contoh & paraf terkunci mode contoh. */
@@ -523,6 +524,7 @@ export async function ambilUjianSemester(
  */
 export async function simpanSetoran(
   masukan: SetoranBaru,
+  idPermintaan: string = crypto.randomUUID(),
 ): Promise<HasilSimpan> {
   await pastikanBukanAnakSendiri(masukan.santriId);
   if (!envSupabaseTerisi()) {
@@ -535,7 +537,8 @@ export async function simpanSetoran(
   if (!user) {
     throw new Error("Sesi login tidak ditemukan; setoran tidak disimpan.");
   }
-  const { error } = await supabase.from("hifzh_setoran").insert({
+  const payload = {
+    id: idPermintaan,
     santri_id: masukan.santriId,
     tanggal_masehi: masukan.tanggalMasehi,
     tanggal_hijriah: masukan.tanggalHijriah,
@@ -550,9 +553,20 @@ export async function simpanSetoran(
     catatan_rincian: masukan.catatanRincian,
     penyimak_id: user.id,
     tugas_berikutnya: masukan.tugasBerikutnya,
-  });
-  if (error) throw error;
-  return { sumber: "supabase", tersimpanKeDatabase: true };
+  };
+  const { error } = await supabase.from("hifzh_setoran").insert(payload);
+  if (error?.code === "23505") {
+    // Respons sebelumnya mungkin hilang setelah server menyimpan. Hanya
+    // akui berhasil bila catatan dengan ID yang sama, pengisi sendiri
+    // dan seluruh nilai masukan sama persis, tanpa UPDATE otomatis.
+    const { data: lama, error: galatBaca } = await supabase.from("hifzh_setoran")
+      .select(Object.keys(payload).join(",")).eq("id", idPermintaan).eq("penyimak_id", user.id).maybeSingle();
+    if (!galatBaca && lama && Object.entries(payload).every(([key, value]) => (lama as unknown as Record<string, unknown>)[key] === value))
+      return { sumber: "supabase", tersimpanKeDatabase: true, idSetoran: idPermintaan };
+    throw new Error("Setoran belum dapat dikonfirmasi. Periksa riwayat sebelum mencoba lagi.");
+  }
+  if (error) throw new Error("Hasil simpan belum terkonfirmasi. Periksa riwayat atau coba lagi dengan isian yang sama.");
+  return { sumber: "supabase", tersimpanKeDatabase: true, idSetoran: idPermintaan };
 }
 
 /** Masukan ubah setoran — santri & penyimak TIDAK ikut diubah. */

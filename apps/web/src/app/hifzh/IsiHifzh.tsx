@@ -389,7 +389,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
                 labelPeranPenyimak={penggunaMasuk.labelPeran}
                 sumber={sumber}
                 onTerkirim={(baru) =>
-                  setSetoran((lama) => [baru, ...lama].slice(0, 15))
+                  setSetoran((lama) => [baru, ...lama.filter(x => x.id !== baru.id)].slice(0, 15))
                 }
               />
             )}

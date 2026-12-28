@@ -14,17 +14,11 @@
  * - Setelah profil diketahui, tautan disaring dengan bolehAksesModul():
  *   menu modul yang tidak berhak dibuka peran itu tidak tampil sama
  *   sekali (halamannya sendiri juga menolak lewat PenjagaModul).
- * - Profil DIPERIKSA ULANG setiap perpindahan halaman dan setiap
- *   peristiwa masuk/keluar: komponen ini hidup di layout akar yang
- *   TIDAK di-remount antar navigasi, jadi profil yang diambil sekali
- *   saat mount akan basi setelah keluar lalu masuk lagi sebagai akun
- *   lain — menu peran akun sebelumnya sempat tampil untuk akun
- *   berikutnya (cacat uji live 3 Nov 2026). Pemeriksaan membandingkan
- *   id sesi aktif dengan id profil yang tersimpan: sama → profil lama
- *   dipertahankan (tanpa kedipan); beda/kosong → keadaan kembali ke
- *   "belum diketahui" dulu, baru profil sesi baru dibaca.
+ * - Profil diperiksa ulang pada navigasi serta perubahan Auth, dengan
+ *   deduplikasi permintaan aktif di lib/sesi. Hasil request lama
+ *   tidak boleh menggantikan profil sesi terbaru.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -41,7 +35,6 @@ import {
   type ProfilLogin,
 } from "@/lib/sesi";
 import { Ikon, type NamaIkon } from "@/components/Ikon";
-import type { Peran } from "@/lib/peran";
 
 export const TAUTAN_NAV: {
   href: string;
@@ -66,9 +59,6 @@ export default function NavTautan() {
   const pathname = usePathname();
   const [profil, setProfil] = useState<ProfilLogin | null>(null);
   const [cekSelesai, setCekSelesai] = useState(modeContoh);
-  // Salinan profil terakhir yang dimuat, dibaca dari dalam async
-  // tanpa memicu render ulang: dipakai membandingkan id sesi aktif.
-  const profilRef = useRef<ProfilLogin | null>(null);
 
   useEffect(() => {
     if (modeContoh) {
@@ -77,7 +67,6 @@ export default function NavTautan() {
       let hidup = true;
       ambilProfilLogin().then((p) => {
         if (hidup && p) {
-          profilRef.current = p;
           setProfil(p);
         }
       });
@@ -88,42 +77,11 @@ export default function NavTautan() {
     let aktif = true;
     const supabase = buatKlienBrowser();
 
+    let urutan = 0;
     const periksaSesi = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!aktif) return;
-      const idSesi = session?.user?.id ?? null;
-
-      if (!idSesi) {
-        // Tidak ada sesi aktif: tidak ada profil yang berlaku.
-        profilRef.current = null;
-        setProfil(null);
-        setCekSelesai(true);
-        return;
-      }
-      if (profilRef.current && profilRef.current.id === idSesi) {
-        // Profil sesi yang sama sudah dimuat — jangan ambil ulang,
-        // supaya menu tidak berkedip di setiap perpindahan halaman.
-        // Kecuali peran aktif berpindah lewat klik menu gabungan:
-        // profil lama basi dan harus dibaca ulang.
-        let tersimpan: string | null = null;
-        try { tersimpan = localStorage.getItem("santri.peranAktif"); } catch { /* abaikan */ }
-        if (!tersimpan || tersimpan === profilRef.current.peran ||
-            !profilRef.current.semuaPeran.includes(tersimpan as Peran)) {
-          setCekSelesai(true);
-          return;
-        }
-      }
-      // Sesi baru atau berganti akun: profil lama TIDAK berlaku.
-      // Kembalikan ke keadaan "belum diketahui" (navigasi hanya
-      // menampilkan Beranda & Santri) sebelum profil sesi ini dibaca.
-      profilRef.current = null;
-      setProfil(null);
-      setCekSelesai(false);
+      const n = ++urutan;
       const p = await ambilProfilLogin();
-      if (!aktif) return;
-      profilRef.current = p;
+      if (!aktif || n !== urutan) return;
       setProfil(p);
       setCekSelesai(true);
     };
@@ -140,7 +98,14 @@ export default function NavTautan() {
         peristiwa === "SIGNED_OUT" ||
         peristiwa === "USER_UPDATED"
       ) {
-        void periksaSesi();
+        if (peristiwa === "SIGNED_OUT") {
+          ++urutan;
+          setProfil(null);
+          setCekSelesai(true);
+        } else {
+          // Jangan menjalankan operasi Auth lain di dalam callback lock SDK.
+          setTimeout(() => { if (aktif) void periksaSesi(); }, 0);
+        }
       }
     });
     return () => {

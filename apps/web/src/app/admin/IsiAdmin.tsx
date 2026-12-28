@@ -1,4 +1,5 @@
 "use client";
+import { fetchTerbatas } from "@/lib/jaringan";
 import TombolLaporan from "@/components/TombolLaporan";
 import PilihCari from "@/components/PilihCari";
 import { daftarSantriLaporan } from "@/lib/laporan-bagian";
@@ -546,7 +547,7 @@ export default function IsiHalamanAdmin({
     try {
       const token = await tokenAdmin();
       if (!token) { setGalatGuru("Sesi admin tidak ditemukan. Masuk kembali, lalu coba lagi."); return; }
-      const respons = await fetch("/api/admin/akun-guru", { headers: { Authorization: `Bearer ${token}` } });
+      const respons = await fetchTerbatas("/api/admin/akun-guru", { headers: { Authorization: `Bearer ${token}` } });
       const data: { guru?: AkunGuru[]; error?: string } = await respons.json().catch(() => ({}));
       if (!respons.ok) { setGalatGuru(data.error ?? "Daftar akun guru belum dapat dimuat."); return; }
       setDaftarGuru(Array.isArray(data.guru) ? data.guru : []);
@@ -664,7 +665,7 @@ export default function IsiHalamanAdmin({
     try {
       const token = await tokenAdmin();
       if (!token) { setPesanGuru("Sesi admin tidak ditemukan. Masuk kembali, lalu coba lagi."); return; }
-      const respons = await fetch("/api/admin/akun-guru", {
+      const respons = await fetchTerbatas("/api/admin/akun-guru", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ profileId: g.id }),
@@ -1230,7 +1231,7 @@ export default function IsiHalamanAdmin({
         );
         return;
       }
-      const respons = await fetch("/api/admin/buat-akun", {
+      const respons = await fetchTerbatas("/api/admin/buat-akun", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

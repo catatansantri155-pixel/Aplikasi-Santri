@@ -67,15 +67,15 @@ async function konteksSaya(): Promise<KonteksSaya | null> {
   }
   const supabase = buatKlienBrowser();
   const {
-    data: { user },
+    data: { user }, error: galatAuth,
   } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (galatAuth || !user) throw new Error("Sesi akun belum dapat diperiksa. Coba lagi.");
   let profil = await supabase
     .from("profiles")
     .select("peran, peran_tambahan")
     .eq("id", user.id)
     .maybeSingle();
-  if (profil.error) {
+  if (profil.error && (profil.error.code === "42703" || profil.error.code === "PGRST204" || /column .*does not exist/i.test(profil.error.message))) {
     // Migrasi peran_tambahan belum diterapkan: peran utama saja.
     profil = await supabase
       .from("profiles")
@@ -83,11 +83,12 @@ async function konteksSaya(): Promise<KonteksSaya | null> {
       .eq("id", user.id)
       .maybeSingle();
   }
-  if (!profil.data) return null;
+  if (profil.error || !profil.data) throw new Error("Profil akun belum dapat diperiksa. Coba lagi.");
   const baris = profil.data as {
     peran: Peran;
     peran_tambahan?: Peran[] | null;
   };
+  if (!SEMUA_PERAN.includes(baris.peran)) throw new Error("Peran akun belum valid.");
   const semuaPeran = [
     ...new Set<Peran>([
       baris.peran,

@@ -10,7 +10,7 @@ import { Putaran } from "@/components/Muat";
  * /auth/callback?next=/atur-sandi (sesi pemulihan dibuat di sana),
  * lalu pengguna menetapkan sandi baru di /atur-sandi.
  */
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import PenandaTahap from "@/components/PenandaTahap";
 import RangkaAuth from "@/components/RangkaAuth";
@@ -24,9 +24,11 @@ export default function HalamanLupaSandi() {
   const [galat, setGalat] = useState<string | null>(null);
   const [terkirim, setTerkirim] = useState(false);
   const [mengirim, setMengirim] = useState(false);
+  const kunciKirim = useRef(false);
 
   async function tanganiKirim(acara: FormEvent<HTMLFormElement>) {
     acara.preventDefault();
+    if (kunciKirim.current) return;
     setGalat(null);
     if (!modeSupabase) {
       setGalat(
@@ -34,6 +36,7 @@ export default function HalamanLupaSandi() {
       );
       return;
     }
+    kunciKirim.current = true;
     setMengirim(true);
     try {
       const supabase = buatKlienBrowser();
@@ -52,6 +55,7 @@ export default function HalamanLupaSandi() {
     } catch {
       setGalat("Gagal menghubungi layanan. Coba lagi beberapa saat lagi.");
     } finally {
+      kunciKirim.current = false;
       setMengirim(false);
     }
   }

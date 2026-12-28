@@ -20,7 +20,7 @@ import { Putaran } from "@/components/Muat";
  * Akun wali yang belum ditautkan admin ke santri TIDAK melihat data
  * apa pun (RLS: wali hanya membaca santri tertaut di wali_santri).
  */
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import PenandaTahap from "@/components/PenandaTahap";
 import KolomSandi from "@/components/KolomSandi";
@@ -60,10 +60,12 @@ export default function HalamanDaftar() {
   const [konfirmasi, setKonfirmasi] = useState("");
   const [galat, setGalat] = useState<string | null>(null);
   const [mengirim, setMengirim] = useState(false);
+  const kunciKirim = useRef(false);
   const [keadaan, setKeadaan] = useState<Keadaan>({ jenis: "formulir" });
 
   async function tanganiKirim(acara: FormEvent<HTMLFormElement>) {
     acara.preventDefault();
+    if (kunciKirim.current) return;
     setGalat(null);
     if (!modeSupabase) {
       setGalat(
@@ -91,6 +93,7 @@ export default function HalamanDaftar() {
       setGalat("Konfirmasi kata sandi tidak sama. Periksa kembali.");
       return;
     }
+    kunciKirim.current = true;
     setMengirim(true);
     try {
       const supabase = buatKlienBrowser();
@@ -144,6 +147,7 @@ export default function HalamanDaftar() {
         "Gagal menghubungi layanan pendaftaran. Coba lagi beberapa saat lagi.",
       );
     } finally {
+      kunciKirim.current = false;
       setMengirim(false);
     }
   }

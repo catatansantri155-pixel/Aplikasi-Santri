@@ -40,7 +40,7 @@
  *
  * MODE CONTOH (env Supabase kosong): memakai susunan admin.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PERAN, type Peran } from "@/lib/peran";
@@ -156,7 +156,6 @@ export default function NavBawah() {
   const pathname = usePathname();
   const [profil, setProfil] = useState<ProfilLogin | null>(null);
   const [cekSelesai, setCekSelesai] = useState(modeContoh);
-  const profilRef = useRef<ProfilLogin | null>(null);
   // Untuk wali: id semua anaknya; null selama belum termuat/gagal.
   const [idAnakWali, setIdAnakWali] = useState<string[] | null>(null);
 
@@ -165,37 +164,11 @@ export default function NavBawah() {
     let aktif = true;
     const supabase = buatKlienBrowser();
 
+    let urutan = 0;
     const periksaSesi = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!aktif) return;
-      const idSesi = session?.user?.id ?? null;
-
-      if (!idSesi) {
-        profilRef.current = null;
-        setProfil(null);
-        setCekSelesai(true);
-        return;
-      }
-      if (profilRef.current && profilRef.current.id === idSesi) {
-        // Peran aktif bisa berpindah lewat klik menu gabungan tanpa
-        // muat ulang: profil tersimpan basi bila pilihan tersimpan
-        // berbeda dari peran profil lama.
-        let tersimpan: string | null = null;
-        try { tersimpan = localStorage.getItem("santri.peranAktif"); } catch { /* abaikan */ }
-        if (!tersimpan || tersimpan === profilRef.current.peran ||
-            !profilRef.current.semuaPeran.includes(tersimpan as Peran)) {
-          setCekSelesai(true);
-          return;
-        }
-      }
-      profilRef.current = null;
-      setProfil(null);
-      setCekSelesai(false);
+      const n = ++urutan;
       const p = await ambilProfilLogin();
-      if (!aktif) return;
-      profilRef.current = p;
+      if (!aktif || n !== urutan) return;
       setProfil(p);
       setCekSelesai(true);
     };
@@ -209,7 +182,14 @@ export default function NavBawah() {
         peristiwa === "SIGNED_OUT" ||
         peristiwa === "USER_UPDATED"
       ) {
-        void periksaSesi();
+        if (peristiwa === "SIGNED_OUT") {
+          ++urutan;
+          setProfil(null);
+          setCekSelesai(true);
+        } else {
+          // Jangan menjalankan operasi Auth lain di dalam callback lock SDK.
+          setTimeout(() => { if (aktif) void periksaSesi(); }, 0);
+        }
       }
     });
     return () => {

@@ -34,6 +34,7 @@ const expected = {
     "kehadiran",
     "hifzh",
     "diniyyah",
+    "ekstrakurikuler",
     "catatan",
     "olahraga",
     "laporan",
@@ -55,6 +56,7 @@ const expected = {
     "olahraga",
     "laporan",
   ],
+  pengajar_ekstrakurikuler: ["santri", "kehadiran", "ekstrakurikuler", "laporan"],
   musyrif: ["santri", "catatan", "olahraga", "laporan"],
   wali: ["santri", "laporan"],
 } as const;
@@ -164,7 +166,7 @@ assert.ok(
   "KPI sesuai agregat fixture",
 );
 assert.ok(
-  html.includes('value="gasal" selected=""'),
+  /<input[^>]*role="combobox"[^>]*aria-label="Semester"[^>]*value="Semester Gasal"/.test(html),
   "Filter semester mempertahankan pilihan",
 );
 assert.ok(
@@ -229,5 +231,5 @@ const single = render(
 );
 assert.ok(single.includes("Tren tersedia setelah beberapa periode tercatat."));
 console.log(
-  "Lulus: menu 5 peran, gambar lokal, pencarian berizin, 6 analitik, KPI, semester, proporsi, nol, memuat, galat, satu periode.",
+  "Lulus: menu 6 peran, gambar lokal, pencarian berizin, 6 analitik, KPI, semester, proporsi, nol, memuat, galat, satu periode.",
 );

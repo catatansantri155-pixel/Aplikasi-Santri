@@ -117,6 +117,7 @@ export default function IsiHalamanEkstrakurikuler({ tab }: { tab: TabEkstrakurik
   const [nilaiHarianInput, setNilaiHarianInput] = useState<string>("");
   const [pesanHarian, setPesanHarian] = useState<string | null>(null);
   const [simpanHarianBerjalan, setSimpanHarianBerjalan] = useState(false);
+  const kunciNilai = useRef(false);
 
   // Form nilai ujian — semester dipilih langsung dari daftar semester
   const [semesterUjianId, setSemesterUjianId] = useState<string>("");
@@ -294,6 +295,7 @@ export default function IsiHalamanEkstrakurikuler({ tab }: { tab: TabEkstrakurik
   );
 
   async function tanganiSimpanHarian() {
+    if (kunciNilai.current) return;
     setPesanHarian(null);
     const nilai = Number(nilaiHarianInput);
     if (!santriId) {
@@ -312,6 +314,7 @@ export default function IsiHalamanEkstrakurikuler({ tab }: { tab: TabEkstrakurik
       setPesanHarian("Nilai harian harus antara 0 sampai 100.");
       return;
     }
+    kunciNilai.current = true;
     setSimpanHarianBerjalan(true);
     try {
       const hasil = await simpanNilaiHarian({
@@ -333,11 +336,13 @@ export default function IsiHalamanEkstrakurikuler({ tab }: { tab: TabEkstrakurik
         e instanceof Error ? e.message : "Gagal menyimpan nilai harian.",
       );
     } finally {
+      kunciNilai.current = false;
       setSimpanHarianBerjalan(false);
     }
   }
 
   async function tanganiSimpanUjian() {
+    if (kunciNilai.current) return;
     setPesanUjian(null);
     const nilai = Number(nilaiUjianInput);
     if (!santriId) {
@@ -364,6 +369,7 @@ export default function IsiHalamanEkstrakurikuler({ tab }: { tab: TabEkstrakurik
       setPesanUjian("Nilai ujian harus antara 0 sampai 100.");
       return;
     }
+    kunciNilai.current = true;
     setSimpanUjianBerjalan(true);
     try {
       const hasil = await simpanNilaiUjian({
@@ -385,6 +391,7 @@ export default function IsiHalamanEkstrakurikuler({ tab }: { tab: TabEkstrakurik
         e instanceof Error ? e.message : "Gagal menyimpan nilai ujian.",
       );
     } finally {
+      kunciNilai.current = false;
       setSimpanUjianBerjalan(false);
     }
   }

@@ -13,6 +13,7 @@
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung } from "@/lib/data/santri";
 import { SEMUA_PERAN, type Peran } from "@/lib/peran";
+import { denganBatasWaktu, PESAN_GALAT_SESI } from "@/lib/jaringan";
 
 export interface ProfilLogin {
   id: string;
@@ -71,9 +72,8 @@ function apakahGalatKolomBelumAda(error: {
   );
 }
 
-/** Profil pengguna yang sedang login; null bila tidak bisa dipastikan. */
-export async function ambilProfilLogin(): Promise<ProfilLogin | null> {
-  if (!supabaseTerhubung()) {
+/** Data contoh tetap terpisah dari akun produksi. */
+function profilContoh(): ProfilLogin | null {
     // MODE CONTOH: tidak ada sesi asli; pemanggil memakai data contoh.
     // Penanda lokal khusus uji tangkapan layar switch peran wali;
     // hanya dibaca tanpa env Supabase, inert di produksi.
@@ -120,12 +120,25 @@ export async function ambilProfilLogin(): Promise<ProfilLogin | null> {
       // abaikan
     }
     return null;
-  }
-  const supabase = buatKlienBrowser();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+}
+
+export type StatusProfil =
+  | { status: "siap"; profil: ProfilLogin }
+  | { status: "belum_masuk" | "belum_profil" | "gagal"; profil: null };
+
+function sesiTidakSah(error: { name?: string; status?: number } | null | undefined): boolean {
+  return error?.name === "AuthSessionMissingError" || error?.status === 401 || error?.status === 403;
+}
+
+async function bacaProfilServer(
+  supabase: ReturnType<typeof buatKlienBrowser>,
+  token: string,
+  idSesi: string,
+): Promise<StatusProfil> {
+  const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+  if (authError) return { status: sesiTidakSah(authError) ? "belum_masuk" : "gagal", profil: null };
+  if (!user) return { status: "belum_masuk", profil: null };
+  if (user.id !== idSesi) return { status: "gagal", profil: null };
   type BarisProfil = {
     id: string;
     nama: string;
@@ -147,14 +160,11 @@ export async function ambilProfilLogin(): Promise<ProfilLogin | null> {
       .eq("id", user.id)
       .maybeSingle());
   }
-  if (error || !data) {
-    if (error) {
-      console.warn("[sesi] Gagal membaca profil pengguna:", error.message);
-    }
-    return null;
-  }
+  if (error) return { status: "gagal", profil: null };
+  if (!data) return { status: "belum_profil", profil: null };
   const baris = data as BarisProfil;
   const peranUtama = baris.peran;
+  if (baris.id !== idSesi || !SEMUA_PERAN.includes(peranUtama)) return { status: "gagal", profil: null };
   const semuaPeran: Peran[] = [
     ...new Set<Peran>([
       peranUtama,
@@ -169,18 +179,18 @@ export async function ambilProfilLogin(): Promise<ProfilLogin | null> {
   let nomorWhatsapp: string | null = null;
   if (semuaPeran.includes("wali")) {
     try {
-      const hasilNomor = await supabase.rpc("nomor_whatsapp_saya");
+      const hasilNomor = await denganBatasWaktu(supabase.rpc("nomor_whatsapp_saya"), 4_000);
       if (!hasilNomor.error && typeof hasilNomor.data === "string") {
         nomorWhatsapp = hasilNomor.data;
       } else if (hasilNomor.error?.code === "PGRST202" || hasilNomor.error?.code === "42883") {
-        const lama = await supabase.from("profiles").select("nomor_whatsapp").eq("id", user.id).maybeSingle();
+        const lama = await denganBatasWaktu(supabase.from("profiles").select("nomor_whatsapp").eq("id", user.id).maybeSingle(), 4_000);
         if (!lama.error && typeof lama.data?.nomor_whatsapp === "string") nomorWhatsapp = lama.data.nomor_whatsapp;
       }
     } catch {
       // Nomor bukan syarat login; profil dan peran tetap sah.
     }
   }
-  return {
+  return { status: "siap", profil: {
     id: baris.id,
     nama: baris.nama,
     peran: bacaPeranAktif(semuaPeran, peranUtama),
@@ -188,7 +198,48 @@ export async function ambilProfilLogin(): Promise<ProfilLogin | null> {
     semuaPeran,
     nomorWhatsapp,
     email: user.email ?? null,
-  };
+  }};
+}
+
+// Deduplikasi permintaan yang sedang berjalan untuk token yang sama.
+// Tidak ada cache profil lintas navigasi, akun, atau pencabutan peran.
+const profilBerjalan = new Map<string, Promise<StatusProfil>>();
+
+export async function periksaProfilLogin(): Promise<StatusProfil> {
+  if (!supabaseTerhubung()) {
+    const profil = profilContoh();
+    return profil ? { status: "siap", profil } : { status: "belum_masuk", profil: null };
+  }
+  try {
+    const supabase = buatKlienBrowser();
+    // getSession hanya untuk mengelompokkan pekerjaan; identitas & peran
+    // selalu diverifikasi getUser dan queries ber-RLS.
+    const { data: { session }, error } = await denganBatasWaktu(supabase.auth.getSession(), 15_000, PESAN_GALAT_SESI);
+    if (error) return { status: sesiTidakSah(error) ? "belum_masuk" : "gagal", profil: null };
+    if (!session) return { status: "belum_masuk", profil: null };
+    const token = session.access_token;
+    let pekerjaan = profilBerjalan.get(token);
+    if (!pekerjaan) {
+      const p = denganBatasWaktu(bacaProfilServer(supabase, token, session.user.id), 25_000, PESAN_GALAT_SESI);
+      pekerjaan = p.finally(() => { profilBerjalan.delete(token); });
+      profilBerjalan.set(token, pekerjaan);
+    }
+    const hasil = await pekerjaan;
+    // Jangan tampilkan profil dari akun yang telah berubah selama fetch.
+    const kini = await denganBatasWaktu(supabase.auth.getSession(), 15_000, PESAN_GALAT_SESI);
+    if (kini.error || kini.data.session?.user.id !== session.user.id)
+      return { status: "gagal", profil: null };
+    if (hasil.status !== "siap") return hasil;
+    const profil = hasil.profil;
+    return { status: "siap", profil: { ...profil, peran: bacaPeranAktif(profil.semuaPeran, profil.peranUtama) } };
+  } catch {
+    return { status: "gagal", profil: null };
+  }
+}
+
+/** Pemanggil lama tetap mendapat profil atau null, bukan promise rejection. */
+export async function ambilProfilLogin(): Promise<ProfilLogin | null> {
+  return (await periksaProfilLogin()).profil;
 }
 
 /**

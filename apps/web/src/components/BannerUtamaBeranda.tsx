@@ -1,35 +1,40 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { SLIDE_BERANDA } from "@/lib/beranda-visual";
 
 /** Pergantian gambar dan judul serempak; tanpa kontrol atau tautan tambahan.
- * Gambar dimuat di muka dengan prioritas rendah, lalu hanya satu gambar
+ * Hanya gambar berikutnya dimuat di muka dengan prioritas rendah; satu gambar
  * yang dirender. Tidak ada lapisan gambar lama di belakang teks baru. */
 export default function BannerUtamaBeranda() {
-  const pramuat = useRef<HTMLImageElement[]>([]);
   const [aktif, setAktif] = useState(0);
 
   useEffect(() => {
-    pramuat.current = SLIDE_BERANDA.map((slide) => {
-      const gambar = new Image();
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let berikut = (aktif + 1) % SLIDE_BERANDA.length;
+    let gambar: HTMLImageElement | null = null;
+    const siapkan = () => {
+      if (document.hidden || media.matches || berikut === aktif) return;
+      if (gambar) return;
+      gambar = new Image();
       gambar.decoding = "async";
       gambar.fetchPriority = "low";
-      gambar.src = slide.gambar;
-      return gambar;
-    });
-    return () => { pramuat.current = []; };
-  }, []);
-
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+      gambar.src = SLIDE_BERANDA[berikut].gambar;
+    };
+    siapkan();
     const timer = window.setInterval(() => {
       if (document.hidden || media.matches) return;
-      // Pertahankan slide aktif saat gambar berikutnya belum berhasil dimuat.
-      const berikut = (aktif + 1) % SLIDE_BERANDA.length;
-      const gambar = pramuat.current[berikut];
-      if (!gambar?.complete || !gambar.naturalWidth) return;
-      setAktif(berikut);
+      siapkan();
+      if (!gambar?.complete) return;
+      if (gambar.naturalWidth) {
+        setAktif(berikut);
+        return;
+      }
+      // Berkas gagal: tetap tampilkan gambar lama dan coba kandidat berikut.
+      berikut = (berikut + 1) % SLIDE_BERANDA.length;
+      if (berikut === aktif) berikut = (berikut + 1) % SLIDE_BERANDA.length;
+      gambar = null;
+      siapkan();
     }, 6000);
     return () => window.clearInterval(timer);
   }, [aktif]);

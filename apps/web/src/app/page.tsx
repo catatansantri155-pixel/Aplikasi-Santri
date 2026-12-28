@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import BerandaMonitoring from "@/components/BerandaMonitoring";
+import KartuGalat from "@/components/KartuGalat";
+import { PESAN_GALAT_SESI } from "@/lib/jaringan";
 import {
   ambilDaftarSantri,
   supabaseTerhubung,
   type Santri,
 } from "@/lib/data/santri";
-import { ambilProfilLogin, type ProfilLogin } from "@/lib/sesi";
+import { periksaProfilLogin, type ProfilLogin } from "@/lib/sesi";
 
 /** Beranda adalah pintu masuk modul, bukan tempat riwayat aktivitas.
  * Daftar santri hanya digunakan untuk pencarian eksplisit (RLS tetap berlaku).
@@ -18,22 +20,26 @@ export default function HalamanBeranda() {
   const modeContoh = !supabaseTerhubung();
   const [profil, setProfil] = useState<ProfilLogin | null>(null);
   const [memuatProfil, setMemuatProfil] = useState(!modeContoh);
-  const [memuatData, setMemuatData] = useState(true);
+  const [memuatData, setMemuatData] = useState(false);
+  const [mulaiCari, setMulaiCari] = useState(false);
+  const [galatProfil, setGalatProfil] = useState(false);
+  const [ulangProfil, setUlangProfil] = useState(0);
   const [galat, setGalat] = useState(false);
   const [percobaan, setPercobaan] = useState(0);
   const [santri, setSantri] = useState<Santri[]>([]);
 
   useEffect(() => {
     let aktif = true;
-    ambilProfilLogin()
-      .then((p) => { if (aktif) setProfil(p); })
-      .catch(() => { if (aktif) setProfil(null); })
+    setMemuatProfil(!modeContoh);
+    setGalatProfil(false);
+    periksaProfilLogin()
+      .then((r) => { if (aktif) { setProfil(r.profil); setGalatProfil(r.status === "gagal"); } })
       .finally(() => { if (aktif) setMemuatProfil(false); });
     return () => { aktif = false; };
-  }, [modeContoh]);
+  }, [modeContoh, ulangProfil]);
 
   useEffect(() => {
-    if (!modeContoh && !profil) return;
+    if (!mulaiCari || (!modeContoh && !profil)) return;
     let aktif = true;
     setMemuatData(true);
     setGalat(false);
@@ -52,7 +58,7 @@ export default function HalamanBeranda() {
       })
       .finally(() => { if (aktif) setMemuatData(false); });
     return () => { aktif = false; };
-  }, [modeContoh, profil, percobaan]);
+  }, [modeContoh, profil, percobaan, mulaiCari]);
 
   const identitas = modeContoh
     ? (profil ?? { nama: "Pengguna Contoh", peran: "admin" as const })
@@ -60,6 +66,7 @@ export default function HalamanBeranda() {
   const sedangMemuatSantri = memuatProfil || (!!identitas && memuatData);
   const ulangi = () => setPercobaan((n) => n + 1);
 
+  if (galatProfil) return <KartuGalat pesan={PESAN_GALAT_SESI} onCobaLagi={() => setUlangProfil(n => n + 1)} />;
   return (
     <BerandaMonitoring
       profil={identitas}
@@ -69,6 +76,7 @@ export default function HalamanBeranda() {
       santri={santri}
       galat={galat}
       onMuatUlang={ulangi}
+      onMulaiCari={() => setMulaiCari(true)}
     />
   );
 }

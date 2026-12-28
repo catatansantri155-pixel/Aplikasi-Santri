@@ -33,6 +33,9 @@ async function main() {
   let inserted: any;
   let updated: any;
   let failure = false;
+  let profilGagal = false;
+  let profilPeran = "pengajar_hifzh";
+  let anakSendiri: string[] = [];
   const saved = {
     id: "server-id",
     santri_id: "anak",
@@ -75,7 +78,20 @@ async function main() {
     },
   };
   (globalThis as any).__auditClient = {
-    from: () => query,
+    from: (table: string) => {
+      if (table === "profiles") return {
+        select() { return this; },
+        eq() { return this; },
+        maybeSingle: async () => profilGagal
+          ? { data: null, error: { code: "network", message: "network" } }
+          : { data: { id: "penguji", nama: "Penguji Fiksi", peran: profilPeran, peran_tambahan: [] }, error: null },
+      };
+      if (table === "wali_santri") return {
+        select() { return this; },
+        eq: async () => ({ data: anakSendiri.map(santri_id => ({santri_id})), error: null }),
+      };
+      return query;
+    },
     auth: { getUser: async () => ({ data: { user: { id: "penguji" } } }) },
     rpc: async (name: string) => {
       assert.equal(name, "pastikan_profil_wali");
@@ -89,10 +105,17 @@ async function main() {
   );
   const input = { santriId: "anak", juz: 1, halaman: 2, rg: 0, kk: 0, kb: 0 };
   await assert.rejects(() => simpanBarisUjian(input), /semester/);
+  anakSendiri = ["anak"];
+  await assert.rejects(() => simpanBarisUjian(input, "semester-a"), /anak Anda sendiri/);
+  anakSendiri = [];
+  profilGagal = true;
+  await assert.rejects(() => simpanBarisUjian(input, "semester-a"), /Profil akun belum dapat diperiksa/);
+  assert.equal(inserted, undefined);
+  profilGagal = false;
   const r = await simpanBarisUjian(input, "semester-a");
   assert.equal(r.data?.id, "server-id");
-  assert.equal(inserted.semester_id, "semester-a");
-  assert.equal(inserted.penguji_id, "penguji");
+  assert.equal((inserted as any).semester_id, "semester-a");
+  assert.equal((inserted as any).penguji_id, "penguji");
   filters = [];
   await simpanBarisUjian(input, "semester-a", "server-id");
   assert.equal(updated.penguji_id, undefined);

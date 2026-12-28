@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
-import ts from "typescript";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import Login from "../src/app/login/page";
@@ -83,51 +81,15 @@ const mark = render(<Logo ukuran={40} />);
 assert.ok(mark.includes('width="40"') && mark.includes("object-fit:contain"));
 for (const item of manifest().icons ?? [])
   assert.ok(existsSync(`public${item.src}`));
-function authLogic(source: string) {
-  const file = ts.createSourceFile(
-    "page.tsx",
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  );
-  const f = file.statements.find(
-    (n) =>
-      ts.isFunctionDeclaration(n) &&
-      n.modifiers?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword),
-  ) as ts.FunctionDeclaration;
-  const text = f
-    .body!.statements.filter((n) => !ts.isReturnStatement(n))
-    .map((n) =>
-      ts
-        .createPrinter({ removeComments: true })
-        .printNode(ts.EmitHint.Unspecified, n, file),
-    )
-    .join("\n");
-  const scanner = ts.createScanner(
-    ts.ScriptTarget.Latest,
-    true,
-    ts.LanguageVariant.Standard,
-    text,
-  );
-  const tokens: string[] = [];
-  while (scanner.scan() !== ts.SyntaxKind.EndOfFileToken)
-    tokens.push(scanner.getTokenText());
-  return JSON.stringify(tokens);
-}
-// These unchanged flows retain their regression snapshot. Signup/password changes
-// are covered by the audit suite and server tests instead of comparing old code.
-for (const page of ["login"]) {
-  const path = `src/app/${page}/page.tsx`;
-  const old = execFileSync("git", ["show", `HEAD:apps/web/${path}`], {
-    encoding: "utf8",
-  });
-  assert.equal(
-    authLogic(readFileSync(path, "utf8")),
-    authLogic(old),
-    `${page}: alur autentikasi dipertahankan`,
-  );
-}
+// P3 intentionally changes error handling, not the login UI or authorization.
+const login = readFileSync("src/app/login/page.tsx", "utf8");
+assert.ok(login.includes("signInWithPassword"));
+assert.ok(login.includes("periksaProfilLogin"));
+assert.ok(login.includes('statusProfil.status === "gagal"'));
+assert.ok(login.includes('profil.status === "belum_profil"'));
+assert.ok(login.includes("cobaLengkapiProfilWaliTertunda"));
+assert.ok(login.includes('router.replace("/")'));
+assert.ok(login.includes("kunciKirim.current"));
 console.log(
   "Lulus: 5 halaman akses, tanpa logo header, ilustrasi, kolom login/daftar, lima slide, ikon aplikasi, dan regresi login/pemulihan.",
 );

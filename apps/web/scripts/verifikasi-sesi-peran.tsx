@@ -14,11 +14,12 @@ import PanelAnalitik from "../src/components/PanelAnalitik";
 import RincianAktivitas from "../src/components/RincianAktivitas";
 
 /* ---- 1. Matriks daftar sesi per peran ---- */
-assert.deepEqual(daftarSesiUntukPeran("admin"), ["hifzh", "diniyyah"]);
+assert.deepEqual(daftarSesiUntukPeran("admin"), ["hifzh", "diniyyah", "ekstrakurikuler"]);
 assert.deepEqual(daftarSesiUntukPeran("pengajar_hifzh"), ["hifzh"]);
 assert.deepEqual(daftarSesiUntukPeran("pengajar_diniyyah"), ["diniyyah"]);
-assert.deepEqual(daftarSesiUntukPeran("musyrif"), ["hifzh", "diniyyah"]);
-assert.deepEqual(daftarSesiUntukPeran("wali"), ["hifzh", "diniyyah"]);
+assert.deepEqual(daftarSesiUntukPeran("musyrif"), ["hifzh", "diniyyah", "ekstrakurikuler"]);
+assert.deepEqual(daftarSesiUntukPeran("wali"), ["hifzh", "diniyyah", "ekstrakurikuler"]);
+assert.deepEqual(daftarSesiUntukPeran("pengajar_ekstrakurikuler"), ["ekstrakurikuler"]);
 assert.deepEqual(daftarSesiUntukPeran(null), []);
 assert.deepEqual(daftarSesiUntukPeran(undefined), []);
 
@@ -30,6 +31,11 @@ assert.equal(sesiBolehDilihat("pengajar_hifzh", "hifzh"), true);
 assert.equal(sesiBolehDilihat("admin", "hifzh"), true);
 assert.equal(sesiBolehDilihat("admin", "diniyyah"), true);
 assert.equal(sesiBolehDilihat(null, "hifzh"), false);
+assert.equal(sesiBolehDilihat("pengajar_ekstrakurikuler", "ekstrakurikuler"), true);
+assert.equal(sesiBolehDilihat("pengajar_ekstrakurikuler", "hifzh"), false);
+assert.equal(sesiBolehDilihat("pengajar_ekstrakurikuler", "diniyyah"), false);
+assert.equal(sesiBolehDilihat("pengajar_hifzh", "ekstrakurikuler"), false);
+assert.equal(sesiBolehDilihat("pengajar_diniyyah", "ekstrakurikuler"), false);
 
 /* ---- 3. Regresi peta modul & input: tidak berubah oleh gerbang sesi ---- */
 assert.equal(bolehAksesModul("pengajar_diniyyah", "hifzh"), false);
@@ -53,6 +59,7 @@ assert.equal(bolehAksesModul("pengajar_hifzh", "admin"), false);
 assert.equal(bolehAksesModul("pengajar_diniyyah", "admin"), false);
 assert.equal(bolehAksesModul("musyrif", "admin"), false);
 assert.equal(bolehAksesModul("wali", "admin"), false);
+assert.equal(bolehAksesModul("pengajar_ekstrakurikuler", "admin"), false);
 assert.equal(bolehAksesModul(null, "admin"), false);
 assert.equal(bolehAksesModul(undefined, "admin"), false);
 

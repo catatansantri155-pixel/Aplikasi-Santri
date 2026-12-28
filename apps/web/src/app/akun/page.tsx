@@ -1,4 +1,6 @@
 "use client";
+import KartuGalat from "@/components/KartuGalat";
+import { PESAN_GALAT_SESI } from "@/lib/jaringan";
 import ui from "../akun-admin-ui.module.css";
 import { RangkaKartu, Putaran } from "@/components/Muat";
 
@@ -36,7 +38,7 @@ import {
 } from "@/lib/tampilan";
 import { LABEL_PERAN, RINGKASAN_PERAN, type Peran } from "@/lib/peran";
 import { supabaseTerhubung } from "@/lib/data/santri";
-import { ambilProfilLogin, aturPeranAktif, keluarDariSesi, type ProfilLogin } from "@/lib/sesi";
+import { periksaProfilLogin, aturPeranAktif, keluarDariSesi, type ProfilLogin } from "@/lib/sesi";
 
 export default function HalamanAkun() {
   return (
@@ -162,6 +164,8 @@ function IsiAkun() {
   const router = useRouter();
   const [profil, setProfil] = useState<ProfilLogin | null>(null);
   const [memuat, setMemuat] = useState(!modeContoh);
+  const [galatProfil, setGalatProfil] = useState(false);
+  const [ulangProfil, setUlangProfil] = useState(0);
   const [prosesKeluar, setProsesKeluar] = useState(false);
 
   // Ubah kata sandi
@@ -174,16 +178,19 @@ function IsiAkun() {
   useEffect(() => {
     if (modeContoh) return;
     let aktif = true;
+    setMemuat(true);
+    setGalatProfil(false);
     (async () => {
-      const p = await ambilProfilLogin();
+      const hasil = await periksaProfilLogin();
       if (!aktif) return;
-      setProfil(p);
+      setProfil(hasil.profil);
+      setGalatProfil(hasil.status === "gagal");
       setMemuat(false);
     })();
     return () => {
       aktif = false;
     };
-  }, [modeContoh]);
+  }, [modeContoh, ulangProfil]);
 
   async function tanganiKeluar() {
     setProsesKeluar(true);
@@ -261,7 +268,8 @@ function IsiAkun() {
 
       {memuat && <RangkaKartu />}
 
-      {!memuat && !profil && (
+      {!memuat && galatProfil && <KartuGalat pesan={PESAN_GALAT_SESI} onCobaLagi={() => setUlangProfil(n => n + 1)} />}
+      {!memuat && !profil && !galatProfil && (
         <p className="pesan-galat" role="alert">
           Profil pengguna belum ditemukan di tabel profiles. Hubungi admin agar
           akun Anda didaftarkan profil dan perannya.

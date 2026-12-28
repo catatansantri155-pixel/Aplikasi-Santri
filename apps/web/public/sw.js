@@ -1,5 +1,5 @@
 /* Cache publik saja. Tidak menyimpan halaman akun, RSC, API, atau respons Supabase. */
-const CACHE = "santri-public-v2";
+const CACHE = "santri-public-v3";
 const PUBLIC = ["/offline.html", "/brand/logo-192.png", "/brand/logo-512.png"];
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -31,6 +31,15 @@ self.addEventListener("activate", (event) => {
       .then(() => self.clients.claim()),
   );
 });
+// Navigasi yang tersendat memakai halaman offline publik, bukan HTML
+// akun lama. Jangan menangkap atau mengulang POST.
+async function navigasi(request) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20_000);
+  try {
+    return await fetch(request, { signal: controller.signal });
+  } finally { clearTimeout(timer); }
+}
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
@@ -48,7 +57,7 @@ self.addEventListener("fetch", (event) => {
   }
   if (event.request.mode !== "navigate") return;
   event.respondWith(
-    fetch(event.request).catch(() =>
+    navigasi(event.request).catch(() =>
       caches
         .open(CACHE)
         .then((cache) => cache.match("/offline.html"))
