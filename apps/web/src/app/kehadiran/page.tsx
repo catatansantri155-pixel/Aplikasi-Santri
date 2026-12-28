@@ -69,6 +69,10 @@ import {
   isiKosongSebagaiHadir,
   timpaSemuaJadiHadir,
 } from "@/lib/kehadiran-isi";
+import {
+  barisKonteksKehadiran, buatPenjagaPermintaan, pilihSlotKelas,
+  slotUntukKelas, tanggalKehadiranValid,
+} from "@/lib/kehadiran-konteks";
 import { ambilDaftarMapel } from "@/lib/data/diniyyah";
 import { ambilDaftarKegiatan } from "@/lib/data/ekstrakurikuler";
 import {
@@ -157,7 +161,10 @@ function IsiHalamanKehadiran() {
   /** Filter tanggal/sesi terbuka di HP (audit visual 4 Nov 2026:
       konteks ringkas + tombol Ubah; di desktop selalu tampil). */
   const [daftarJadwal, setDaftarJadwal] = useState<JadwalSesi[]>([]);
-  const [jadwalId, setJadwalId] = useState<string | null>(null);
+  const [jadwalPilihanId, setJadwalId] = useState<string | null>(null);
+  const [jadwalUntukSesi, setJadwalUntukSesi] = useState<SesiKehadiran | null>(null);
+  const [galatJadwal, setGalatJadwal] = useState<string | null>(null);
+  const [ulangJadwal, setUlangJadwal] = useState(0);
   /** Pilihan mata pelajaran (diniyyah) / kegiatan (ekstrakurikuler)
       pertemuan ini; kosong untuk hifzh. Terisi otomatis dari mapel
       slot atau baris tersimpan, bisa diganti pengajar per pertemuan. */
@@ -173,6 +180,13 @@ function IsiHalamanKehadiran() {
   const [kotor, setKotor] = useState(false);
   const [pesanSimpan, setPesanSimpan] = useState<string | null>(null);
   const [sedangMenyimpan, setSedangMenyimpan] = useState(false);
+  const [kunciBarisSiap, setKunciBarisSiap] = useState<string | null>(null);
+  const [galatBaris, setGalatBaris] = useState<string | null>(null);
+  const [ulangBaris, setUlangBaris] = useState(0);
+  const penjagaBaris = useRef(buatPenjagaPermintaan());
+  // Penguncian sinkron: dua klik sebelum render berikutnya pun tidak bisa
+  // mengirim dua mutasi atau berpindah filter di tengah penyimpanan.
+  const kunciAksi = useRef(false);
 
   // Revisi (admin)
   const [revisiId, setRevisiId] = useState<string>("");
@@ -200,6 +214,7 @@ function IsiHalamanKehadiran() {
 
   /* Muat profil + daftar santri sekali; juga target tombol coba lagi. */
   const muatAwal = useCallback(async () => {
+    setProfilDimuat(false);
     setGalatMuat(null);
     try {
       const [profilHasil, santriHasil, mapelHasil, kegiatanHasil] =
@@ -243,49 +258,26 @@ function IsiHalamanKehadiran() {
     void muatAwal();
   }, [muatAwal]);
 
-  /* Jadwal mengikuti jenis sesi EFEKTIF (sudah tersaring peran), dan
-     hanya dimuat setelah profil diketahui. */
+  const profilSiap = profilDimuat && !galatMuat && profil !== null && sesiBoleh.length > 0;
+  const jadwalSiap = profilSiap && jadwalUntukSesi === sesiEfektif && !galatJadwal;
   useEffect(() => {
-    if (!profilDimuat) return;
+    if (!profilSiap) return;
     let aktif = true;
+    setJadwalUntukSesi(null);
+    setGalatJadwal(null);
+    setDaftarJadwal([]);
+    setJadwalId(null);
     ambilJadwalSesi(sesiEfektif)
       .then((hasil) => {
         if (!aktif) return;
         setDaftarJadwal(hasil.data);
-        setJadwalId(hasil.data[0]?.id ?? null);
+        setJadwalUntukSesi(sesiEfektif);
       })
-      .catch(() => {
-        if (aktif) setDaftarJadwal([]);
+      .catch((e: unknown) => {
+        if (aktif) setGalatJadwal(e instanceof Error ? e.message : "Gagal membaca jadwal sesi.");
       });
-    return () => {
-      aktif = false;
-    };
-  }, [sesiEfektif, profilDimuat]);
-
-  /* Baris tersimpan untuk tanggal+sesi+slot terpilih → isi awal formulir
-     sekaligus sumber daftar revisi. */
-  const muatBarisTersimpan = useCallback(async () => {
-    const hasil = await ambilKehadiran(
-      tanggal,
-      sesiEfektif,
-      jadwalId ?? undefined,
-    );
-    setBarisTersimpan(hasil.data);
-    // Mapel pertemuan mengikuti baris tersimpan bila sudah ada;
-    // bila belum, efek di bawah mengisinya dari mapel slot.
-    setMapelPilihan(hasil.data.find((b) => b.mapel)?.mapel ?? "");
-    const awal: Record<string, StatusKehadiran> = {};
-    for (const b of hasil.data) awal[b.santriId] = b.status;
-    setPilihan(awal);
-    // Isi awal dari basis data bukan perubahan pengguna.
-    setKotor(false);
-    setRevisiId(hasil.data[0]?.id ?? "");
-  }, [tanggal, sesiEfektif, jadwalId]);
-
-  useEffect(() => {
-    if (!profilDimuat) return;
-    muatBarisTersimpan().catch(() => setBarisTersimpan([]));
-  }, [muatBarisTersimpan, profilDimuat]);
+    return () => { aktif = false; };
+  }, [sesiEfektif, profilSiap, ulangJadwal]);
 
   const santriKelas = useMemo(() => {
     const kelasTautan = kelasTautanSesi[sesiEfektif];
@@ -303,7 +295,7 @@ function IsiHalamanKehadiran() {
      sesudahnya tidak dilawan. Admin (tanpa saringan) tetap Kelas 1. */
   const sesiKelasOtomatis = useRef<SesiKehadiran | null>(null);
   useEffect(() => {
-    if (!profilDimuat || sesiKelasOtomatis.current === sesiEfektif) return;
+    if (!profilSiap || sesiKelasOtomatis.current === sesiEfektif) return;
     const kelasTautan = kelasTautanSesi[sesiEfektif];
     if (kelasTautan === undefined) return; // tautan belum termuat
     sesiKelasOtomatis.current = sesiEfektif;
@@ -314,44 +306,59 @@ function IsiHalamanKehadiran() {
     if (tingkatTautan.length && !tingkatTautan.includes(tingkat)) {
       setTingkat(Math.min(...tingkatTautan));
     }
-  }, [profilDimuat, sesiEfektif, kelasTautanSesi, semuaSantri, tingkat]);
+  }, [profilSiap, sesiEfektif, kelasTautanSesi, semuaSantri, tingkat]);
 
-  /** Slot yang tampil untuk kelas terpilih: slot kelas itu ditambah
-      slot semua kelas (kelasId kosong, termasuk slot lama). Kelas
-      dipilih dulu agar jam sama yang beda pelajaran antar kelas
-      tidak membingungkan pengajar. */
+  /** Slot efektif ditentukan dari kelas saat ini, bukan daftar sesi lama. */
   const jadwalKelas = useMemo(
-    () =>
-      daftarJadwal.filter(
-        (j) => j.kelasTingkat === null || j.kelasTingkat === tingkat,
-      ),
-    [daftarJadwal, tingkat],
+    () => jadwalSiap ? slotUntukKelas(daftarJadwal, tingkat, sesiEfektif) : [],
+    [jadwalSiap, daftarJadwal, tingkat, sesiEfektif],
   );
+  const jadwalTerpilih = pilihSlotKelas(jadwalKelas, jadwalPilihanId);
+  const jadwalId = jadwalTerpilih?.id ?? null;
+  const kunciKonteks = JSON.stringify([tanggal, sesiEfektif, jadwalId, tingkat]);
+  const konteksValid = jadwalSiap && tanggalKehadiranValid(tanggal);
+  const barisSiap = konteksValid && kunciBarisSiap === kunciKonteks && !galatBaris;
+  const sibuk = sedangMenyimpan || sedangRevisi;
+  const anggotaKelas = useMemo(() => new Set(santriKelas.map(s => s.id)), [santriKelas]);
 
-  /* Ganti kelas/sesi: slot terpilih yang bukan milik kelas ini
-     diganti slot pertama kelas ini agar mapelnya ikut benar. */
-  useEffect(() => {
-    if (jadwalId && !jadwalKelas.some((j) => j.id === jadwalId)) {
-      setJadwalId(jadwalKelas[0]?.id ?? null);
-      setMapelPilihan("");
+  const bersihkanBaris = useCallback(() => {
+    setKunciBarisSiap(null);
+    setGalatBaris(null);
+    setBarisTersimpan([]);
+    setPilihan({});
+    setMapelPilihan("");
+    setKotor(false);
+    setRevisiId("");
+    setRevisiStatus("hadir");
+    setRevisiAlasan("");
+  }, []);
+
+  const muatBarisTersimpan = useCallback(async () => {
+    if (!konteksValid) return;
+    const masihAktif = penjagaBaris.current.mulai();
+    bersihkanBaris();
+    try {
+      // null berarti benar-benar TANPA slot, bukan semua slot.
+      const hasil = await ambilKehadiran(tanggal, sesiEfektif, jadwalId);
+      if (!masihAktif()) return;
+      const data = barisKonteksKehadiran(hasil.data, tanggal, sesiEfektif, jadwalId, anggotaKelas);
+      setBarisTersimpan(data);
+      setMapelPilihan(sesiEfektif === "hifzh" ? "" : data.find(b => b.mapel)?.mapel ?? jadwalTerpilih?.mapel ?? "");
+      const awal: Record<string, StatusKehadiran> = {};
+      for (const b of data) awal[b.santriId] = b.status;
+      setPilihan(awal);
+      setRevisiId(data[0]?.id ?? "");
+      setKunciBarisSiap(kunciKonteks);
+    } catch (e: unknown) {
+      if (masihAktif()) setGalatBaris(e instanceof Error ? e.message : "Gagal membaca kehadiran.");
     }
-  }, [jadwalKelas, jadwalId]);
+  }, [konteksValid, tanggal, sesiEfektif, jadwalId, anggotaKelas, jadwalTerpilih, kunciKonteks, bersihkanBaris]);
 
-  /** Slot jadwal terpilih — untuk baris konteks kartu formulir. */
-  const jadwalTerpilih = useMemo(
-    () => daftarJadwal.find((j) => j.id === jadwalId) ?? null,
-    [daftarJadwal, jadwalId],
-  );
-
-  /* Isi awal mapel dari mapel slot terpilih bila baris tersimpan
-     belum punya mapel dan pengajar belum memilih sendiri. */
   useEffect(() => {
-    if (sesiEfektif === "hifzh") return;
-    const mapelTersimpan = barisTersimpan.find((b) => b.mapel)?.mapel;
-    if (!mapelPilihan && !mapelTersimpan && jadwalTerpilih?.mapel) {
-      setMapelPilihan(jadwalTerpilih.mapel);
-    }
-  }, [sesiEfektif, jadwalTerpilih, mapelPilihan, barisTersimpan]);
+    const penjaga = penjagaBaris.current;
+    if (konteksValid) void muatBarisTersimpan();
+    return () => penjaga.batalkan();
+  }, [konteksValid, muatBarisTersimpan, ulangBaris]);
 
   /** Opsi kolom mapel sesuai sesi; nilai tersimpan/slot yang tidak
       ada di daftar aktif tetap ditampilkan agar tidak hilang. */
@@ -402,16 +409,16 @@ function IsiHalamanKehadiran() {
   const idBisaDiubah = useMemo(
     () =>
       santriKelas
-        .filter((s) => adalahAdmin || !petaTersimpan.has(s.id))
+        .filter((s) => !petaTersimpan.has(s.id))
         .map((s) => s.id),
-    [santriKelas, adalahAdmin, petaTersimpan],
+    [santriKelas, petaTersimpan],
   );
   const jumlahBelumDiisi = hitungKosong(pilihan, idKelas);
   /** Entri yang benar-benar akan dikirim tombol Simpan: untuk
       non-admin, baris yang sudah tersimpan TIDAK dikirim ulang
       (status tersimpan hanya berubah lewat revisi admin). */
   const jumlahAkanDisimpan = santriKelas.filter(
-    (s) => pilihan[s.id] && (adalahAdmin || !petaTersimpan.has(s.id)),
+    (s) => pilihan[s.id] && !petaTersimpan.has(s.id),
   ).length;
 
   /**
@@ -420,24 +427,30 @@ function IsiHalamanKehadiran() {
    * tersimpan, minta konfirmasi dulu; ditolak = konteks tidak berubah.
    */
   function mintaGantiKonteks(terapkan: () => void) {
+    if (kunciAksi.current) return;
     if (
-      kotor &&
+      (kotor || revisiAlasan.trim()) &&
       !window.confirm(
         "Ada perubahan belum disimpan. Lanjutkan dan buang perubahan?",
       )
     ) {
       return;
     }
+    penjagaBaris.current.batalkan();
+    bersihkanBaris();
+    setPesanSimpan(null);
+    setPesanRevisi(null);
     terapkan();
   }
 
   async function tanganiSimpan() {
+    if (!barisSiap || pantauanAdmin || kunciAksi.current) return;
     setPesanSimpan(null);
     const entri: EntriKehadiranBaru[] = [];
     for (const s of santriKelas) {
       const status = pilihan[s.id];
       if (!status) continue;
-      if (!adalahAdmin && petaTersimpan.has(s.id)) continue;
+      if (petaTersimpan.has(s.id)) continue;
       entri.push({ santriId: s.id, status });
     }
     if (entri.length === 0) {
@@ -448,6 +461,7 @@ function IsiHalamanKehadiran() {
       );
       return;
     }
+    kunciAksi.current = true;
     setSedangMenyimpan(true);
     try {
       const hasil = await simpanKehadiranMassal({
@@ -459,6 +473,7 @@ function IsiHalamanKehadiran() {
       });
       setPesanSimpan(
         `Tersimpan: ${hasil.data.tersimpan} santri untuk sesi ${LABEL_SESI[sesiEfektif]}${sesiEfektif !== "hifzh" && mapelPilihan ? ` mata pelajaran ${mapelPilihan}` : ""} tanggal ${tanggal}.` +
+          (hasil.data.sudahTersimpan > 0 ? ` ${hasil.data.sudahTersimpan} status sudah dicatat sebelumnya; tidak ditimpa.` : "") +
           (hasil.data.dilewatiAnakSendiri > 0
             ? " Kehadiran anak Anda sendiri dilewati — perlu diisi pengajar lain."
             : "") +
@@ -469,16 +484,19 @@ function IsiHalamanKehadiran() {
       await muatBarisTersimpan();
     } catch (e: unknown) {
       setPesanSimpan(
-        e instanceof Error ? e.message : "Gagal menyimpan kehadiran.",
+        (e instanceof Error ? e.message : "Gagal menyimpan kehadiran.") + " Data terakhir dimuat ulang untuk memastikan status sebelum mencoba lagi.",
       );
+      await muatBarisTersimpan();
     } finally {
+      kunciAksi.current = false;
       setSedangMenyimpan(false);
     }
   }
 
   async function tanganiRevisi() {
+    if (!barisSiap || !adalahAdmin || kunciAksi.current) return;
     setPesanRevisi(null);
-    if (!revisiId) {
+    if (!barisTersimpan.some(b => b.id === revisiId)) {
       setPesanRevisi("Pilih dulu baris kehadiran yang akan direvisi.");
       return;
     }
@@ -486,6 +504,7 @@ function IsiHalamanKehadiran() {
       setPesanRevisi("Alasan revisi wajib diisi.");
       return;
     }
+    kunciAksi.current = true;
     setSedangRevisi(true);
     try {
       const hasil = await ajukanRevisiKehadiran({
@@ -500,9 +519,11 @@ function IsiHalamanKehadiran() {
       await muatBarisTersimpan();
     } catch (e: unknown) {
       setPesanRevisi(
-        e instanceof Error ? e.message : "Revisi kehadiran gagal diajukan.",
+        (e instanceof Error ? e.message : "Revisi kehadiran gagal diajukan.") + " Periksa status terakhir sebelum mencoba lagi.",
       );
+      await muatBarisTersimpan();
     } finally {
+      kunciAksi.current = false;
       setSedangRevisi(false);
     }
   }
@@ -525,7 +546,7 @@ function IsiHalamanKehadiran() {
 
       {!profilDimuat && !galatMuat && <RangkaKartu />}
 
-      {profilDimuat && (
+      {profilSiap && (
         <>
       {/* ------------ Pilihan tanggal & sesi ------------ */}
       {/* Baris saringan prototipe: selalu terlihat, tanpa kartu dan
@@ -544,9 +565,10 @@ function IsiHalamanKehadiran() {
           className="masukan"
           aria-label="Tanggal"
           value={tanggal}
+          disabled={sibuk}
           onChange={(e) => {
             const nilai = e.target.value;
-            mintaGantiKonteks(() => setTanggal(nilai));
+            if (nilai !== tanggal) mintaGantiKonteks(() => setTanggal(nilai));
           }}
         />
         </label>
@@ -558,7 +580,8 @@ function IsiHalamanKehadiran() {
                 key={jenis}
                 type="button"
                 aria-pressed={sesiEfektif === jenis}
-                onClick={() => mintaGantiKonteks(() => setSesi(jenis))}
+                disabled={sibuk}
+                onClick={() => { if (jenis !== sesiEfektif) mintaGantiKonteks(() => { setJadwalUntukSesi(null); setGalatJadwal(null); setSesi(jenis); }); }}
               >
                 {LABEL_SESI[jenis]}
               </button>
@@ -575,7 +598,8 @@ function IsiHalamanKehadiran() {
               key={t}
               type="button"
               aria-pressed={tingkat === t}
-              onClick={() => setTingkat(t)}
+              disabled={sibuk}
+              onClick={() => { if (t !== tingkat) mintaGantiKonteks(() => setTingkat(t)); }}
             >
               Kelas {t}
             </button>
@@ -583,15 +607,15 @@ function IsiHalamanKehadiran() {
         </div>
         </div>
         <label className={styles.field}>Slot jadwal
-        <PilihCari ariaLabel="Slot jadwal" nilai={jadwalId??""} onUbah={(v)=>{const nilai=v||null;mintaGantiKonteks(()=>{setJadwalId(nilai);setMapelPilihan("");});}} placeholder={jadwalKelas.length===0?"Belum ada jadwal tersedia":"Ketik jam atau mapel…"} opsi={jadwalKelas.map(j=>({nilai:j.id,label:j.jamLabel+(j.mapel?` · ${j.mapel}`:"")+` · ${j.kelasNama ?? "Semua kelas"}`}))} />
+        <PilihCari ariaLabel="Slot jadwal" nilai={jadwalId??""} disabled={sibuk||!jadwalSiap||!jadwalKelas.length} onUbah={(v)=>{if(v!==jadwalId&&jadwalKelas.some(j=>j.id===v))mintaGantiKonteks(()=>setJadwalId(v));}} placeholder={!jadwalSiap?"Memuat jadwal…":jadwalKelas.length===0?"Belum ada jadwal tersedia":"Ketik jam atau mapel…"} opsi={jadwalKelas.map(j=>({nilai:j.id,label:j.jamLabel+(j.mapel?` · ${j.mapel}`:"")+` · ${j.kelasNama ?? "Semua kelas"}`}))} />
         </label>
         {sesiEfektif !== "hifzh" && (
         <label className={styles.field}>{sesiEfektif === "diniyyah" ? "Mata pelajaran" : "Mata pelajaran / kegiatan"}
-        <PilihCari ariaLabel={sesiEfektif === "diniyyah" ? "Mata pelajaran" : "Mata pelajaran / kegiatan"} nilai={mapelPilihan} onUbah={(v)=>{setMapelPilihan(v);setKotor(true);}} placeholder={opsiMapel.length===0?"Belum ada daftar tersedia":"Ketik nama pelajaran…"} opsi={[{nilai:"",label:"Belum dipilih"},...opsiMapel.map(nama=>({nilai:nama,label:nama}))]} />
+        <PilihCari ariaLabel={sesiEfektif === "diniyyah" ? "Mata pelajaran" : "Mata pelajaran / kegiatan"} nilai={barisSiap?mapelPilihan:""} disabled={!barisSiap||sibuk||pantauanAdmin} onUbah={(v)=>{if(!kunciAksi.current&&barisSiap&&v!==mapelPilihan){setMapelPilihan(v);setKotor(true);}}} placeholder={opsiMapel.length===0?"Belum ada daftar tersedia":"Ketik nama pelajaran…"} opsi={[{nilai:"",label:"Belum dipilih"},...opsiMapel.map(nama=>({nilai:nama,label:nama}))]} />
         </label>
         )}
         </div>
-      {jadwalKelas.length === 0 && (
+      {jadwalSiap && jadwalKelas.length === 0 && (
         <p className="catatan-kaki" style={{ marginTop: -6 }}>
           Belum ada jadwal tersedia untuk sesi dan kelas ini — pencatatan tetap dapat
           dilanjutkan.
@@ -599,6 +623,14 @@ function IsiHalamanKehadiran() {
       )}
       </section>
 
+      {pesanSimpan && <p className="catatan-kaki" role="status">{pesanSimpan}</p>}
+      {pesanRevisi && <p className="catatan-kaki" role="status">{pesanRevisi}</p>}
+      {!tanggalKehadiranValid(tanggal) ? <KartuGalat pesan="Pilih tanggal yang valid." /> :
+        galatJadwal ? <KartuGalat pesan={galatJadwal} onCobaLagi={() => { setGalatJadwal(null); setUlangJadwal(n => n + 1); }} /> :
+        galatBaris ? <KartuGalat pesan={galatBaris} onCobaLagi={() => { setGalatBaris(null); setUlangBaris(n => n + 1); }} /> :
+        !barisSiap ? <section aria-label="Memuat data kehadiran" aria-busy="true"><RangkaKartu /></section> : null}
+
+      {barisSiap && <>
       {/* Baris ringkasan prototipe: hitungan per status + tindakan
           massal sebagai tombol hantu. "Timpa semua jadi Hadir"
           TETAP terlihat dengan konfirmasi yang menyebut jumlah
@@ -617,8 +649,9 @@ function IsiHalamanKehadiran() {
           <button
             type="button"
             className="tombol tombol-sekunder"
-            disabled={sedangMenyimpan || !idBisaDiubah.some((id) => !pilihan[id])}
+            disabled={sibuk || !idBisaDiubah.some((id) => !pilihan[id])}
             onClick={() => {
+              if (kunciAksi.current) return;
               setPilihan((lama) => isiKosongSebagaiHadir(lama, idBisaDiubah));
               setKotor(true);
             }}
@@ -628,8 +661,9 @@ function IsiHalamanKehadiran() {
           <button
             type="button"
             className={`tombol tombol-sekunder ${styles.danger}`}
-            disabled={sedangMenyimpan || idBisaDiubah.length === 0}
+            disabled={sibuk || idBisaDiubah.length === 0}
             onClick={() => {
+              if (kunciAksi.current) return;
               const tertimpa = hitungTertimpa(pilihan, idBisaDiubah);
               if (
                 tertimpa > 0 &&
@@ -684,7 +718,7 @@ function IsiHalamanKehadiran() {
             // belum terisi pun tidak bisa diisi dari sini.
             const statusTersimpan = petaTersimpan.get(s.id);
             const bacaSaja =
-              pantauanAdmin || (!adalahAdmin && statusTersimpan !== undefined);
+              pantauanAdmin || statusTersimpan !== undefined;
             return (
               <div key={s.id} className="baris-kehadiran">
                 <div className="hadir-identitas">
@@ -737,8 +771,9 @@ function IsiHalamanKehadiran() {
                           aria-pressed={terpilih}
                           aria-label={LABEL_STATUS[st]}
                           title={LABEL_STATUS[st]}
-                          disabled={sedangMenyimpan}
+                          disabled={sibuk}
                           onClick={() => {
+                            if (kunciAksi.current) return;
                             setPilihan((lama) => ({ ...lama, [s.id]: st }));
                             setKotor(true);
                           }}
@@ -772,7 +807,7 @@ function IsiHalamanKehadiran() {
               type="button"
               className="tombol"
               onClick={tanganiSimpan}
-              disabled={sedangMenyimpan || jumlahAkanDisimpan === 0}
+              disabled={sibuk || jumlahAkanDisimpan === 0}
             >
               {sedangMenyimpan && <Putaran />}{" "}
               {sedangMenyimpan
@@ -781,14 +816,30 @@ function IsiHalamanKehadiran() {
             </button>
           </div>
         )}
-        {pesanSimpan && (
-          <p className="catatan-kaki" role="status" style={{ marginTop: 10 }}>
-            {pesanSimpan}
-          </p>
-        )}
       </section>
 
-        <TombolLaporan saring laporan={{judul:"Kehadiran kelas "+tingkat,cakupan:tanggal+" · "+LABEL_SESI[sesiEfektif]+(jadwalTerpilih?" · "+jadwalTerpilih.jamLabel:"")+(sesiEfektif!=="hifzh"&&mapelPilihan?" · Mata pelajaran "+mapelPilihan:""),contoh:sumberContoh,catatan:"Hanya status yang tersimpan di database; perubahan formulir belum disimpan tidak ikut.",bagian:[kehadiranLaporan(barisTersimpan.filter(b=>santriKelas.some(s=>s.id===b.santriId)&&b.tanggal===tanggal&&b.sesiJenis===sesiEfektif&&(!jadwalId||b.jadwalId===jadwalId)),santriKelas)]}} muat={async()=>{const hasil=await ambilKehadiran(tanggal,sesiEfektif,jadwalId??undefined);return {judul:"Kehadiran kelas "+tingkat,cakupan:tanggal+" · "+LABEL_SESI[sesiEfektif]+(jadwalTerpilih?" · "+jadwalTerpilih.jamLabel:"")+(sesiEfektif!=="hifzh"&&mapelPilihan?" · Mata pelajaran "+mapelPilihan:""),contoh:hasil.sumberContoh,catatan:"Hanya status tersimpan.",bagian:[kehadiranLaporan(hasil.data.filter(b=>santriKelas.some(s=>s.id===b.santriId)),santriKelas)]}}} nonaktif={!profilDimuat||!!galatMuat||!santriKelas.length}/>
+      <TombolLaporan
+        key={kunciKonteks}
+        saring
+        laporan={{
+          judul: "Kehadiran kelas " + tingkat,
+          cakupan: tanggal + " · " + LABEL_SESI[sesiEfektif] + (jadwalTerpilih ? " · " + jadwalTerpilih.jamLabel : " · Tanpa slot"),
+          contoh: sumberContoh,
+          catatan: "Hanya status yang tersimpan di database; perubahan formulir belum disimpan tidak ikut.",
+          bagian: [kehadiranLaporan(barisTersimpan, santriKelas)],
+        }}
+        muat={async () => {
+          const hasil = await ambilKehadiran(tanggal, sesiEfektif, jadwalId);
+          return {
+            judul: "Kehadiran kelas " + tingkat,
+            cakupan: tanggal + " · " + LABEL_SESI[sesiEfektif] + (jadwalTerpilih ? " · " + jadwalTerpilih.jamLabel : " · Tanpa slot"),
+            contoh: hasil.sumberContoh,
+            catatan: "Hanya status tersimpan.",
+            bagian: [kehadiranLaporan(barisKonteksKehadiran(hasil.data, tanggal, sesiEfektif, jadwalId, anggotaKelas), santriKelas)],
+          };
+        }}
+        nonaktif={sibuk || !santriKelas.length}
+      />
 
       {/* ------------ Revisi — KHUSUS ADMIN ------------ */}
       {adalahAdmin ? (
@@ -802,13 +853,14 @@ function IsiHalamanKehadiran() {
           <div className="formulir" style={{ maxWidth: "100%" }}>
             <label>
               Kehadiran tersimpan
-              <PilihCari ariaLabel="Kehadiran tersimpan" nilai={revisiId} onUbah={setRevisiId} placeholder={barisTersimpan.length===0?"Belum ada data tersimpan":"Ketik nama santri…"} opsi={barisTersimpan.map(b=>({nilai:b.id,label:`${namaSantri(b.santriId)} — ${LABEL_STATUS[b.status]}`}))} />
+              <PilihCari ariaLabel="Kehadiran tersimpan" nilai={revisiId} disabled={sibuk} onUbah={setRevisiId} placeholder={barisTersimpan.length===0?"Belum ada data tersimpan":"Ketik nama santri…"} opsi={barisTersimpan.map(b=>({nilai:b.id,label:`${namaSantri(b.santriId)} — ${LABEL_STATUS[b.status]}`}))} />
             </label>
             <label>
               Status baru
               <select
                 className="masukan"
                 value={revisiStatus}
+                disabled={sibuk}
                 onChange={(e) =>
                   setRevisiStatus(e.target.value as StatusKehadiran)
                 }
@@ -825,6 +877,7 @@ function IsiHalamanKehadiran() {
               <textarea
                 className="masukan"
                 value={revisiAlasan}
+                disabled={sibuk}
                 onChange={(e) => setRevisiAlasan(e.target.value)}
                 required
                 rows={3}
@@ -836,19 +889,15 @@ function IsiHalamanKehadiran() {
               type="button"
               className="tombol"
               onClick={tanganiRevisi}
-              disabled={sedangRevisi || !revisiId || !revisiAlasan.trim()}
+              disabled={sibuk || !revisiId || !revisiAlasan.trim()}
             >
               {sedangRevisi && <Putaran />}{" "}
               {sedangRevisi ? "Mengajukan…" : "Ajukan revisi"}
             </button>
           </div>
-          {pesanRevisi && (
-            <p className="catatan-kaki" role="status" style={{ marginTop: 10 }}>
-              {pesanRevisi}
-            </p>
-          )}
         </section>
       ) : null}
+      </>}
         </>
       )}
     </div>
