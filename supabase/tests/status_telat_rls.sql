@@ -22,6 +22,8 @@ insert into public.profiles(id,nama,peran) values
 (current_setting('qa.telat_wali')::uuid,'Wali fiksi','wali');
 insert into public.wali_santri(profile_id,santri_id)
 values(current_setting('qa.telat_wali')::uuid,current_setting('qa.telat_anak')::uuid);
+insert into public.pengajar_kelas(profile_id,peran,kelas_id)
+select current_setting('qa.telat_pengajar')::uuid,'pengajar_hifzh',kelas_id from public.santri where id=current_setting('qa.telat_anak')::uuid;
 select set_config('request.jwt.claim.sub',current_setting('qa.telat_pengajar'),true);
 set local role authenticated;
 insert into public.kehadiran(santri_id,tanggal,sesi_jenis,status,pengisi_id) values

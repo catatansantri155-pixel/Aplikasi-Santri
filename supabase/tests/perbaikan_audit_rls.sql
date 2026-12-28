@@ -28,6 +28,10 @@ end$$;
 reset role;
 select set_config('app.sedang_revisi','',true);
 update profiles set peran='pengajar_hifzh'where id=current_setting('qa.admin')::uuid;
+-- Penautan kelas kini wajib untuk akses guru; tetap uji mutasi pada baris yang terlihat.
+insert into pengajar_kelas(profile_id,peran,kelas_id)
+select current_setting('qa.admin')::uuid,'pengajar_hifzh',kelas_id from santri where id=current_setting('qa.child')::uuid
+on conflict do nothing;
 set local role authenticated;
 do $$begin
  begin update kehadiran set sesi_jenis='diniyyah'where id=current_setting('qa.att')::uuid;raise exception 'Mutasi sesi lolos';exception when insufficient_privilege then null;end;

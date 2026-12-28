@@ -176,7 +176,7 @@ export default function BagianJadwal() {
   async function tanganiHapus(slot: JadwalSesi) {
     if (
       !window.confirm(
-        `Hapus slot ${LABEL_SESI[slot.jenis]} · ${slot.jamLabel}${slot.mapel ? ` · ${slot.mapel}` : ""}? Kehadiran lama pada slot ini tetap tersimpan (tanpa slot). Bila slot hanya tidak dipakai lagi, nonaktifkan saja.`,
+        `Hapus slot ${LABEL_SESI[slot.jenis]} · ${slot.jamLabel}${slot.mapel ? ` · ${slot.mapel}` : ""}? Slot yang sudah memiliki riwayat kehadiran tidak bisa dihapus. Nonaktifkan slot tersebut agar riwayat tetap terjaga.`,
       )
     ) {
       return;
