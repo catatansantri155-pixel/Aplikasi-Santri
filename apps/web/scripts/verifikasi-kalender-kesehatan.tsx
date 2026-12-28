@@ -21,7 +21,7 @@ for (const role of SEMUA_PERAN) {
   assert.equal(new Set(menu.map((m) => m.href)).size, menu.length);
   for (const m of menu) {
     assert.ok(bolehAksesModul(role, m.modul));
-    assert.ok(existsSync("public" + gambarMenu(m)));
+    assert.ok(existsSync("public" + gambarMenu(m)), gambarMenu(m));
   }
   assert.ok(menu.some((m) => m.href === "/kalender"));
   assert.equal(
@@ -115,5 +115,5 @@ assert.ok(
   ),
 );
 console.log(
-  "Lulus: ≥8 menu berizin pada 5 peran, WIB/kabisat, validasi kesehatan/agenda, kontrol banner admin dan arsip informasi.",
+  "Lulus: ≥8 menu berizin pada 6 peran, WIB/kabisat, validasi kesehatan/agenda, kontrol banner admin dan arsip informasi.",
 );

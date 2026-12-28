@@ -1,5 +1,7 @@
 "use client";
 import { PenandaMuat } from "@/components/Muat";
+import KartuGalat from "@/components/KartuGalat";
+import { PESAN_GALAT_SESI } from "@/lib/jaringan";
 
 /**
  * PENJAGA PER HALAMAN MODUL — gerbang tampilan berdasarkan peran,
@@ -31,7 +33,7 @@ import {
 import { supabaseTerhubung } from "@/lib/data/santri";
 import { LABEL_PERAN } from "@/lib/peran";
 import {
-  ambilProfilLogin,
+  periksaProfilLogin,
   aturPeranAktif,
   type ProfilLogin,
 } from "@/lib/sesi";
@@ -46,13 +48,24 @@ export default function PenjagaModul({
   const modeContoh = !supabaseTerhubung();
   const [profil, setProfil] = useState<ProfilLogin | null>(null);
   const [cekSelesai, setCekSelesai] = useState(modeContoh);
+  const [galat, setGalat] = useState(false);
+  const [ulang, setUlang] = useState(0);
 
   useEffect(() => {
     if (modeContoh) return;
     let aktif = true;
+    setCekSelesai(false);
+    setGalat(false);
+    setProfil(null);
     (async () => {
-      const p = await ambilProfilLogin();
+      const hasil = await periksaProfilLogin();
       if (!aktif) return;
+      if (hasil.status === "gagal") {
+        setGalat(true);
+        setCekSelesai(true);
+        return;
+      }
+      const p = hasil.profil;
       // Modul milik peran lain yang dimiliki (menu gabungan / URL
       // langsung): peran aktif berpindah ke pemiliknya lalu halaman
       // dimuat ulang agar isi modul membaca peran yang benar.
@@ -60,7 +73,19 @@ export default function PenjagaModul({
         ? peranPemilikModul(p.semuaPeran, p.peran, modul)
         : null;
       if (p && pemilik && pemilik !== p.peran) {
+        // Storage yang diblokir tidak boleh menyebabkan reload berulang.
         aturPeranAktif(pemilik);
+        try {
+          if (localStorage.getItem("santri.peranAktif") !== pemilik) {
+            setGalat(true);
+            setCekSelesai(true);
+            return;
+          }
+        } catch {
+          setGalat(true);
+          setCekSelesai(true);
+          return;
+        }
         window.location.reload();
         return;
       }
@@ -70,12 +95,13 @@ export default function PenjagaModul({
     return () => {
       aktif = false;
     };
-  }, [modeContoh, modul]);
+  }, [modeContoh, modul, ulang]);
 
   if (modeContoh) return <>{children}</>;
   if (!cekSelesai) {
     return <PenandaMuat teks="Memeriksa akses…" />;
   }
+  if (galat) return <KartuGalat pesan={PESAN_GALAT_SESI} onCobaLagi={() => setUlang(n => n + 1)} />;
   if (!profil) {
     // Tanpa sesi/profil: InfoPengguna mengarahkan ke /login; jangan
     // merender isi modul apa pun di sela pengalihan itu.

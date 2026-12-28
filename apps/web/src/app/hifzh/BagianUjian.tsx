@@ -15,7 +15,7 @@ import { PenandaMuat, Putaran } from "@/components/Muat";
  * bertahap: 0 = M (Mutqin), 1–2 = BS, 3–4 = B, 5–7 = C, 8–10 = K,
  * ≥ 11 = G (Goncang). Jumlah setoran sekali majelis: 2 lembar.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ambilSemesterAdmin,
   type SemesterLengkap,
@@ -121,6 +121,7 @@ export default function BagianUjian({
   const [pesan, setPesan] = useState<string | null>(null);
   const [ralat, setRalat] = useState<string | null>(null);
   const [mengirim, setMengirim] = useState(false);
+  const kunciKirim = useRef(false);
 
   // Santri TIDAK dipilih otomatis (audit Fase 1, pola sama dengan
   // FormSetoran): tanpa pilihan sadar, tabel juz kosong dan tombol
@@ -186,6 +187,7 @@ export default function BagianUjian({
 
   async function tanganiKirim(e: React.FormEvent) {
     e.preventDefault();
+    if (kunciKirim.current) return;
     setRalat(null);
     setPesan(null);
     if (!semesterId) {
@@ -224,6 +226,7 @@ export default function BagianUjian({
       })),
     };
     const memperbarui = baris.some((b) => b.juz === juzN);
+    kunciKirim.current = true;
     setMengirim(true);
     try {
       const hasilSimpan = await simpanBarisUjian(
@@ -258,6 +261,7 @@ export default function BagianUjian({
           : "Gagal menyimpan baris ujian.",
       );
     } finally {
+      kunciKirim.current = false;
       setMengirim(false);
     }
   }

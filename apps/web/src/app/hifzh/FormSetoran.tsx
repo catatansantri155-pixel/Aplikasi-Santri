@@ -29,7 +29,7 @@ import { Putaran } from "@/components/Muat";
  * - Tombol Simpan pada bilah melekat (.bilah-simpan) dengan
  *   ringkasan santri terpilih, mudah dijangkau di HP.
  */
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Ikon } from "@/components/Ikon";
 import AvatarInisial from "@/components/AvatarInisial";
 import {
@@ -179,6 +179,8 @@ export default function FormSetoran({
   const [pesan, setPesan] = useState<string | null>(null);
   const [ralat, setRalat] = useState<string | null>(null);
   const [mengirim, setMengirim] = useState(false);
+  const kunciKirim = useRef(false);
+  const permintaan = useRef<{ id: string; isi: string } | null>(null);
 
   const tanggalHijriah = useMemo(
     () => formatHijriah(tanggalMasehi),
@@ -201,6 +203,7 @@ export default function FormSetoran({
 
   async function tanganiKirim(e: React.FormEvent) {
     e.preventDefault();
+    if (kunciKirim.current) return;
     setRalat(null);
     setPesan(null);
 
@@ -242,11 +245,19 @@ export default function FormSetoran({
       tugasBerikutnya: tugasBerikutnya.trim() || null,
     };
 
+    const isi = JSON.stringify(masukan);
+    if (permintaan.current && permintaan.current.isi !== isi &&
+        !window.confirm("Kiriman sebelumnya belum terkonfirmasi. Periksa riwayat sebelum mengirim isian berbeda. Lanjutkan dengan catatan baru?")) return;
+    if (!permintaan.current || permintaan.current.isi !== isi)
+      permintaan.current = { id: crypto.randomUUID(), isi };
+    kunciKirim.current = true;
     setMengirim(true);
     try {
-      const hasil = await simpanSetoran(masukan);
+      const hasil = await simpanSetoran(masukan, permintaan.current.id);
+      const idSetoran = hasil.idSetoran ?? permintaan.current.id;
+      permintaan.current = null;
       onTerkirim({
-        id: `lokal-${Date.now()}`,
+        id: idSetoran,
         santriId: masukan.santriId,
         santriNama: santriTerpilih.nama,
         tanggalMasehi: masukan.tanggalMasehi,
@@ -292,6 +303,7 @@ export default function FormSetoran({
           : "Gagal menyimpan setoran.",
       );
     } finally {
+      kunciKirim.current = false;
       setMengirim(false);
     }
   }

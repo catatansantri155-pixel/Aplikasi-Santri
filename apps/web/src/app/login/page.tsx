@@ -45,18 +45,18 @@ import { Putaran } from "@/components/Muat";
  * rata kanan sebelum tombol, tombol selebar kolom. Baris nama
  * pondok pindah ke kaki formulir. Logika masuk tidak berubah.
  */
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PenandaTahap from "@/components/PenandaTahap";
 import { Ikon } from "@/components/Ikon";
 import RangkaAuth from "@/components/RangkaAuth";
 import { buatKlienBrowser } from "@/lib/supabase/client";
+import { PESAN_GALAT_SESI } from "@/lib/jaringan";
 import { supabaseTerhubung } from "@/lib/data/santri";
 import {
   KUNCI_PENANDA_PROFIL_BELUM_DISIAPKAN,
-  adaSesiAktif,
-  ambilProfilLogin,
+  periksaProfilLogin,
   cobaLengkapiProfilWaliTertunda,
   keluarDariSesi,
   sambutanSudahSelesai,
@@ -88,6 +88,7 @@ export default function HalamanLogin() {
   const [galat, setGalat] = useState<string | null>(null);
   const [profilBelumDisiapkan, setProfilBelumDisiapkan] = useState(false);
   const [mengirim, setMengirim] = useState(false);
+  const kunciKirim = useRef(false);
 
   /* Saat halaman dibuka: bila sudah ada sesi dengan profil → teruskan
      ke beranda; bila sesi ada tetapi profil belum disiapkan (termasuk
@@ -123,24 +124,29 @@ export default function HalamanLogin() {
       } catch {
         // sessionStorage tidak tersedia — lanjut dengan cek sesi.
       }
-      const profil = await ambilProfilLogin();
+      const statusProfil = await periksaProfilLogin();
       if (!aktif) return;
-      if (profil) {
+      if (statusProfil.status === "gagal") {
+        setGalat(PESAN_GALAT_SESI);
+        return;
+      }
+      if (statusProfil.status === "siap") {
         router.replace("/");
         return;
       }
-      if (dariPenanda) {
+      if (dariPenanda && statusProfil.status === "belum_profil") {
         if (aktif) setProfilBelumDisiapkan(true);
         return;
       }
-      if (await adaSesiAktif()) {
+      if (statusProfil.status === "belum_profil") {
         if (!aktif) return;
         const dilengkapi = await cobaLengkapiProfilWaliTertunda();
         if (!aktif) return;
         if (dilengkapi) {
-          const profilBaru = await ambilProfilLogin();
+          const profilBaru = await periksaProfilLogin();
           if (!aktif) return;
-          if (profilBaru) {
+          if (profilBaru.status === "gagal") { setGalat(PESAN_GALAT_SESI); return; }
+          if (profilBaru.status === "siap") {
             router.replace("/");
             return;
           }
@@ -152,7 +158,7 @@ export default function HalamanLogin() {
       if (!sambutanSudahSelesai()) {
         router.replace("/sambutan");
       }
-    })();
+    })().catch(() => { if (aktif) setGalat(PESAN_GALAT_SESI); });
     return () => {
       aktif = false;
     };
@@ -160,6 +166,7 @@ export default function HalamanLogin() {
 
   async function tanganiKirim(acara: FormEvent<HTMLFormElement>) {
     acara.preventDefault();
+    if (kunciKirim.current) return;
     setGalat(null);
     setProfilBelumDisiapkan(false);
     if (!modeSupabase) {
@@ -168,6 +175,7 @@ export default function HalamanLogin() {
       );
       return;
     }
+    kunciKirim.current = true;
     setMengirim(true);
     try {
       const supabase = buatKlienBrowser();
@@ -185,14 +193,18 @@ export default function HalamanLogin() {
       // pengguna tanpa penjelasan. Wali yang baru mendaftar dapat
       // dilengkapi profilnya dari penanda pendaftaran tertunda
       // (peran selalu 'wali'; staf tetap menunggu dibuatkan admin).
-      let profil = await ambilProfilLogin();
-      if (!profil) {
+      let profil = await periksaProfilLogin();
+      if (profil.status === "belum_profil") {
         const dilengkapi = await cobaLengkapiProfilWaliTertunda();
         if (dilengkapi) {
-          profil = await ambilProfilLogin();
+          profil = await periksaProfilLogin();
         }
       }
-      if (!profil) {
+      if (profil.status === "gagal" || profil.status === "belum_masuk") {
+        setGalat(PESAN_GALAT_SESI);
+        return;
+      }
+      if (profil.status !== "siap") {
         setProfilBelumDisiapkan(true);
         return;
       }
@@ -203,6 +215,7 @@ export default function HalamanLogin() {
         "Gagal menghubungi layanan masuk. Coba lagi beberapa saat lagi.",
       );
     } finally {
+      kunciKirim.current = false;
       setMengirim(false);
     }
   }

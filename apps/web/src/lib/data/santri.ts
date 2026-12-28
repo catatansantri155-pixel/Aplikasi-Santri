@@ -173,18 +173,17 @@ export async function ambilDaftarSantri(
     };
   }
   const supabase = buatKlienBrowser();
-  const data = await semuaBaris<BarisSantriDb>(() =>
-    supabase
-      .from("santri")
-      .select(PILIHAN_SANTRI, { count: "exact" })
-      .eq("status_aktif", true)
-      .order("nama")
-      .order("id"),
-  );
+  const kelasModul = peranModul ? await saringanKelasModulSaya(peranModul) : null;
+  if (saringan?.size === 0 || kelasModul?.size === 0) return { data: [], sumberContoh: false };
+  const data = await semuaBaris<BarisSantriDb>(() => {
+    let query = supabase.from("santri").select(PILIHAN_SANTRI, { count: "exact" }).eq("status_aktif", true);
+    // Hindari mengambil semua santri untuk wali rangkap/kelas pengajar.
+    // Tetap saring hasil untuk kasus daftar ID yang sangat panjang.
+    if (saringan && saringan.size <= 50) query = query.in("id", [...saringan]);
+    if (kelasModul && kelasModul.size <= 50) query = query.in("kelas_id", [...kelasModul]);
+    return query.order("nama").order("id");
+  });
   const semua = (data as unknown as BarisSantriDb[]).map(barisDbKeSantri);
-  const kelasModul = peranModul
-    ? await saringanKelasModulSaya(peranModul)
-    : null;
   return {
     data: semua.filter(
       (x) =>

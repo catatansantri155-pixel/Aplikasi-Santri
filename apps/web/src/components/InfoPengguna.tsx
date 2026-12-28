@@ -33,8 +33,7 @@ import { supabaseTerhubung } from "@/lib/data/santri";
 import { LABEL_PERAN, type Peran } from "@/lib/peran";
 import {
   KUNCI_PENANDA_PROFIL_BELUM_DISIAPKAN,
-  adaSesiAktif,
-  ambilProfilLogin,
+  periksaProfilLogin,
   aturPeranAktif,
   type ProfilLogin,
 } from "@/lib/sesi";
@@ -133,22 +132,27 @@ export default function InfoPengguna({
   const router = useRouter();
   const [profil, setProfil] = useState<ProfilLogin | null>(null);
   const [cekSelesai, setCekSelesai] = useState(false);
+  const [galatSesi, setGalatSesi] = useState(false);
+  const [ulang, setUlang] = useState(0);
 
   useEffect(() => {
     let aktif = true;
     (async () => {
-      const p = await ambilProfilLogin();
+      const hasil = await periksaProfilLogin();
       if (!aktif) return;
+      const p = hasil.profil;
+      setGalatSesi(hasil.status === "gagal");
       setProfil(p);
       setCekSelesai(true);
       if (!modeSupabase) return;
+      if (hasil.status === "gagal") return; // bukan bukti logout
       if (!p && pathname !== "/login") {
         // Ke halaman masuk. Bedakan sebabnya (audit Fase 1): sesi
         // Auth ADA tetapi baris profilnya belum disiapkan → setel
         // penanda agar /login menampilkan pesan khusus "akses belum
         // disiapkan, hubungi admin", bukan pantulan diam tanpa
         // penjelasan. Tanpa sesi sama sekali: masuk biasa.
-        if (await adaSesiAktif()) {
+        if (hasil.status === "belum_profil") {
           try {
             sessionStorage.setItem(KUNCI_PENANDA_PROFIL_BELUM_DISIAPKAN, "1");
           } catch {
@@ -165,13 +169,14 @@ export default function InfoPengguna({
     return () => {
       aktif = false;
     };
-  }, [modeSupabase, pathname, router]);
+  }, [modeSupabase, pathname, router, ulang]);
 
   // Mode contoh: perilaku lama persis (tautan Masuk), kecuali
   // penanda uji profil rangkap contoh sedang aktif.
   if (!modeSupabase && !profil) return <TautanMasuk varian={varian} />;
   // Mode Supabase: tunggu hasil cek sesi agar tidak berkedip.
   if (!cekSelesai) return null;
+  if (galatSesi) return <button type="button" className="tombol tombol-sekunder" onClick={() => setUlang(n => n + 1)}>Coba lagi koneksi akun</button>;
   if (!profil) return <TautanMasuk varian={varian} />;
 
   const rangkap = profil.semuaPeran.length > 1;

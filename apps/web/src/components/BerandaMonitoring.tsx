@@ -2,7 +2,7 @@
 import { Putaran } from "@/components/Muat";
 import PanduanAplikasi from "@/components/PanduanAplikasi";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import BannerMotivasi from "@/components/BannerMotivasi";
 import BannerUtamaBeranda from "@/components/BannerUtamaBeranda";
@@ -32,6 +32,7 @@ interface Props {
   santri: Santri[];
   galat: boolean;
   onMuatUlang: () => void;
+  onMulaiCari?: () => void;
 }
 
 
@@ -43,28 +44,19 @@ export default function BerandaMonitoring({
   santri,
   galat,
   onMuatUlang,
+  onMulaiCari,
 }: Props) {
   const [pencarian, setPencarian] = useState("");
   // Menu gabungan: modul semua peran yang dimiliki tampil.
   const semuaPeran = profil?.semuaPeran ?? (profil ? [profil.peran] : null);
-  const modul = useMemo(
-    () => menuUtamaBeranda(semuaPeran),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [semuaPeran?.join(",")],
-  );
-  const menuTampil = useMemo(
-    () => menuTampilBeranda(semuaPeran),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [semuaPeran?.join(",")],
-  );
+  // Daftar pendek, murah dihitung; tidak perlu memo dengan dependensi string.
+  const modul = menuUtamaBeranda(semuaPeran);
+  const menuTampil = menuTampilBeranda(semuaPeran);
   const pindahKePemilik = (modulKlik: KunciModul) => {
     const pemilik = peranPemilikModul(semuaPeran, profil?.peran, modulKlik);
     if (pemilik && pemilik !== profil?.peran) aturPeranAktif(pemilik);
   };
-  const hasil = useMemo(
-    () => cariDiBeranda(pencarian, modul, santri),
-    [pencarian, modul, santri],
-  );
+  const hasil = cariDiBeranda(pencarian, modul, santri);
   const adaPencarian = pencarian.trim().length > 0;
   const wali = profil?.peran === "wali";
 
@@ -101,7 +93,7 @@ export default function BerandaMonitoring({
           <input
             type="search"
             value={pencarian}
-            onChange={(e) => setPencarian(e.target.value)}
+            onChange={(e) => { setPencarian(e.target.value); if (e.target.value.trim()) onMulaiCari?.(); }}
             placeholder="Cari santri atau modul…"
             aria-label="Cari santri atau modul"
             aria-controls={adaPencarian ? "hasil-cari-beranda" : undefined}

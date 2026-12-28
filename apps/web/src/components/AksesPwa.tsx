@@ -20,6 +20,7 @@ export default function AksesPwa({ children }: { children: ReactNode }) {
   const [petunjuk, setPetunjuk] = useState<ReturnType<
     typeof petunjukPemasangan
   > | null>(null);
+  const [versiBaru, setVersiBaru] = useState(false);
   const [siap, setSiap] = useState(false),
     [sibuk, setSibuk] = useState(false),
     [pesan, setPesan] = useState("");
@@ -61,8 +62,15 @@ export default function AksesPwa({ children }: { children: ReactNode }) {
     window.addEventListener("focus", periksa);
     mode.addEventListener("change", periksa);
     overlay.addEventListener("change", periksa);
-    if ("serviceWorker" in navigator && window.isSecureContext) {
-      navigator.serviceWorker
+    const sw = "serviceWorker" in navigator && window.isSecureContext ? navigator.serviceWorker : null;
+    let terkendali = Boolean(sw?.controller);
+    const pengendaliBerubah = () => {
+      if (terkendali && sw?.controller) setVersiBaru(true);
+      terkendali = Boolean(sw?.controller);
+    };
+    sw?.addEventListener("controllerchange", pengendaliBerubah);
+    if (sw) {
+      sw
         .register("/sw.js", { scope: "/", updateViaCache: "none" })
         .catch(() => {
           setPesan(
@@ -71,6 +79,7 @@ export default function AksesPwa({ children }: { children: ReactNode }) {
         });
     }
     return () => {
+      sw?.removeEventListener("controllerchange", pengendaliBerubah);
       window.removeEventListener("beforeinstallprompt", tawaran);
       window.removeEventListener("appinstalled", terpasang);
       window.removeEventListener("focus", periksa);
@@ -104,7 +113,18 @@ export default function AksesPwa({ children }: { children: ReactNode }) {
     status === "aplikasi" ||
     ["/lupa-sandi", "/atur-sandi", "/konfirmasi-email"].includes(pathname)
   )
-    return <>{children}</>;
+    return <>
+      {versiBaru && !["/login", "/daftar", "/sambutan", "/lupa-sandi", "/atur-sandi", "/konfirmasi-email"].includes(pathname) && (
+        <div role="status" className="pwa-pesan" style={{ position: "fixed", zIndex: 100, insetInline: 12, top: 8, maxWidth: 440, margin: "0 auto", padding: 12, background: "var(--permukaan)", border: "1px solid var(--masukan)", borderRadius: 14, boxShadow: "0 4px 18px #0002" }}>
+          <p style={{ margin: "0 0 8px" }}>Versi aplikasi baru tersedia. Simpan isian terlebih dahulu sebelum memperbarui.</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button className="tombol tombol-sekunder" type="button" onClick={() => setVersiBaru(false)}>Nanti</button>
+            <button className="tombol" type="button" onClick={() => window.location.reload()}>Muat ulang</button>
+          </div>
+        </div>
+      )}
+      {children}
+    </>;
   if (status === "periksa") return <LayarMuatAkses />;
   return (
     <div className="akses-shell akses-kaca pwa-gerbang pwa-akses-awal pwa-kaca" data-varian="pasang">

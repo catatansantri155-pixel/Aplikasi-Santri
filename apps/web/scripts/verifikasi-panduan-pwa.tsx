@@ -129,13 +129,11 @@ async function main() {
   };
   let enregistre = 0;
   Object.defineProperty(dom.window, "isSecureContext", { value: true });
-  Object.defineProperty(navigator, "serviceWorker", {
-    value: {
-      register: async () => {
-        enregistre++;
-      },
-    },
+  const sw = Object.assign(new dom.window.EventTarget(), {
+    controller: { scriptURL: "https://pondok.test/sw.js" },
+    register: async () => { enregistre++; },
   });
+  Object.defineProperty(navigator, "serviceWorker", { value: sw });
   const mount = () => createRoot(document.getElementById("root")!);
   let root = mount();
   await act(async () => {
@@ -203,6 +201,11 @@ async function main() {
     mode.f();
   });
   assert.ok(document.querySelector("#contenu"));
+  await act(async () => { sw.dispatchEvent(new dom.window.Event("controllerchange")); });
+  assert.ok(document.body.textContent!.includes("Versi aplikasi baru tersedia"));
+  assert.ok(document.querySelector("#contenu"), "Pembaruan tidak otomatis memuat ulang / membuang isian");
+  await act(async () => { (Array.from(document.querySelectorAll("button")).find(b=>b.textContent==="Nanti") as HTMLButtonElement).click(); });
+  assert.ok(!document.body.textContent!.includes("Versi aplikasi baru tersedia"));
   await act(async () => root.unmount());
   mode.matches = false;
   (globalThis as any).__pathname = "/atur-sandi";
@@ -290,6 +293,9 @@ async function main() {
         clients: { claim: async () => {} },
       },
       URL,
+      AbortController,
+      setTimeout,
+      clearTimeout,
       Request: class {
         constructor(
           public url: string,

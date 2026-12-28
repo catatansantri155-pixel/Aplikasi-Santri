@@ -69,7 +69,13 @@ assert.equal(BANNER_MOTIVASI.length, 7);
 for (let i = 1; i <= 7; i++)
   assert.ok(existsSync(`public/images/banner/suasana-${i}.webp`));
 const banner = render(<BannerMotivasi />);
-assert.equal((banner.match(/aria-label="Banner \d:/g) ?? []).length, 7);
+// Desain terbaru hanya merender satu gambar aktif, 7 aset di atas
+// tetap tersedia untuk rotasi otomatis (tidak ada kontrol tambahan).
+assert.equal((banner.match(/<img /g) ?? []).length, 1);
+assert.ok(banner.includes('src="/images/banner/suasana-1.webp"'));
+assert.ok(banner.includes('aria-label="Motivasi santri"'));
+assert.ok(banner.includes(MOTIVASI_HARIAN[0]));
+assert.ok(!banner.includes("<button"));
 assert.ok(
   !banner.includes("Jeda") &&
     !banner.includes("Lanjutkan") &&
@@ -81,6 +87,7 @@ for (const peran of [
   "musyrif",
   "pengajar_hifzh",
   "pengajar_diniyyah",
+  "pengajar_ekstrakurikuler",
 ] as const)
   assert.ok(
     !render(<InformasiPondok peran={peran} />).includes("Buat informasi"),

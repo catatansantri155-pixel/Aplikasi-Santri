@@ -1,4 +1,5 @@
 "use client";
+import { fetchTerbatas } from "@/lib/jaringan";
 import { PenandaMuat, Putaran } from "@/components/Muat";
 
 /**
@@ -14,7 +15,7 @@ import { PenandaMuat, Putaran } from "@/components/Muat";
  * Sandi baru disimpan melalui API yang memeriksa sesi pemulihan terikat
  * akun dan sesi. Setelah berhasil, pengguna diminta masuk kembali.
  */
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import PenandaTahap from "@/components/PenandaTahap";
 import KolomSandi from "@/components/KolomSandi";
@@ -32,13 +33,14 @@ export default function HalamanAturSandi() {
   const [konfirmasi, setKonfirmasi] = useState("");
   const [galat, setGalat] = useState<string | null>(null);
   const [mengirim, setMengirim] = useState(false);
+  const kunciKirim = useRef(false);
 
   useEffect(() => {
     if (!modeSupabase) return;
     let aktif = true;
     (async () => {
       try {
-        const respons = await fetch("/api/auth/pemulihan", { cache: "no-store" });
+        const respons = await fetchTerbatas("/api/auth/pemulihan", { cache: "no-store" });
         if (!aktif) return;
         setKeadaan(respons.ok ? "formulir" : respons.status === 401 ? "tanpa-sesi" : "galat-periksa");
       } catch {
@@ -52,6 +54,7 @@ export default function HalamanAturSandi() {
 
   async function tanganiKirim(acara: FormEvent<HTMLFormElement>) {
     acara.preventDefault();
+    if (kunciKirim.current) return;
     setGalat(null);
     if (kataSandi.length < 10) {
       setGalat("Kata sandi baru minimal 10 karakter.");
@@ -61,9 +64,10 @@ export default function HalamanAturSandi() {
       setGalat("Konfirmasi kata sandi tidak sama. Periksa kembali.");
       return;
     }
+    kunciKirim.current = true;
     setMengirim(true);
     try {
-      const respons = await fetch("/api/auth/pemulihan", {
+      const respons = await fetchTerbatas("/api/auth/pemulihan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password: kataSandi }),
@@ -85,6 +89,7 @@ export default function HalamanAturSandi() {
     } catch {
       setGalat("Gagal menghubungi layanan. Coba lagi beberapa saat lagi.");
     } finally {
+      kunciKirim.current = false;
       setMengirim(false);
     }
   }
