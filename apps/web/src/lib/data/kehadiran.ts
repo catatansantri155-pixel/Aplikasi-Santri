@@ -434,6 +434,10 @@ export async function ubahJadwalSesi(
   if (!supabaseTerhubung()) {
     const slot = JADWAL_CONTOH.find((j) => j.id === id);
     if (!slot) throw new Error("Slot tidak ditemukan.");
+    if ((slot.jenis !== bersih.jenis || slot.kelasId !== bersih.kelasId) &&
+      semuaKehadiranContoh().some(b => b.jadwalId === id)) {
+      throw new Error("Slot sudah memiliki riwayat kehadiran. Nonaktifkan slot lama dan buat slot baru bila perlu.");
+    }
     Object.assign(slot, bersih);
     const kelas = KELAS_CONTOH.find((k) => k.id === slot.kelasId);
     return {
@@ -484,14 +488,15 @@ export async function aturAktifJadwalSesi(
   return { data: { id, aktif }, sumberContoh: false };
 }
 
-/** Hapus slot (admin). Kehadiran lama yang menunjuk slot ini menjadi
- *  tanpa slot (jadwal_id SET NULL di database), tidak ikut terhapus. */
+/** Hapus slot yang belum pernah dipakai. Slot historis dinonaktifkan. */
 export async function hapusJadwalSesi(
   id: string,
 ): Promise<HasilSantri<{ id: string }>> {
   if (!supabaseTerhubung()) {
     const i = JADWAL_CONTOH.findIndex((j) => j.id === id);
     if (i < 0) throw new Error("Slot tidak ditemukan.");
+    if (semuaKehadiranContoh().some(b => b.jadwalId === id))
+      throw new Error("Slot sudah memiliki riwayat kehadiran. Nonaktifkan slot lama dan buat slot baru bila perlu.");
     JADWAL_CONTOH.splice(i, 1);
     return { data: { id }, sumberContoh: true };
   }

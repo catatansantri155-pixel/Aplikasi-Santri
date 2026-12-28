@@ -131,15 +131,14 @@ export async function ambilProfilLogin(): Promise<ProfilLogin | null> {
     nama: string;
     peran: Peran;
     peran_tambahan?: Peran[] | null;
-    nomor_whatsapp?: string | null;
   };
   let { data, error } = await supabase
     .from("profiles")
-    .select("id, nama, peran, peran_tambahan, nomor_whatsapp")
+    .select("id, nama, peran, peran_tambahan")
     .eq("id", user.id)
     .maybeSingle();
   if (error && apakahGalatKolomBelumAda(error)) {
-    // Migrasi kolom peran_tambahan/nomor_whatsapp belum diterapkan:
+    // Migrasi kolom peran_tambahan belum diterapkan:
     // ulangi query lama agar UI tetap aman (peran tambahan kosong,
     // nomor WhatsApp null).
     ({ data, error } = await supabase
@@ -164,13 +163,30 @@ export async function ambilProfilLogin(): Promise<ProfilLogin | null> {
       ),
     ]),
   ];
+  // Nomor pribadi dibaca lewat RPC tanpa parameter ID; tidak bisa
+  // dipakai mengambil nomor akun lain. Selama migrasi belum terpasang,
+  // fallback hanya membaca profil sendiri dan tidak mengganggu login.
+  let nomorWhatsapp: string | null = null;
+  if (semuaPeran.includes("wali")) {
+    try {
+      const hasilNomor = await supabase.rpc("nomor_whatsapp_saya");
+      if (!hasilNomor.error && typeof hasilNomor.data === "string") {
+        nomorWhatsapp = hasilNomor.data;
+      } else if (hasilNomor.error?.code === "PGRST202" || hasilNomor.error?.code === "42883") {
+        const lama = await supabase.from("profiles").select("nomor_whatsapp").eq("id", user.id).maybeSingle();
+        if (!lama.error && typeof lama.data?.nomor_whatsapp === "string") nomorWhatsapp = lama.data.nomor_whatsapp;
+      }
+    } catch {
+      // Nomor bukan syarat login; profil dan peran tetap sah.
+    }
+  }
   return {
     id: baris.id,
     nama: baris.nama,
     peran: bacaPeranAktif(semuaPeran, peranUtama),
     peranUtama,
     semuaPeran,
-    nomorWhatsapp: baris.nomor_whatsapp ?? null,
+    nomorWhatsapp,
     email: user.email ?? null,
   };
 }
