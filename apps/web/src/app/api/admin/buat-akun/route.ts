@@ -28,6 +28,7 @@
 import { type NextRequest } from "next/server";
 import { bacaObjekJson, jsonPrivat } from "@/lib/server/permintaan-json";
 import { createClient } from "@supabase/supabase-js";
+import { opsiTransportSupabase, sesiDitolak } from "@/lib/jaringan";
 
 const PERAN_BOLEH_DIBUAT = [
   "pengajar_hifzh",
@@ -98,6 +99,7 @@ export async function POST(request: NextRequest) {
       );
     }
     const klienAnon = createClient(url, kunciAnon, {
+      ...opsiTransportSupabase(),
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const {
@@ -106,13 +108,14 @@ export async function POST(request: NextRequest) {
     } = await klienAnon.auth.getUser(token);
     if (galatPemanggil || !pemanggil) {
       return jsonPrivat(
-        { error: "Sesi tidak valid atau sudah berakhir." },
-        401,
+        { error: sesiDitolak(galatPemanggil) ? "Sesi tidak valid atau sudah berakhir." : "Layanan autentikasi belum merespons. Coba lagi." },
+        sesiDitolak(galatPemanggil) ? 401 : 503,
       );
     }
 
     // 2) Peran pemanggil wajib admin (dibaca dengan klien layanan).
     const klienLayanan = createClient(url, kunciLayanan, {
+      ...opsiTransportSupabase(),
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { data: profilPemanggil, error: galatProfil } = await klienLayanan
@@ -183,9 +186,9 @@ export async function POST(request: NextRequest) {
         {
           error: galatBuat?.message?.includes("already")
             ? "Surel ini sudah terdaftar sebagai akun."
-            : "Gagal membuat akun di layanan autentikasi.",
+            : "Pembuatan akun belum terkonfirmasi. Periksa status akun sebelum mencoba lagi.",
         },
-        400,
+        galatBuat?.status && galatBuat.status >= 400 && galatBuat.status < 500 ? 400 : 503,
       );
     }
     const { error: galatSisip } = await klienLayanan

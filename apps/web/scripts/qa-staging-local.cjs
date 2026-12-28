@@ -39,9 +39,9 @@ function prepare() {
   console.log("Di folder tersebut jalankan 'supabase start' (jangan link proyek hosted).");
   console.log("Kembali ke apps/web dan jalankan: node scripts/qa-staging-local.cjs --run " + JSON.stringify(folder));
 }
-async function run(folderArg) {
+async function run(folderArg, load = false) {
   const folder = fs.realpathSync(folderArg);
-  assert.equal(path.dirname(folder), path.dirname(prefix));
+  assert.equal(path.dirname(folder), path.dirname(prefix), "Bukan folder QA temporer");
   assert.ok(folder.startsWith(prefix), "Bukan folder QA temporer");
   assert.equal(fs.readFileSync(path.join(folder, ".santri-qa-local"), "utf8"), path.basename(folder));
   // Status stack lokal dari folder baru, tidak pernah dari env.
@@ -65,16 +65,26 @@ async function run(folderArg) {
   assert.equal(psql(["-Atc", "select count(*) from public.santri"]), "6", "Seed dummy wajib tersedia");
   const client = key => createClient(api.origin, key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    db: { timeout: 25_000, retry: false },
     global: { fetch: (input, init) => {
       const target = new URL(typeof input === "string" ? input : input.url ?? String(input));
       assert.equal(target.origin, api.origin, "Akses keluar dari stack QA ditolak");
-      return fetch(input, { ...init, redirect: "error" });
+      const timeout = AbortSignal.timeout(target.pathname.startsWith("/auth/") ? 12_000 : 25_000);
+      const signal = init?.signal ? AbortSignal.any([init.signal,timeout]) : timeout;
+      return fetch(input, { ...init, signal, redirect: "error" });
     }},
   });
   const admin = client(service);
+  if (load) {
+    // Do not let QA create notification jobs for a real service.
+    psql(["-c", "update public.pengaturan_whatsapp set aktif=false where id"]);
+    await require("./uji-beban-supabase-lokal.cjs").run({client: () => client(anon), admin});
+    console.log("Skenario beban selesai. Akun/data fiktif tetap di stack terisolasi; hentikan stack khusus QA.");
+    return;
+  }
   const accounts = {};
   const loginDummy = [];
-  const roles = ["admin", "pengajar_hifzh", "pengajar_diniyyah", "musyrif", "wali", "wali_lain"];
+  const roles = ["admin", "pengajar_hifzh", "pengajar_diniyyah", "pengajar_ekstrakurikuler", "musyrif", "wali", "wali_lain"];
   const child = "d0000000-0000-4000-8000-000000000001";
   const other = "d0000000-0000-4000-8000-000000000002";
   const ok = ({error, data}, label) => { assert.ok(!error, label + " gagal"); return data; };
@@ -84,6 +94,7 @@ async function run(folderArg) {
     const {user} = ok(await admin.auth.admin.createUser({ email, password, email_confirm: true,
       app_metadata: { profil_dikelola_admin: true }, user_metadata: { nama: "QA " + role } }), "Buat Auth " + role);
     ok(await admin.from("profiles").insert({ id: user.id, nama: "QA " + role, peran: role === "wali_lain" ? "wali" : role }), "Profil " + role);
+    if (role.startsWith("pengajar_") || role === "musyrif") ok(await admin.from("pengajar_kelas").insert({ profile_id: user.id, peran: role, kelas_id: "a0000000-0000-4000-8000-000000000001" }), "Tautan kelas " + role);
     if (role.startsWith("wali")) ok(await admin.from("wali_santri").insert({ profile_id: user.id, santri_id: role === "wali" ? child : other }), "Tautan wali");
     const supa = client(anon);
     const session = ok(await supa.auth.signInWithPassword({ email, password }), "Login " + role);
@@ -146,8 +157,8 @@ async function run(folderArg) {
     console.log(sqlFiles.length + " skrip SQL ditemukan; belum dijalankan.");
     process.exitCode = all ? 0 : 1;
   } else if (process.argv[2] === "--prepare") prepare();
-  else if (process.argv[2] === "--run" && process.argv[3]) await run(process.argv[3]);
-  else throw new Error("Gunakan --check, --prepare, atau --run <folder QA baru>.");
+  else if (["--run", "--load"].includes(process.argv[2]) && process.argv[3]) await run(process.argv[3], process.argv[2] === "--load");
+  else throw new Error("Gunakan --check, --prepare, --run <folder QA baru>, atau --load <folder QA baru>.");
 })().catch(error => {
   console.error("GAGAL QA staging:", error.message);
   process.exitCode = 1;

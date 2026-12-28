@@ -14,6 +14,7 @@
 import { type NextRequest } from "next/server";
 import { bacaObjekJson, jsonPrivat } from "@/lib/server/permintaan-json";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { opsiTransportSupabase, sesiDitolak } from "@/lib/jaringan";
 
 const PERAN_GURU = [
   "pengajar_hifzh",
@@ -60,12 +61,12 @@ async function verifikasiAdmin(request: NextRequest): Promise<HasilVerifikasi> {
   if (!token) {
     return { ok: false, respons: jsonPrivat({ error: "Token sesi tidak ditemukan. Masuk kembali, lalu coba lagi." }, 401) };
   }
-  const anon = createClient(url, kunciAnon, { auth: { persistSession: false, autoRefreshToken: false } });
+  const anon = createClient(url, kunciAnon, { ...opsiTransportSupabase(), auth: { persistSession: false, autoRefreshToken: false } });
   const { data: { user }, error } = await anon.auth.getUser(token);
   if (error || !user) {
-    return { ok: false, respons: jsonPrivat({ error: "Sesi tidak valid atau sudah berakhir." }, 401) };
+    return { ok: false, respons: jsonPrivat({ error: sesiDitolak(error) ? "Sesi tidak valid atau sudah berakhir." : "Layanan autentikasi belum merespons. Coba lagi." }, sesiDitolak(error) ? 401 : 503) };
   }
-  const layanan = createClient(url, kunciLayanan, { auth: { persistSession: false, autoRefreshToken: false } });
+  const layanan = createClient(url, kunciLayanan, { ...opsiTransportSupabase(), auth: { persistSession: false, autoRefreshToken: false } });
   const { data: profil, error: galatProfil } = await layanan
     .from("profiles").select("peran").eq("id", user.id).maybeSingle();
   if (galatProfil) {
@@ -144,7 +145,7 @@ export async function POST(request: NextRequest) {
     const { error: galatReset } = await layanan.auth.admin.updateUserById(profileId, {
       password: kataSandiBaru,
     });
-    if (galatReset) return jsonPrivat({ error: "Gagal mereset kata sandi. Coba lagi." }, 500);
+    if (galatReset) return jsonPrivat({ error: "Hasil reset belum terkonfirmasi. Periksa status akun sebelum mengulang." }, 503);
     // Catat ke arsip (ganti catatan lama) agar masuk lembar unduhan.
     let arsipTercatat = true;
     try {

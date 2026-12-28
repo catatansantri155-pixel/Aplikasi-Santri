@@ -283,7 +283,7 @@ async function main() {
   const handlers: any = {},
     writes: string[] = [],
     keys = ["santri-public-v0", "unrelated-cache"];
-  let online = true;
+  let online = true, cacheOpens = 0;
   const offline = new Response("offline"),
     ctx: any = {
       self: {
@@ -304,13 +304,19 @@ async function main() {
       },
       Response,
       caches: {
-        open: async () => ({
+        open: async () => {
+          cacheOpens++;
+          return {
           add: async (r: any) => {
             assert.equal(r.options.credentials, "omit");
             writes.push(r.url);
           },
-          match: async () => offline.clone(),
-        }),
+          };
+        },
+        match: async (_path: string, opts: {cacheName: string}) => {
+          assert.match(opts.cacheName, /^santri-public-v\d+$/);
+          return offline.clone();
+        },
         keys: async () => keys,
         delete: async (k: string) => {
           assert.ok(k.startsWith("santri-public-"));
@@ -362,6 +368,7 @@ async function main() {
   });
   assert.equal(await (await response).text(), "offline");
   assert.equal(writes.length, 3);
+  assert.equal(cacheOpens, 1, "Fetch tidak membuat ulang cache worker lama");
   handlers.fetch({
     request: { method: "GET", mode: "no-cors", url: "https://pondok.test/brand/logo-192.png" },
     respondWith: (p: any) => (response = p),

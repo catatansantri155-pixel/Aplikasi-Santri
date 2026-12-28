@@ -1,5 +1,6 @@
 // Batasi byte aktual, bukan sekadar Content-Length yang dikirim klien.
 import { NextResponse } from "next/server";
+import { logStatusApi } from "./log-operasional";
 
 export async function bacaObjekJson(
   request: Request,
@@ -36,6 +37,7 @@ export async function bacaObjekJson(
 }
 
 export function jsonPrivat(body: object, status: number) {
+  logStatusApi(status);
   return NextResponse.json(body, {
     status,
     headers: { "Cache-Control": "no-store" },
