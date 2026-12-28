@@ -362,7 +362,9 @@ export async function ambilRekapPekanan(
         totalSesi: Number(b.total_sesi ?? 0),
         pekanMulai: String(b.pekan_mulai),
         sesiJenis:
-          b.sesi_jenis === "hifzh" || b.sesi_jenis === "diniyyah"
+          b.sesi_jenis === "hifzh" ||
+          b.sesi_jenis === "diniyyah" ||
+          b.sesi_jenis === "ekstrakurikuler"
             ? b.sesi_jenis
             : undefined,
       });
@@ -469,7 +471,9 @@ export async function ambilRekapSemester(
         semesterNama: String(b.semester_nama ?? ""),
         semesterJenis: String(b.semester_jenis ?? ""),
         sesiJenis:
-          b.sesi_jenis === "hifzh" || b.sesi_jenis === "diniyyah"
+          b.sesi_jenis === "hifzh" ||
+          b.sesi_jenis === "diniyyah" ||
+          b.sesi_jenis === "ekstrakurikuler"
             ? b.sesi_jenis
             : undefined,
       });

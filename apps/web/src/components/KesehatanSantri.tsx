@@ -86,16 +86,22 @@ export default function KesehatanSantri() {
     lock = useRef(false);
   const editorRef = useRef<HTMLElement>(null);
   useEffect(() => {if (editor !== undefined) editorRef.current?.scrollIntoView({block:"start"});}, [editor]);
-  const petugas = profil?.peran === "admin" || profil?.peran === "musyrif",
-    admin = profil?.peran === "admin";
+  // Peran rangkap: petugas/admin dari SEMUA peran yang dimiliki
+  // (utama maupun tambahan), selaras petugas_kesehatan() database.
+  const petugas =
+      (profil?.semuaPeran.includes("admin") ?? false) ||
+      (profil?.semuaPeran.includes("musyrif") ?? false),
+    admin = profil?.semuaPeran.includes("admin") ?? false;
   useEffect(() => {
     let aktif = true;
     ambilProfilLogin()
       .then(async (p) => {
         if (!aktif) return;
         setProfil(p);
-        if (p?.peran === "admin" || p?.peran === "musyrif") {
-          const a = await ambilDaftarSantri();
+        if (p?.semuaPeran.includes("admin") || p?.semuaPeran.includes("musyrif")) {
+          // Pemilih hanya kelas tautan musyrif (admin tanpa saringan);
+          // santri kelas peran lain simpanannya ditolak pemicu kelas.
+          const a = await ambilDaftarSantri(["musyrif"]);
           if (aktif) setAnak(a.data);
         }
       })

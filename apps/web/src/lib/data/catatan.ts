@@ -76,6 +76,8 @@ export interface ProfilPelapor {
   id: string;
   nama: string;
   peran: PeranDb;
+  /** Peran utama + tambahan (rangkap), untuk gerbang input/kelola. */
+  semuaPeran: PeranDb[];
 }
 
 /**
@@ -88,6 +90,7 @@ export const PROFIL_PELAPOR_CONTOH: ProfilPelapor = {
   id: "profil-contoh-musyrif",
   nama: "Ustadz Rizki Ramadhan (contoh)",
   peran: "musyrif",
+  semuaPeran: ["musyrif"],
 };
 
 /* ------------------------------------------------------------------ */
@@ -114,17 +117,34 @@ export async function ambilProfilPelapor(): Promise<
   if (galatSesi || !user) {
     throw new Error("Belum ada sesi login yang aktif.");
   }
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("profiles")
-    .select("id, nama, peran")
+    .select("id, nama, peran, peran_tambahan")
     .eq("id", user.id)
     .single();
+  if (error && /peran_tambahan/.test(error.message)) {
+    ({ data, error } = await supabase
+      .from("profiles")
+      .select("id, nama, peran")
+      .eq("id", user.id)
+      .single());
+  }
   if (error) {
     throw new Error(`Gagal membaca profil pengguna: ${error.message}`);
   }
-  const baris = data as { id: string; nama: string; peran: PeranDb };
+  const baris = data as {
+    id: string;
+    nama: string;
+    peran: PeranDb;
+    peran_tambahan?: PeranDb[] | null;
+  };
   return {
-    data: { id: baris.id, nama: baris.nama, peran: baris.peran },
+    data: {
+      id: baris.id,
+      nama: baris.nama,
+      peran: baris.peran,
+      semuaPeran: [...new Set([baris.peran, ...(baris.peran_tambahan ?? [])])],
+    },
     sumberContoh: false,
   };
 }
@@ -302,6 +322,15 @@ export async function simpanCatatan(
   if (!masukan.isi.trim()) {
     throw new Error("Isi catatan wajib diisi.");
   }
+  if (masukan.isi.trim().length > 2000) {
+    throw new Error("Isi catatan maksimal 2.000 karakter.");
+  }
+  const hariIniWib = new Date(Date.now() + 7 * 3600000)
+    .toISOString()
+    .slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(masukan.tanggal) || masukan.tanggal > hariIniWib) {
+    throw new Error("Tanggal catatan tidak boleh di masa depan.");
+  }
   const profilHasil = await ambilProfilPelapor();
   const profil = profilHasil.data;
   if (!profil.nama.trim()) {
@@ -370,6 +399,9 @@ export async function ubahCatatan(
   await pastikanBukanAnakSendiriDariBaris("catatan_musyrif", id);
   if (!masukan.isi.trim()) {
     throw new Error("Isi catatan wajib diisi.");
+  }
+  if (masukan.isi.trim().length > 2000) {
+    throw new Error("Isi catatan maksimal 2.000 karakter.");
   }
   if (!supabaseTerhubung()) {
     // MODE CONTOH: ubah gudang contoh di memori.

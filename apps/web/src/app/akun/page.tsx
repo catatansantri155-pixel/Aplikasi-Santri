@@ -34,9 +34,9 @@ import {
   terapkanTampilan,
   type PilihanTampilan,
 } from "@/lib/tampilan";
-import { LABEL_PERAN, RINGKASAN_PERAN } from "@/lib/peran";
+import { LABEL_PERAN, RINGKASAN_PERAN, type Peran } from "@/lib/peran";
 import { supabaseTerhubung } from "@/lib/data/santri";
-import { ambilProfilLogin, keluarDariSesi, type ProfilLogin } from "@/lib/sesi";
+import { ambilProfilLogin, aturPeranAktif, keluarDariSesi, type ProfilLogin } from "@/lib/sesi";
 
 export default function HalamanAkun() {
   return (
@@ -281,6 +281,47 @@ function IsiAkun() {
             </div>
           </section>
 
+          {profil.semuaPeran.length > 1 && (
+            <>
+              <h2 className="judul-bagian">Peran aktif</h2>
+              <section className="akun-pengaturan-v2">
+                <div className="baris-atur">
+                  <span className="atur-label">Bertindak sebagai</span>
+                  <select
+                    aria-label="Peran aktif"
+                    value={profil.peran}
+                    onChange={(e) => {
+                      const peranBaru = e.target.value as Peran;
+                      if (peranBaru === profil.peran) return;
+                      aturPeranAktif(peranBaru);
+                      window.location.reload();
+                    }}
+                    style={{
+                      maxWidth: 190,
+                      minHeight: 36,
+                      padding: "4px 8px",
+                      borderRadius: 10,
+                      border: "1px solid var(--masukan)",
+                      background: "var(--permukaan)",
+                      color: "var(--teks)",
+                      fontSize: 13,
+                    }}
+                  >
+                    {profil.semuaPeran.map((peran) => (
+                      <option key={peran} value={peran}>
+                        {LABEL_PERAN[peran]}
+                        {peran === profil.peranUtama ? " (utama)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <p className={ui.caption}>
+                  Menu dan data mengikuti peran aktif. Pilihan tersimpan di
+                  perangkat ini.
+                </p>
+              </section>
+            </>
+          )}
           <BagianPengaturan />
           <h2 className="judul-bagian">Pengaturan akun</h2>
           <details className="akun-detail-v3"><summary><span className={ui.rowLabel}><Ikon nama="gambar" ukuran={19} /> Ubah foto profil</span><Ikon nama="chevron-kanan" ukuran={16} /></summary><FotoProfil id={profil.id} nama={profil.nama} /></details>

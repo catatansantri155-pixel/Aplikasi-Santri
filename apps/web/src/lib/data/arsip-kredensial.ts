@@ -84,6 +84,18 @@ const gudangArsipContoh: ArsipKredensial[] = [
 ];
 
 let penomoranArsipContoh = 100;
+
+/** Reset sandi mode contoh: perbarui entri arsip contoh di memori. */
+export async function resetSandiArsipContoh(
+  id: string,
+  sandiBaru: string,
+): Promise<HasilSantri<ArsipKredensial>> {
+  const baris = gudangArsipContoh.find((a) => a.id === id);
+  if (!baris) throw new Error("Entri arsip contoh tidak ditemukan.");
+  baris.sandi = sandiBaru;
+  baris.dibuatPada = new Date().toISOString();
+  return { data: baris, sumberContoh: true };
+}
 function idArsipContohBaru(): string {
   penomoranArsipContoh += 1;
   return `contoh-arsip-${penomoranArsipContoh}`;

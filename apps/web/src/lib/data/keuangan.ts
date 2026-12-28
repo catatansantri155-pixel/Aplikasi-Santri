@@ -114,8 +114,8 @@ export async function daftarTagihan(
   return {
     jumlah: semua.length,
     ringkasan: {
-      tagihan: jumlah((t) => t.nominal),
-      terbayar: jumlah((t) => t.terbayar),
+      tagihan: jumlah((t) => (t.status === "aktif" ? t.nominal : 0)),
+      terbayar: jumlah((t) => (t.status === "aktif" ? t.terbayar : 0)),
       sisa: jumlah((t) => t.sisa),
       menunggu: jumlah((t) => t.menunggu),
     },

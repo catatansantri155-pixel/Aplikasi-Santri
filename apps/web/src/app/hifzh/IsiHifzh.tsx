@@ -35,7 +35,7 @@ import Link from "next/link";
 import { Ikon } from "@/components/Ikon";
 import PenandaTahap from "@/components/PenandaTahap";
 import { LABEL_PERAN, PERAN, type Peran } from "@/lib/peran";
-import { bolehInput, pesanModePantauan } from "@/lib/akses";
+import { bolehInputSemuaPeran, pesanModePantauan } from "@/lib/akses";
 import {
   LABEL_NILAI_SETORAN,
   jenisSetoranUntukPilihan,
@@ -118,6 +118,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
   const [memuat, setMemuat] = useState(true);
   const [penggunaMasuk, setPenggunaMasuk] = useState(PENGGUNA_MASUK_CONTOH);
   const [peranMasuk, setPeranMasuk] = useState<Peran | null>(null);
+  const [semuaPeranMasuk, setSemuaPeranMasuk] = useState<Peran[]>([]);
   const [idMasuk, setIdMasuk] = useState<string | null>(null);
 
   // Aksi koreksi setoran tersimpan (ubah & hapus per entri)
@@ -157,6 +158,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
               labelPeran: LABEL_PERAN[profil.peran],
             });
             setPeranMasuk(profil.peran);
+            setSemuaPeranMasuk(profil.semuaPeran);
             setIdMasuk(profil.id);
           }
         }
@@ -184,7 +186,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
   const pantauanAdmin =
     sumber === "supabase" &&
     peranMasuk !== null &&
-    !bolehInput(peranMasuk, "hifzh");
+    !bolehInputSemuaPeran(semuaPeranMasuk, "hifzh");
 
   /* Audit visual user 4 Nov 2026: untuk admin, tab awal yang
      bermakna adalah RIWAYAT (pekerjaan admin memantau & mengoreksi,
@@ -202,7 +204,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
   function bolehKelolaSetoran(s: SetoranHifzh): boolean {
     if (sumber === "contoh") return true;
     if (s.id.startsWith("lokal-")) return false;
-    if (peranMasuk === PERAN.ADMIN) return true;
+    if (semuaPeranMasuk.includes(PERAN.ADMIN)) return true;
     return idMasuk !== null && s.penyimakId === idMasuk;
   }
 

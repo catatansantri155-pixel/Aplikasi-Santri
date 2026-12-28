@@ -31,6 +31,7 @@
  * selalu lewat fungsi di file ini.
  */
 import { PESAN_ANAK_SENDIRI, pisahkanAnakSendiri } from "@/lib/data/anak-sendiri";
+import { semuaBaris } from "@/lib/data/halaman";
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung, type HasilSantri } from "@/lib/data/santri";
 import {
@@ -191,15 +192,19 @@ export async function ambilDaftarSesi(): Promise<
   }
 
   const supabase = buatKlienBrowser();
-  const { data: sesiDb, error: galatSesi } = await supabase
-    .from("olahraga_sesi")
-    .select(
-      "id, tanggal, kegiatan, catatan, pengisi_id, pengisi:pengisi_id ( nama )",
-    )
-    .order("tanggal", { ascending: false });
-  if (galatSesi) {
-    throw new Error(`Gagal membaca sesi olahraga: ${galatSesi.message}`);
-  }
+  // Paginasi penuh (audit area D): tanpa ini PostgREST memotong
+  // 1.000 baris pertama dan hitungan hadir sesi lama diam-diam salah
+  // (30 santri x 2 sesi/pekan = 1.000 baris kehadiran dalam ~17 pekan).
+  const sesiDb = await semuaBaris<Record<string, unknown>>(() =>
+    supabase
+      .from("olahraga_sesi")
+      .select(
+        "id, tanggal, kegiatan, catatan, pengisi_id, pengisi:pengisi_id ( nama )",
+        { count: "exact" },
+      )
+      .order("tanggal", { ascending: false })
+      .order("id"),
+  );
   const barisSesi = sesiDb as unknown as {
     id: string;
     tanggal: string;
@@ -212,18 +217,16 @@ export async function ambilDaftarSesi(): Promise<
   // Hitungan kehadiran per sesi diagregasi di klien dari satu kueri.
   const hitungan = new Map<string, { hadir: number; telat: number; terisi: number }>();
   if (barisSesi.length > 0) {
-    const { data: hadirDb, error: galatHadir } = await supabase
-      .from("olahraga_kehadiran")
-      .select("olahraga_sesi_id, status")
-      .in(
-        "olahraga_sesi_id",
-        barisSesi.map((s) => s.id),
-      );
-    if (galatHadir) {
-      throw new Error(
-        `Gagal membaca kehadiran olahraga: ${galatHadir.message}`,
-      );
-    }
+    const hadirDb = await semuaBaris<Record<string, unknown>>(() =>
+      supabase
+        .from("olahraga_kehadiran")
+        .select("id, olahraga_sesi_id, status", { count: "exact" })
+        .in(
+          "olahraga_sesi_id",
+          barisSesi.map((s) => s.id),
+        )
+        .order("id"),
+    );
     for (const k of hadirDb as {
       olahraga_sesi_id: string;
       status: StatusKehadiran;

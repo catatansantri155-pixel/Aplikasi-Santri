@@ -57,7 +57,7 @@ import { Ikon } from "@/components/Ikon";
 import PenandaTahap from "@/components/PenandaTahap";
 import KartuGalat from "@/components/KartuGalat";
 import { ambilDaftarSantri, type Santri } from "@/lib/data/santri";
-import { bolehInput, pesanModePantauan } from "@/lib/akses";
+import { bolehInputSemuaPeran, pesanModePantauan } from "@/lib/akses";
 import { ambilProfilLogin } from "@/lib/sesi";
 import type { Peran } from "@/lib/peran";
 import {
@@ -114,6 +114,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
   const [daftarSemester, setDaftarSemester] = useState<SemesterRef[]>([]);
   const [sumberContoh, setSumberContoh] = useState(false);
   const [peranMasuk, setPeranMasuk] = useState<Peran | null>(null);
+  const [semuaPeranMasuk, setSemuaPeranMasuk] = useState<Peran[]>([]);
   const [idMasuk, setIdMasuk] = useState<string | null>(null);
 
   // Aksi koreksi nilai tersimpan (ubah & hapus per entri)
@@ -173,6 +174,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
           ambilDaftarMapel().catch(() => null),
         ]);
       setPeranMasuk(profilLogin?.peran ?? null);
+      setSemuaPeranMasuk(profilLogin?.semuaPeran ?? []);
       setIdMasuk(profilLogin?.id ?? null);
       setSemuaSantri(santriHasil.data);
       setDaftarSemester(semesterHasil.data);
@@ -271,7 +273,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
      terkonfirmasi — formulir harian & ujian disembunyikan, tab
      Ringkasan dan pemilih santri/mapel tetap tampil. */
   const pantauanAdmin =
-    !sumberContoh && peranMasuk !== null && !bolehInput(peranMasuk, "diniyyah");
+    !sumberContoh && peranMasuk !== null && !bolehInputSemuaPeran(semuaPeranMasuk, "diniyyah");
 
   /* Nama mapel AKTIF dari daftar terkelola — sumber chip pilihan &
      baris ringkasan. Bila daftar belum termuat/kosong, cadangan
@@ -286,8 +288,8 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
      contoh: boleh, karena semua datanya fiktif. */
   const bolehKelolaMapel =
     sumberContoh ||
-    peranMasuk === "admin" ||
-    peranMasuk === "pengajar_diniyyah";
+    semuaPeranMasuk.includes("admin") ||
+    semuaPeranMasuk.includes("pengajar_diniyyah");
 
   const ringkasan = useMemo(
     () => hitungRingkasanMapel(harian, ujian, namaMapelAktif),
@@ -407,7 +409,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
      di database). Mode contoh: semua entri boleh dikelola (fiktif). */
   function bolehKelolaNilai(pengisiId: string | null): boolean {
     if (sumberContoh) return true;
-    if (peranMasuk === "admin") return true;
+    if (semuaPeranMasuk.includes("admin")) return true;
     return idMasuk !== null && pengisiId === idMasuk;
   }
 

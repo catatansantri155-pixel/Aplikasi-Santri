@@ -33,7 +33,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PenandaTahap from "@/components/PenandaTahap";
 import KartuGalat from "@/components/KartuGalat";
 import { ambilDaftarSantri, type Santri } from "@/lib/data/santri";
-import { bolehInput } from "@/lib/akses";
+import { bolehInputSemuaPeran } from "@/lib/akses";
 import { ambilProfilLogin } from "@/lib/sesi";
 import type { Peran } from "@/lib/peran";
 import {
@@ -81,6 +81,7 @@ export default function IsiHalamanEkstrakurikuler({ tab }: { tab: TabEkstrakurik
   const [daftarSemester, setDaftarSemester] = useState<SemesterRef[]>([]);
   const [sumberContoh, setSumberContoh] = useState(false);
   const [peranMasuk, setPeranMasuk] = useState<Peran | null>(null);
+  const [semuaPeranMasuk, setSemuaPeranMasuk] = useState<Peran[]>([]);
   const [galatMuat, setGalatMuat] = useState<string | null>(null);
   const [muatSelesai, setMuatSelesai] = useState(false);
 
@@ -147,6 +148,7 @@ export default function IsiHalamanEkstrakurikuler({ tab }: { tab: TabEkstrakurik
           ),
         ]);
       setPeranMasuk(profilLogin?.peran ?? null);
+      setSemuaPeranMasuk(profilLogin?.semuaPeran ?? []);
       setSemuaSantri(santriHasil.data);
       setDaftarSemester(semesterHasil.data);
       setSumberContoh(santriHasil.sumberContoh || semesterHasil.sumberContoh);
@@ -251,7 +253,7 @@ export default function IsiHalamanEkstrakurikuler({ tab }: { tab: TabEkstrakurik
   const pantauanAdmin =
     !sumberContoh &&
     peranMasuk !== null &&
-    !bolehInput(peranMasuk, "ekstrakurikuler");
+    !bolehInputSemuaPeran(semuaPeranMasuk, "ekstrakurikuler");
   const tabAktif = tab ?? (pantauanAdmin ? "ringkasan" : "harian");
   const nilaiSiap = nilaiUntuk === santriId && !galatNilai;
   const sedangSimpanNilai = simpanHarianBerjalan || simpanUjianBerjalan;
@@ -269,8 +271,8 @@ export default function IsiHalamanEkstrakurikuler({ tab }: { tab: TabEkstrakurik
      Mode contoh: boleh, karena semua datanya fiktif. */
   const bolehKelolaKegiatan =
     sumberContoh ||
-    peranMasuk === "admin" ||
-    peranMasuk === "pengajar_ekstrakurikuler";
+    semuaPeranMasuk.includes("admin") ||
+    semuaPeranMasuk.includes("pengajar_ekstrakurikuler");
 
   /* Nilai yang SUDAH tercatat untuk konteks form saat ini: form
      menampilkan "Nilai saat ini: X" dan tombol berubah menjadi

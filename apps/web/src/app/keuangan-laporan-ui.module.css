@@ -94,6 +94,9 @@
 :global(.kerangka[data-halaman="laporan"] .konten) .report :global(.segmen) { display:flex; flex-wrap:wrap; gap:5px; width:100%; padding:4px; background:var(--permukaan); border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-control); }
 :global(.kerangka[data-halaman="laporan"] .konten) .report :global(.segmen) button { flex:1 1 70px; padding:6px; border:1px solid transparent; border-radius:var(--ui-radius-control); }
 :global(.kerangka[data-halaman="laporan"] .konten) .report :global(.segmen) button[aria-pressed=true] { color:var(--ui-accent); background:var(--ui-accent-soft); border-color:var(--ui-card-border); font-weight:600; }
+/* Empat label sesi (termasuk Ekstrakurikuler yang panjang) harus utuh satu baris di HP sempit: lebar mengikuti teks, bukan dibagi rata sampai kata terpotong. */
+:global(.kerangka[data-halaman="laporan"] .konten) .report :global(.segmen[aria-label="Jenis sesi"]) { flex-wrap:nowrap; }
+:global(.kerangka[data-halaman="laporan"] .konten) .report :global(.segmen[aria-label="Jenis sesi"]) button { flex:1 1 auto; white-space:nowrap; padding-inline:4px; }
 :global(.kerangka[data-halaman="laporan"] .konten) .report select { width:100%!important; max-width:100%; }
 :global(.kerangka[data-halaman="laporan"] .konten) .report :global(.laporan-tabel) { border-radius:var(--ui-radius-control); min-width:0; }
 @media(max-width:1050px) {

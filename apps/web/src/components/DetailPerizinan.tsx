@@ -19,7 +19,7 @@ import {
 import {
   STATUS_IZIN,
   AKSI_IZIN,
-  pilihanAksi,
+  pilihanAksiSemuaPeran,
   waktuIzin,
   type AksiIzin,
 } from "@/lib/perizinan";
@@ -106,11 +106,12 @@ export default function DetailPerizinan({ id }: { id: string }) {
     }
   }
   const bolehEdit =
-    p?.peran === "wali" &&
+    p !== null &&
+    p.semuaPeran.includes("wali") &&
     p.id === d?.pengaju_id &&
     ["menunggu", "perlu_perbaikan"].includes(d?.status ?? "");
   const daftar = d
-    ? pilihanAksi(p?.peran ?? null, d.status, p?.id === d.pengaju_id)
+    ? pilihanAksiSemuaPeran(p?.semuaPeran ?? [], d.status, p?.id === d.pengaju_id)
     : [];
   return (
     <div className={`izin-halaman ${ui.root}`}>

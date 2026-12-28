@@ -109,6 +109,8 @@ import BagianJadwal from "./BagianJadwal";
 import {
   ambilArsipKredensial,
   hapusArsipKredensial,
+  resetSandiArsipContoh,
+  tambahArsipKredensial,
   type ArsipKredensial,
 } from "@/lib/data/arsip-kredensial";
 
@@ -649,6 +651,16 @@ export default function IsiHalamanAdmin({
   async function tanganiResetGuru(g: AkunGuru) {
     if (!window.confirm(`Reset kata sandi ${g.nama} (${g.email})? Kata sandi lamanya langsung tidak berlaku; sandi baru tercatat di arsip dan masuk lembar unduhan.`)) return;
     setResetGuruId(g.id); setPesanGuru(null);
+    if (!supabaseTerhubung()) {
+      try {
+        await resetSandiArsipContoh(g.id, `Contoh#${Math.random().toString(36).slice(2, 10)}`);
+        setPesanGuru(`Kata sandi ${g.nama} sudah direset dan tercatat (mode contoh). Unduh CSV/PDF terbaru untuk membagikannya.`);
+        await Promise.all([muatGuru(), muatArsip()]);
+      } catch (e: unknown) {
+        setPesanGuru(e instanceof Error ? e.message : "Reset kata sandi contoh gagal.");
+      } finally { setResetGuruId(null); }
+      return;
+    }
     try {
       const token = await tokenAdmin();
       if (!token) { setPesanGuru("Sesi admin tidak ditemukan. Masuk kembali, lalu coba lagi."); return; }
@@ -725,10 +737,11 @@ export default function IsiHalamanAdmin({
         ),
       );
       setContohRangkap(hasil.sumberContoh);
-      if (!hasil.sumberContoh) {
+      {
         try {
           const tautan = await ambilPenautanPengajarKelas();
-          setDrafKelas(tautan.data);
+          if (Object.keys(tautan.data).length > 0) setDrafKelas(tautan.data);
+          else if (!hasil.sumberContoh) setDrafKelas(tautan.data);
         } catch (e: unknown) {
           setGalatMuatKelas(
             e instanceof Error
@@ -737,7 +750,9 @@ export default function IsiHalamanAdmin({
           );
         }
       }
-      if (hasil.sumberContoh) {
+      if (hasil.sumberContoh && !hasil.data.some((a) => a.id === "contoh-staf-1")) {
+        // Akun contoh bukan bawaan: tautan awal kosong.
+      } else if (hasil.sumberContoh) {
         // Contoh tampilan penautan: Ustzh. Fulanah diniyyah
         // Kelas 1 + hifzh Kelas 3; Ust. Fulan hifzh Kelas 3 +
         // ekstrakurikuler Kelas 3. Id kelas contoh dari
@@ -779,7 +794,7 @@ export default function IsiHalamanAdmin({
   }
 
   async function tanganiSimpanRangkap(akun: AkunStafPeranRangkap) {
-    if (contohRangkap || simpanRangkapId) return;
+    if (simpanRangkapId) return;
     setSimpanRangkapId(akun.id);
     setPesanRangkap(null);
     try {
@@ -808,7 +823,7 @@ export default function IsiHalamanAdmin({
   }
 
   async function tanganiSimpanKelas(akun: AkunStafPeranRangkap) {
-    if (contohRangkap || simpanKelasId || memuatRangkap || galatMuatKelas || galatRangkap) return;
+    if (simpanKelasId || memuatRangkap || galatMuatKelas || galatRangkap) return;
     setSimpanKelasId(akun.id);
     setPesanKelasAkunId(akun.id);
     setPesanKelasGalat(false);
@@ -1183,9 +1198,24 @@ export default function IsiHalamanAdmin({
     setHasilAkun(null);
     setAkunBelumAktif(false);
     if (!supabaseTerhubung()) {
-      setPesanAkun(
-        "Fitur pembuatan akun memerlukan login asli (mode Supabase) dan kunci layanan yang dipasang di server.",
-      );
+      // Mode contoh: catat ke arsip contoh di memori (sejajar
+      // gudang contoh lain) agar alur buat akun dapat diuji lokal.
+      const sandi = `Contoh#${Math.random().toString(36).slice(2, 10)}`;
+      try {
+        await tambahArsipKredensial({
+          profileId: null,
+          nama: namaAkun,
+          email: emailAkun,
+          sandi,
+          peran: peranAkun,
+        });
+        setHasilAkun({ email: emailAkun, kataSandiSementara: sandi, arsipTercatat: true });
+        setNamaAkun("");
+        setEmailAkun("");
+        await Promise.all([muatArsip(), muatGuru()]);
+      } catch (e: unknown) {
+        setPesanAkun(e instanceof Error ? e.message : "Gagal membuat akun contoh.");
+      }
       return;
     }
     setSedangBuatAkun(true);
@@ -1326,6 +1356,11 @@ export default function IsiHalamanAdmin({
           </p>
         )}
 
+        {pesanWhatsapp && (
+          <p className={ui.feedback} role="status" style={{ marginTop: 10 }}>
+            {pesanWhatsapp}
+          </p>
+        )}
         <div className={ui.listHeading}><h3>Daftar orang tua/wali</h3><span>{waliTersaring.length} dari {daftarWali.length}</span></div>
         <label>Cari akun orang tua<input type="search" value={cariWali} onChange={e=>setCariWali(e.target.value)} placeholder="Nama orang tua/wali" /></label>
         {cariWali && <button type="button" className="tombol tombol-sekunder" onClick={()=>setCariWali("")}>Reset pencarian</button>}
@@ -2169,9 +2204,8 @@ export default function IsiHalamanAdmin({
         </details>
         {contohRangkap && (
           <p className="catatan-kaki" role="status">
-            Mode contoh: daftar di bawah ini fiksi dan tidak dapat
-            diubah/disimpan. Hubungkan Supabase untuk mengatur peran
-            rangkap akun asli.
+            Mode contoh: daftar di bawah ini fiksi; perubahan hanya
+            tersimpan sementara di halaman ini.
           </p>
         )}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "10px 0" }}>
@@ -2216,11 +2250,11 @@ export default function IsiHalamanAdmin({
                     <div className={ui.roleChoices}>{PERAN_TAMBAHAN_BOLEH.map((peran) => {
                       const utama = peran === akun.peranUtama;
                       return (
-                        <label key={peran} className={ui.assignmentChoice} data-terpilih={utama || draf.includes(peran)} data-disabled={utama || contohRangkap}>
+                        <label key={peran} className={ui.assignmentChoice} data-terpilih={utama || draf.includes(peran)} data-disabled={utama}>
                           <input
                             type="checkbox"
                             checked={utama || draf.includes(peran)}
-                            disabled={utama || contohRangkap}
+                            disabled={utama}
                             onChange={() => alihDrafRangkap(akun.id, peran)}
                             aria-label={`Peran tambahan ${LABEL_PERAN[peran]} untuk ${akun.nama}`}
                             style={{
@@ -2243,11 +2277,7 @@ export default function IsiHalamanAdmin({
                   <div className={ui.assignmentFooter}><button
                       type="button"
                       className="tombol"
-                      disabled={
-                        contohRangkap ||
-                        !berubah ||
-                        simpanRangkapId !== null
-                      }
+                      disabled={!berubah || simpanRangkapId !== null}
                       onClick={() => void tanganiSimpanRangkap(akun)}
                     >
                       {simpanRangkapId === akun.id
@@ -2317,13 +2347,11 @@ export default function IsiHalamanAdmin({
                     onClick={() => void salinTeksGuru(g)}>
                     Salin teks
                   </button>
-                  {!sumberContoh && (
-                    <button type="button" className="tombol tombol-kecil tombol-sekunder"
-                      disabled={resetGuruId === g.id}
-                      onClick={() => void tanganiResetGuru(g)}>
-                      {resetGuruId === g.id ? "Mereset…" : "Reset sandi"}
-                    </button>
-                  )}
+                  <button type="button" className="tombol tombol-kecil tombol-sekunder"
+                    disabled={resetGuruId === g.id}
+                    onClick={() => void tanganiResetGuru(g)}>
+                    {resetGuruId === g.id ? "Mereset…" : "Reset sandi"}
+                  </button>
                 </div>
               </div>
             ))}
@@ -2357,7 +2385,7 @@ export default function IsiHalamanAdmin({
             </div>
           </details>
           {contohRangkap && (
-            <p className={ui.feedback} role="status">Mode contoh: daftar dan pilihan kelas fiksi, tidak dapat disimpan.</p>
+            <p className={ui.feedback} role="status">Mode contoh: daftar dan pilihan kelas fiksi; simpan hanya sementara di halaman ini.</p>
           )}
           {memuatRangkap ? <RangkaKartu /> : galatRangkap || galatMuatKelas ? (
             <KartuGalat pesan={galatRangkap || galatMuatKelas || ""} onCobaLagi={() => void muatRangkap()} />
@@ -2384,7 +2412,7 @@ export default function IsiHalamanAdmin({
                         peran === PERAN.MUSYRIF,
                     );
                     const jumlahPilihan = peranDiajar.reduce((n, peran) => n + (drafKelas[akun.id]?.[peran]?.length ?? 0), 0);
-                    const terkunci = contohRangkap || Boolean(simpanKelasId);
+                    const terkunci = Boolean(simpanKelasId);
                     return (
                       <article key={akun.id} className={`${ui.listCard} ${ui.assignmentCard}`} aria-label={`Penautan ${akun.nama}`}>
                         <div className={ui.assignmentIdentity}>

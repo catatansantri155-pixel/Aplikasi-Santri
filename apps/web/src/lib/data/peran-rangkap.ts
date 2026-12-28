@@ -172,8 +172,10 @@ export async function simpanPeranTambahan(
 ): Promise<HasilSantri<PeranTambahan[]>> {
   const bersih = bersihkanPeranTambahan(akun.peranUtama, pilihan);
   if (!supabaseTerhubung()) {
-    // MODE CONTOH: tidak menulis ke mana pun; UI menonaktifkan
-    // tombol simpan, jadi jalur ini hanya pengaman.
+    // MODE CONTOH: tulis ke gudang contoh di memori (sejajar
+    // gudang contoh santri/semester/wali) agar panel dapat diuji.
+    const baris = AKUN_STAF_CONTOH.find((a) => a.id === akun.id);
+    if (baris) baris.peranTambahan = [...bersih];
     return { data: bersih, sumberContoh: true };
   }
   const supabase = buatKlienBrowser();
@@ -238,11 +240,23 @@ function apakahTabelPengajarKelasBelumAda(galat: {
  * Semua penautan pengajar-kelas, dikelompokkan per akun.
  * Mode contoh: kosong (UI memakai contoh fiksi sendiri).
  */
+const PENAUTAN_KELAS_CONTOH: Record<string, PenautanKelasAkun> = {};
+
 export async function ambilPenautanPengajarKelas(): Promise<
   HasilSantri<Record<string, PenautanKelasAkun>>
 > {
   if (!supabaseTerhubung()) {
-    return { data: {}, sumberContoh: true };
+    return {
+      data: Object.fromEntries(
+        Object.entries(PENAUTAN_KELAS_CONTOH).map(([id, per]) => [
+          id,
+          Object.fromEntries(
+            Object.entries(per).map(([peran, kelas]) => [peran, [...(kelas ?? [])]]),
+          ),
+        ]),
+      ),
+      sumberContoh: true,
+    };
   }
   const supabase = buatKlienBrowser();
   const { data, error } = await supabase
@@ -286,6 +300,7 @@ export async function simpanPenautanPengajarKelas(
     if (kelas.length > 0) bersih[peran] = kelas;
   }
   if (!supabaseTerhubung()) {
+    PENAUTAN_KELAS_CONTOH[akun.id] = bersih;
     return { data: bersih, sumberContoh: true };
   }
   const supabase = buatKlienBrowser();

@@ -13,6 +13,7 @@
  */
 import { buatKlienBrowser } from "@/lib/supabase/client";
 import { supabaseTerhubung, type HasilSantri } from "@/lib/data/santri";
+import { semuaTautanWaliContoh } from "@/lib/contoh/admin-contoh";
 
 export interface NomorWali {
   profileId: string;
@@ -24,7 +25,7 @@ export type JenisAntreanWhatsapp =
   | "setoran" | "kehadiran" | "uji" | "perizinan" | "penilaian"
   | "ujian_diniyyah" | "ujian_hifzh" | "tagihan" | "pembayaran"
   | "catatan" | "kesehatan" | "olahraga" | "informasi" | "kalender"
-  | "rekap";
+  | "rekap" | "penilaian_ekstrakurikuler" | "ujian_ekstrakurikuler";
 
 export interface AntreanWhatsapp {
   id: string;
@@ -55,6 +56,8 @@ export const LABEL_JENIS_WHATSAPP: Record<JenisAntreanWhatsapp, string> = {
   informasi: "Informasi pondok",
   kalender: "Agenda pondok",
   rekap: "Rekap keseluruhan",
+  penilaian_ekstrakurikuler: "Penilaian ekstrakurikuler",
+  ujian_ekstrakurikuler: "Ujian ekstrakurikuler",
 };
 
 export const LABEL_STATUS_WHATSAPP: Record<StatusAntreanWhatsapp, string> = {
@@ -70,6 +73,7 @@ export const LABEL_STATUS_WHATSAPP: Record<StatusAntreanWhatsapp, string> = {
 export function normalisasiNomorWhatsapp(masukan: string): string | null {
   let digit = masukan.replace(/[^0-9]/g, "");
   if (digit.startsWith("0")) digit = `62${digit.slice(1)}`;
+  else if (digit.startsWith("8")) digit = `62${digit}`;
   if (!/^62[0-9]{8,14}$/.test(digit)) return null;
   return digit;
 }
@@ -82,6 +86,7 @@ export function samarkanNomor(nomor: string): string {
 
 /* Mode contoh: keadaan di memori saja. */
 let contohAktif = false;
+const contohAntrean: AntreanWhatsapp[] = [];
 const contohNomor = new Map<string, string>();
 
 /** Saklar global kirim WhatsApp (bawaan mati). */
@@ -186,7 +191,7 @@ export async function simpanNomorWali(
 export async function ambilAntreanWhatsapp(
   batas = 20,
 ): Promise<HasilSantri<AntreanWhatsapp[]>> {
-  if (!supabaseTerhubung()) return { data: [], sumberContoh: true };
+  if (!supabaseTerhubung()) return { data: contohAntrean.slice(0, batas), sumberContoh: true };
   const supabase = buatKlienBrowser();
   const { data, error } = await supabase
     .from("antrean_whatsapp")
@@ -229,7 +234,16 @@ export async function ambilAntreanWhatsapp(
 export async function hitungPenerimaRekapWhatsapp(
   santriId: string | null,
 ): Promise<HasilSantri<number>> {
-  if (!supabaseTerhubung()) return { data: 0, sumberContoh: true };
+  if (!supabaseTerhubung()) {
+    // Mode contoh: hitung wali bernomor dari tautan contoh.
+    const penerima = new Set(
+      semuaTautanWaliContoh()
+        .filter((t) => !santriId || t.santriId === santriId)
+        .map((t) => t.profileId)
+        .filter((id) => contohNomor.has(id)),
+    );
+    return { data: penerima.size, sumberContoh: true };
+  }
   const supabase = buatKlienBrowser();
   const { data, error } = await supabase.rpc("hitung_penerima_rekap_whatsapp", {
     p_santri_id: santriId,
@@ -248,7 +262,25 @@ export async function kirimRekapWhatsapp(
   selesai: string,
   santriId: string | null,
 ): Promise<HasilSantri<number>> {
-  if (!supabaseTerhubung()) return { data: 0, sumberContoh: true };
+  if (!supabaseTerhubung()) {
+    if (!contohAktif) throw new Error("Saklar laporan WhatsApp mati.");
+    const { data: jumlah } = await hitungPenerimaRekapWhatsapp(santriId);
+    for (let i = 0; i < jumlah; i += 1) {
+      contohAntrean.unshift({
+        id: `contoh-antrean-${contohAntrean.length + 1}`,
+        jenis: "rekap",
+        nomorTujuan: [...contohNomor.values()][i] ?? "",
+        isi: `Rekap contoh ${mulai} s.d. ${selesai}`,
+        status: "antre",
+        percobaan: 0,
+        errorTerakhir: null,
+        dibuatPada: new Date().toISOString(),
+        terkirimPada: null,
+        santriNama: null,
+      });
+    }
+    return { data: jumlah, sumberContoh: true };
+  }
   const supabase = buatKlienBrowser();
   const { data, error } = await supabase.rpc("kirim_rekap_whatsapp", {
     p_mulai: mulai,

@@ -51,7 +51,7 @@ import { Putaran, RangkaKartu } from "@/components/Muat";
  * dengan pemisah yang jelas. Data tidak dimuat sama sekali sebelum
  * profil diketahui, agar tidak ada kedipan data sesi peran lain.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PenandaTahap from "@/components/PenandaTahap";
 import KartuGalat from "@/components/KartuGalat";
 import PenjagaModul from "@/components/PenjagaModul";
@@ -295,6 +295,26 @@ function IsiHalamanKehadiran() {
         (!kelasTautan || kelasTautan.has(s.kelasId)),
     );
   }, [semuaSantri, tingkat, kelasTautanSesi, sesiEfektif]);
+
+  /* Kelas awal mengikuti tautan pengajar (audit fungsional
+     27 Des 2026): pengajar yang hanya tertaut Kelas 2/3 tidak lagi
+     membuka halaman pada daftar Kelas 1 yang kosong. Hanya saat
+     halaman pertama dimuat / sesi berganti — klik kelas manual
+     sesudahnya tidak dilawan. Admin (tanpa saringan) tetap Kelas 1. */
+  const sesiKelasOtomatis = useRef<SesiKehadiran | null>(null);
+  useEffect(() => {
+    if (!profilDimuat || sesiKelasOtomatis.current === sesiEfektif) return;
+    const kelasTautan = kelasTautanSesi[sesiEfektif];
+    if (kelasTautan === undefined) return; // tautan belum termuat
+    sesiKelasOtomatis.current = sesiEfektif;
+    if (!kelasTautan || kelasTautan.size === 0) return;
+    const tingkatTautan = semuaSantri
+      .filter((s) => kelasTautan.has(s.kelasId))
+      .map((s) => s.kelasTingkat);
+    if (tingkatTautan.length && !tingkatTautan.includes(tingkat)) {
+      setTingkat(Math.min(...tingkatTautan));
+    }
+  }, [profilDimuat, sesiEfektif, kelasTautanSesi, semuaSantri, tingkat]);
 
   /** Slot yang tampil untuk kelas terpilih: slot kelas itu ditambah
       slot semua kelas (kelasId kosong, termasuk slot lama). Kelas

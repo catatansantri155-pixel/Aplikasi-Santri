@@ -179,8 +179,16 @@ export default function NavBawah() {
         return;
       }
       if (profilRef.current && profilRef.current.id === idSesi) {
-        setCekSelesai(true);
-        return;
+        // Peran aktif bisa berpindah lewat klik menu gabungan tanpa
+        // muat ulang: profil tersimpan basi bila pilihan tersimpan
+        // berbeda dari peran profil lama.
+        let tersimpan: string | null = null;
+        try { tersimpan = localStorage.getItem("santri.peranAktif"); } catch { /* abaikan */ }
+        if (!tersimpan || tersimpan === profilRef.current.peran ||
+            !profilRef.current.semuaPeran.includes(tersimpan as Peran)) {
+          setCekSelesai(true);
+          return;
+        }
       }
       profilRef.current = null;
       setProfil(null);

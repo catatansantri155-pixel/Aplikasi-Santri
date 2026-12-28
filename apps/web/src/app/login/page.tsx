@@ -58,6 +58,7 @@ import {
   adaSesiAktif,
   ambilProfilLogin,
   cobaLengkapiProfilWaliTertunda,
+  keluarDariSesi,
   sambutanSudahSelesai,
 } from "@/lib/sesi";
 
@@ -215,9 +216,23 @@ export default function HalamanLogin() {
           <PenandaTahap teks="Mode contoh · Layanan masuk belum diaktifkan." />
         )}
         {profilBelumDisiapkan && (
-          <p className="pesan-galat" role="alert" style={{ marginBottom: 14 }}>
-            {PESAN_PROFIL_BELUM_DISIAPKAN}
-          </p>
+          <>
+            <p className="pesan-galat" role="alert" style={{ marginBottom: 14 }}>
+              {PESAN_PROFIL_BELUM_DISIAPKAN}
+            </p>
+            <button
+              type="button"
+              className="tombol tombol-sekunder tombol-penuh"
+              style={{ marginBottom: 14 }}
+              onClick={async () => {
+                await keluarDariSesi();
+                setProfilBelumDisiapkan(false);
+                setKataSandi("");
+              }}
+            >
+              Keluar dan ganti akun
+            </button>
+          </>
         )}
         <form className="formulir" onSubmit={tanganiKirim}>
           <label>

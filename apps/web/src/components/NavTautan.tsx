@@ -41,6 +41,7 @@ import {
   type ProfilLogin,
 } from "@/lib/sesi";
 import { Ikon, type NamaIkon } from "@/components/Ikon";
+import type { Peran } from "@/lib/peran";
 
 export const TAUTAN_NAV: {
   href: string;
@@ -104,8 +105,15 @@ export default function NavTautan() {
       if (profilRef.current && profilRef.current.id === idSesi) {
         // Profil sesi yang sama sudah dimuat — jangan ambil ulang,
         // supaya menu tidak berkedip di setiap perpindahan halaman.
-        setCekSelesai(true);
-        return;
+        // Kecuali peran aktif berpindah lewat klik menu gabungan:
+        // profil lama basi dan harus dibaca ulang.
+        let tersimpan: string | null = null;
+        try { tersimpan = localStorage.getItem("santri.peranAktif"); } catch { /* abaikan */ }
+        if (!tersimpan || tersimpan === profilRef.current.peran ||
+            !profilRef.current.semuaPeran.includes(tersimpan as Peran)) {
+          setCekSelesai(true);
+          return;
+        }
       }
       // Sesi baru atau berganti akun: profil lama TIDAK berlaku.
       // Kembalikan ke keadaan "belum diketahui" (navigasi hanya

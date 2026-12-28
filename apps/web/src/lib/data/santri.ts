@@ -100,6 +100,9 @@ const PILIHAN_SANTRI =
  * (admin, mode contoh, atau tabel pengajar_kelas belum ada —
  * deploy sebelum migrasi tidak boleh mengunci aplikasi).
  * Pengajar tanpa tautan untuk peran itu: himpunan kosong.
+ * Kegagalan membaca profil/tautan FAIL-CLOSED (himpunan kosong):
+ * pemilih tidak boleh menampilkan santri kelas lain hanya karena
+ * saringan gagal dimuat (audit fungsional 27 Des 2026).
  */
 export async function saringanKelasModulSaya(
   peranModul: PeranTautanKelas | readonly PeranTautanKelas[],
@@ -110,7 +113,7 @@ export async function saringanKelasModulSaya(
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return null;
+    if (!user) return new Set();
     const profil = await supabase
       .from("profiles")
       .select("peran, peran_tambahan")
@@ -120,7 +123,7 @@ export async function saringanKelasModulSaya(
       peran: string;
       peran_tambahan: string[] | null;
     } | null;
-    if (!barisProfil) return null;
+    if (!barisProfil) return new Set();
     const semuaPeran = [
       barisProfil.peran,
       ...(barisProfil.peran_tambahan ?? []),
@@ -129,18 +132,23 @@ export async function saringanKelasModulSaya(
     const peranDicari = (
       Array.isArray(peranModul) ? peranModul : [peranModul]
     ).filter((peran) => semuaPeran.includes(peran));
-    if (peranDicari.length === 0) return null;
+    if (peranDicari.length === 0) return new Set();
     const tautan = await supabase
       .from("pengajar_kelas")
       .select("kelas_id")
       .eq("profile_id", user.id)
       .in("peran", peranDicari);
-    if (tautan.error) return null; // tabel belum ada: jangan kunci
+    if (tautan.error) {
+      // Tabel belum ada (deploy sebelum migrasi): jangan kunci.
+      // Galat lain: fail-closed, jangan tampilkan semua santri.
+      const kode = (tautan.error as { code?: string }).code;
+      return kode === "PGRST205" || kode === "42P01" ? null : new Set();
+    }
     return new Set(
       (tautan.data as { kelas_id: string }[]).map((b) => b.kelas_id),
     );
   } catch {
-    return null;
+    return new Set();
   }
 }
 

@@ -24,7 +24,7 @@ import { RangkaKartu, RangkaGrafik } from "@/components/Muat";
  * sesi. Pengajar hanya menerima baris sesi miliknya (disaring di
  * lapisan data lewat view per sesi_jenis); bagian grafik hifzh tidak
  * dirender untuk pengajar diniyyah. Admin/musyrif/wali tetap melihat
- * semua, dengan pemisah Semua/Hifzh/Diniyyah agar tidak tercampur.
+ * semua, dengan pemisah Semua/Hifzh/Diniyyah/Ekstrakurikuler agar tidak tercampur.
  */
 import {
   useCallback,
@@ -532,7 +532,7 @@ export default function KontenRekap() {
         <h2>Rekap kehadiran</h2>
         {/* Pemisah jenis sesi: pengajar terkunci ke sesinya (lencana
             keterangan); peran bersesi ganda mendapat pemindah
-            Semua/Hifzh/Diniyyah agar tabel tidak tercampur. */}
+            Semua/Hifzh/Diniyyah/Ekstrakurikuler agar tabel tidak tercampur. */}
         <div
           className={ui.recapFilters}
         >
@@ -562,6 +562,13 @@ export default function KontenRekap() {
                 onClick={() => setSaringSesi("diniyyah")}
               >
                 Diniyyah
+              </button>
+              <button
+                type="button"
+                aria-pressed={saringSesi === "ekstrakurikuler"}
+                onClick={() => setSaringSesi("ekstrakurikuler")}
+              >
+                Ekstrakurikuler
               </button>
             </div>
           )}

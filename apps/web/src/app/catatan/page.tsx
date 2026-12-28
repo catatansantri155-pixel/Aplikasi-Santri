@@ -50,7 +50,7 @@ import {
   type WarnaTint,
 } from "@/components/Ikon";
 import { ambilDaftarSantri, type Santri } from "@/lib/data/santri";
-import { bolehInput, pesanModePantauan } from "@/lib/akses";
+import { bolehInputSemuaPeran, pesanModePantauan } from "@/lib/akses";
 import {
   KATEGORI_CATATAN,
   LABEL_KATEGORI,
@@ -210,7 +210,7 @@ function IsiHalamanCatatan() {
      riwayat tetap tampil. Profil contoh adalah musyrif, jadi mode
      contoh tidak tersentuh. */
   const pantauanAdmin =
-    !sumberContoh && profil !== null && !bolehInput(profil.peran, "catatan");
+    !sumberContoh && profil !== null && !bolehInputSemuaPeran(profil.semuaPeran, "catatan");
   const formulirSiap = pelaporSiap && santriId !== "" && isi.trim().length > 0;
   /** Identitas santri terpilih, ditampilkan dekat tombol Simpan. */
   const santriTerpilih = semuaSantri.find((s) => s.id === santriId) ?? null;
@@ -264,7 +264,7 @@ function IsiHalamanCatatan() {
   function bolehKelolaCatatan(c: CatatanMusyrif): boolean {
     if (sumberContoh) return true;
     if (!profil) return false;
-    return profil.peran === "admin" || c.pelaporId === profil.id;
+    return profil.semuaPeran.includes("admin") || c.pelaporId === profil.id;
   }
 
   function mulaiUbahCatatan(c: CatatanMusyrif) {
@@ -402,6 +402,7 @@ function IsiHalamanCatatan() {
               <input
                 type="date"
                 value={tanggal}
+                max={tanggalHariIni()}
                 onChange={(e) => setTanggal(e.target.value)}
               />
             </label>
@@ -411,6 +412,7 @@ function IsiHalamanCatatan() {
                 value={isi}
                 onChange={(e) => setIsi(e.target.value)}
                 required
+                maxLength={2000}
                 rows={4}
                 placeholder="Tulis catatan keseharian santri…"
                 style={GAYA_AREA_TEKS}
@@ -574,6 +576,7 @@ function IsiHalamanCatatan() {
                         <textarea
                           value={editIsi}
                           onChange={(e) => setEditIsi(e.target.value)}
+                          maxLength={2000}
                           rows={4}
                           style={{
                             ...GAYA_AREA_TEKS,

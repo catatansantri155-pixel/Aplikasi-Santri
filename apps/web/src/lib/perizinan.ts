@@ -23,7 +23,20 @@ export function pilihanAksi(
   status: StatusIzin,
   pemilik: boolean,
 ): AksiIzin[] {
-  const staf = peran === "admin" || peran === "musyrif";
+  return pilihanAksiSemuaPeran(peran ? [peran] : [], status, pemilik);
+}
+/**
+ * Varian peran rangkap (audit area D 27 Des 2026): staf bila SALAH
+ * SATU peran yang dimiliki admin/musyrif (utama maupun tambahan),
+ * selaras private.petugas_izin() di database; wali pemilik bila
+ * salah satu perannya wali.
+ */
+export function pilihanAksiSemuaPeran(
+  semuaPeran: Peran[],
+  status: StatusIzin,
+  pemilik: boolean,
+): AksiIzin[] {
+  const staf = semuaPeran.includes("admin") || semuaPeran.includes("musyrif");
   const a: AksiIzin[] = staf
     ? status === "menunggu"
       ? ["setujui", "perbaiki", "tolak"]
@@ -34,7 +47,7 @@ export function pilihanAksi(
           : []
     : [];
   if (
-    (staf || (peran === "wali" && pemilik)) &&
+    (staf || (semuaPeran.includes("wali") && pemilik)) &&
     ["menunggu", "perlu_perbaikan", "disetujui"].includes(status)
   )
     a.push("batalkan");

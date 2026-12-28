@@ -165,6 +165,11 @@ export async function ambilInformasi({
     if (error) throw Error("Informasi pondok belum dapat dimuat. Coba lagi.");
     const kelasAnak = new Set((anak ?? []).map((a) => a.kelas_id));
     const untukWali = ((data ?? []) as InformasiPondok[]).filter((x) => {
+      // Mode wali tidak pernah melihat draf/arsip/kedaluwarsa,
+      // termasuk akun admin yang juga wali (RLS admin membuka semua).
+      if (x.status !== "terbit" || x.dihapus_pada) return false;
+      if (x.berakhir_pada && Date.parse(x.berakhir_pada) <= Date.now())
+        return false;
       const sasaran = x.sasaran ?? "semua";
       if (sasaran === "semua") return true;
       if (sasaran === "peran") return x.sasaran_peran === "wali";

@@ -51,7 +51,7 @@ import {
   timpaSemuaJadiHadir,
 } from "@/lib/kehadiran-isi";
 import { ambilDaftarSantri, type Santri } from "@/lib/data/santri";
-import { bolehInput, pesanModePantauan } from "@/lib/akses";
+import { bolehInputSemuaPeran, pesanModePantauan } from "@/lib/akses";
 import {
   ambilProfilSaya,
   LABEL_STATUS,
@@ -236,7 +236,7 @@ function IsiHalamanOlahraga() {
      terkonfirmasi — buat sesi disembunyikan, kehadiran baca-saja.
      Mode contoh (profil contoh admin) tidak diterapkan. */
   const pantauanAdmin =
-    !sumberContoh && profil !== null && !bolehInput(profil.peran, "olahraga");
+    !sumberContoh && profil !== null && !bolehInputSemuaPeran(profil.semuaPeran, "olahraga");
 
   async function tanganiBuatSesi() {
     setPesanBuat(null);
@@ -282,7 +282,7 @@ function IsiHalamanOlahraga() {
   function bolehKelolaSesi(s: SesiOlahraga): boolean {
     if (sumberContoh) return true;
     if (!profil) return false;
-    return profil.peran === "admin" || s.pengisiId === profil.id;
+    return profil.semuaPeran.includes("admin") || s.pengisiId === profil.id;
   }
 
   function mulaiUbahSesi() {

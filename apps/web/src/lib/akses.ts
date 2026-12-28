@@ -58,15 +58,20 @@ export type KunciModul =
  * - hifzh: admin + pengajar hifzh.
  * - diniyyah: admin + pengajar diniyyah.
  * - ekstrakurikuler: admin + pengajar ekstrakurikuler.
- * - catatan: admin + ketiga pengajar + musyrif (wali tidak).
+ * - catatan: admin + pengajar hifzh/diniyyah + musyrif (wali &
+ *   pengajar ekstrakurikuler tidak; selaras policy restrictive
+ *   catatan_kelas_* 20261221170000 yang hanya mengakui tautan
+ *   hifzh/diniyyah/musyrif — audit area D 27 Des 2026).
  * - rekap: admin + ketiga pengajar + musyrif (wali tidak; ringkasan
  *   anaknya tersedia di beranda & detail santri). Kunci ini kini
  *   ALIAS warisan: sejak Fase 2 audit (3 Nov 2026) Rekap & Grafik
  *   dilebur menjadi modul "laporan"; halaman /rekap & /grafik hanya
  *   mengalihkan ke /laporan.
- * - olahraga: admin + ketiga pengajar + musyrif (semua staf; wali
- *   tidak membuka modulnya — kehadiran olahraga anaknya sendiri tetap
- *   terbaca lewat RLS di database, bukan lewat modul ini).
+ * - olahraga: admin + pengajar hifzh/diniyyah + musyrif (wali &
+ *   pengajar ekstrakurikuler tidak membuka modulnya — kehadiran
+ *   olahraga anak wali tetap terbaca lewat RLS di database, dan
+ *   policy restrictive olahraga_hadir_kelas_* memang hanya mengakui
+ *   tautan hifzh/diniyyah/musyrif — audit area D 27 Des 2026).
  * - admin: HANYA admin (panel kelola data induk: santri, semester,
  *   tautan wali). Semua peran lain ditolak, termasuk lewat URL
  *   langsung; di database, tulis santri/semester/wali_santri memang
@@ -93,7 +98,6 @@ export const PETA_AKSES_MODUL: Record<KunciModul, Peran[]> = {
     PERAN.ADMIN,
     PERAN.PENGAJAR_HIFZH,
     PERAN.PENGAJAR_DINIYYAH,
-    PERAN.PENGAJAR_EKSTRAKURIKULER,
     PERAN.MUSYRIF,
   ],
   rekap: [
@@ -107,7 +111,6 @@ export const PETA_AKSES_MODUL: Record<KunciModul, Peran[]> = {
     PERAN.ADMIN,
     PERAN.PENGAJAR_HIFZH,
     PERAN.PENGAJAR_DINIYYAH,
-    PERAN.PENGAJAR_EKSTRAKURIKULER,
     PERAN.MUSYRIF,
   ],
   admin: [PERAN.ADMIN],
@@ -249,8 +252,20 @@ export function daftarSesiUntukSemuaPeran(
   semuaPeran: Peran[] | null | undefined,
 ): JenisSesi[] {
   if (!semuaPeran?.length) return [];
+  // Halaman kehadiran hanya untuk admin & pengajar: peran wali/
+  // musyrif tambahan TIDAK membuka semua sesi (audit fungsional
+  // 27 Des 2026 — pengajar diniyyah+wali sempat melihat tab sesi
+  // hifzh & ekstrakurikuler). daftarSesiUntukPeran tetap memberi
+  // semua sesi untuk wali/musyrif di detail santri/grafik/rekap.
+  const peranKehadiran = semuaPeran.filter(
+    (peran) =>
+      peran === PERAN.ADMIN ||
+      peran === PERAN.PENGAJAR_HIFZH ||
+      peran === PERAN.PENGAJAR_DINIYYAH ||
+      peran === PERAN.PENGAJAR_EKSTRAKURIKULER,
+  );
   return SEMUA_JENIS_SESI.filter((sesi) =>
-    semuaPeran.some((peran) => daftarSesiUntukPeran(peran).includes(sesi)),
+    peranKehadiran.some((peran) => daftarSesiUntukPeran(peran).includes(sesi)),
   );
 }
 
