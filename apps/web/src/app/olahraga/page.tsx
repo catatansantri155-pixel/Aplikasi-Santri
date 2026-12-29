@@ -45,6 +45,7 @@ import PenandaTahap from "@/components/PenandaTahap";
 import KartuGalat from "@/components/KartuGalat";
 import PenjagaModul from "@/components/PenjagaModul";
 import AvatarInisial from "@/components/AvatarInisial";
+import PilihStatusRingkas from "@/components/PilihStatusRingkas";
 import {
   hitungTertimpa,
   isiKosongSebagaiHadir,
@@ -680,9 +681,7 @@ function IsiHalamanOlahraga() {
                   <div><strong>{s.nama}</strong><p className={ui.meta}>{s.kelasNama}{s.nis ? ` · NIS ${s.nis}` : ""}</p></div>
                 </div>
                 {pantauanAdmin ? (
-                  <div
-                    style={{ display: "flex", alignItems: "center", gap: 8 }}
-                  >
+                  <div className={ui.attendanceReadOnly}>
                     {pilihan[s.id] ? (
                       <>
                         <span
@@ -705,6 +704,13 @@ function IsiHalamanOlahraga() {
                     )}
                   </div>
                 ) : (
+                  <>
+                  <PilihStatusRingkas
+                    label={`Status kehadiran olahraga ${s.nama}`}
+                    nilai={pilihan[s.id]}
+                    nonaktif={memuatKehadiran || !!galatKehadiran || sedangMenyimpan}
+                    onUbah={(st) => setPilihan((lama) => ({ ...lama, [s.id]: st }))}
+                  />
                   <div
                     className="pil-status-grup"
                     role="group"
@@ -730,6 +736,7 @@ function IsiHalamanOlahraga() {
                       );
                     })}
                   </div>
+                  </>
                 )}
               </div>
             ))}

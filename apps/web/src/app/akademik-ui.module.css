@@ -255,11 +255,9 @@
 .statusTile { border:1px solid color-mix(in srgb,currentColor 12%,transparent); }
 .statusTile span { white-space:nowrap; overflow-wrap:normal; }
 .attendanceReadOnly { display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; }
-/* Kehadiran HP: status yang sudah tercatat / pantauan berada di kanan
-   identitas. Pemilih lima status yang masih bisa diedit tetap di bawah
-   agar target sentuh tidak dipersempit pada layar kecil. */
+/* Semua baris kehadiran HP: identitas kiri, status atau kontrol ringkas kanan. */
 @media (max-width: 767px) {
- :global(.kerangka[data-halaman="kehadiran"] .konten) .root :global(.baris-kehadiran):has(> .attendanceReadOnly) {
+ :global(.kerangka[data-halaman="kehadiran"] .konten) .root :global(.baris-kehadiran) {
    grid-template-columns:minmax(0,1fr) max-content;
    align-items:center;
    gap:8px;
@@ -301,3 +299,9 @@
 
 .gradeFeedback { padding:10px 12px; border-radius:var(--ui-radius-control); border:1px solid var(--ui-card-border); background:var(--ui-accent-soft); color:var(--ui-accent); font-size:var(--ui-size-control); line-height:1.5; }
 .gradeFeedback[data-error=true] { border-color:color-mix(in srgb,var(--status-alpa) 35%,var(--ui-card-border)); background:color-mix(in srgb,var(--status-alpa) 8%,var(--permukaan)); color:var(--status-alpa); }
+
+@media (max-width: 767px) {
+ :global(.kerangka[data-halaman="kehadiran"] .konten) .root :global(.baris-kehadiran > .pil-status-grup) {
+   display:none;
+ }
+}
