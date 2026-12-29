@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Daftar tautan navigasi utama (sidebar & navigasi bawah), disaring
+ * Daftar tautan navigasi utama (sidebar PC), disaring
  * per peran memakai peta terpusat src/lib/akses.ts.
  *
  * MODE CONTOH (env Supabase kosong): semua tautan tampil persis seperti
@@ -9,7 +9,7 @@
  *
  * MODE SUPABASE:
  * - Selama profil login belum diketahui, hanya tautan modul yang boleh
- *   dibuka SEMUA peran yang dirender (beranda & santri), agar menu
+ *   dibuka SEMUA peran yang dirender, agar menu
  *   terbatas tidak sempat berkedip tampil untuk peran yang dilarang.
  * - Setelah profil diketahui, tautan disaring dengan bolehAksesModul():
  *   menu modul yang tidak berhak dibuka peran itu tidak tampil sama
@@ -36,22 +36,29 @@ import {
 } from "@/lib/sesi";
 import { Ikon, type NamaIkon } from "@/components/Ikon";
 
-export const TAUTAN_NAV: {
-  href: string;
-  label: string;
-  ikon: NamaIkon;
-  modul: KunciModul;
-}[] = [
-  { href: "/", label: "Beranda", ikon: "beranda", modul: "beranda" },
-  { href: "/santri", label: "Santri", ikon: "santri", modul: "santri" },
-  { href: "/kehadiran", label: "Kehadiran", ikon: "kehadiran", modul: "kehadiran" },
-  { href: "/hifzh", label: "Hifzh", ikon: "hifzh", modul: "hifzh" },
-  { href: "/diniyyah", label: "Diniyyah", ikon: "diniyyah", modul: "diniyyah" },
-  { href: "/ekstrakurikuler", label: "Ekstrakurikuler", ikon: "bintang", modul: "ekstrakurikuler" },
-  { href: "/olahraga", label: "Olahraga", ikon: "olahraga", modul: "olahraga" },
-  { href: "/catatan", label: "Catatan", ikon: "catatan", modul: "catatan" },
-  { href: "/laporan", label: "Laporan", ikon: "rekap", modul: "laporan" },
-  { href: "/admin", label: "Admin", ikon: "perisai", modul: "admin" },
+type KelompokNav = "utama" | "akademik" | "pondok" | "kelola";
+type TautanNav = { href: string; label: string; ikon: NamaIkon; modul: KunciModul; kelompok: KelompokNav };
+
+const KELOMPOK_NAV: { kunci: KelompokNav; label: string }[] = [
+  { kunci: "utama", label: "Menu utama" },
+  { kunci: "akademik", label: "Pembelajaran" },
+  { kunci: "pondok", label: "Layanan pondok" },
+  { kunci: "kelola", label: "Pengelolaan" },
+];
+
+// Katalog sidebar PC: pertahankan tautan, label, dan hak akses sebelumnya.
+// Susunan visual dikelompokkan; navigasi bawah HP tidak diubah.
+export const TAUTAN_NAV: TautanNav[] = [
+  { href: "/", label: "Beranda", ikon: "beranda", modul: "beranda", kelompok: "utama" },
+  { href: "/santri", label: "Santri", ikon: "santri", modul: "santri", kelompok: "utama" },
+  { href: "/laporan", label: "Laporan", ikon: "rekap", modul: "laporan", kelompok: "utama" },
+  { href: "/kehadiran", label: "Kehadiran", ikon: "kehadiran", modul: "kehadiran", kelompok: "akademik" },
+  { href: "/hifzh", label: "Hifzh", ikon: "hifzh", modul: "hifzh", kelompok: "akademik" },
+  { href: "/diniyyah", label: "Diniyyah", ikon: "diniyyah", modul: "diniyyah", kelompok: "akademik" },
+  { href: "/ekstrakurikuler", label: "Ekstrakurikuler", ikon: "bintang", modul: "ekstrakurikuler", kelompok: "akademik" },
+  { href: "/catatan", label: "Catatan", ikon: "catatan", modul: "catatan", kelompok: "pondok" },
+  { href: "/olahraga", label: "Olahraga", ikon: "olahraga", modul: "olahraga", kelompok: "pondok" },
+  { href: "/admin", label: "Admin", ikon: "perisai", modul: "admin", kelompok: "kelola" },
 ];
 
 export default function NavTautan() {
@@ -59,6 +66,7 @@ export default function NavTautan() {
   const pathname = usePathname();
   const [profil, setProfil] = useState<ProfilLogin | null>(null);
   const [cekSelesai, setCekSelesai] = useState(modeContoh);
+  const [cari, setCari] = useState("");
 
   useEffect(() => {
     if (modeContoh) {
@@ -123,41 +131,62 @@ export default function NavTautan() {
     // Menu gabungan: modul semua peran yang dimiliki tampil.
     return bolehAksesModulSemuaPeran(profil.semuaPeran, tautan.modul);
   });
+  const kataCari = cari.trim().toLocaleLowerCase("id-ID");
+  const hasil = tautanTampil.filter(tautan => !kataCari ||
+    (tautan.label + " " + tautan.href).toLocaleLowerCase("id-ID").includes(kataCari)
+  );
 
   return (
     <>
-      {tautanTampil.map((tautan) => {
-        // State aktif (tampilan saja): beranda hanya pada "/" persis,
-        // modul lain aktif juga pada halaman turunannya.
-        const aktif =
-          tautan.href === "/"
-            ? pathname === "/"
-            : pathname === tautan.href ||
-              pathname.startsWith(`${tautan.href}/`);
-        return (
-          <Link
-            key={tautan.href}
-            href={tautan.href}
-            onClick={() => {
-              // Klik modul peran lain: peran aktif ikut berpindah.
-              const pemilik = peranPemilikModul(
-                profil?.semuaPeran,
-                profil?.peran,
-                tautan.modul,
-              );
-              if (pemilik && pemilik !== profil?.peran)
-                aturPeranAktif(pemilik);
-            }}
-            className={`nav-tautan${aktif ? " nav-tautan--aktif" : ""}`}
-            aria-current={aktif ? "page" : undefined}
-          >
-            <span className="nav-ikon" aria-hidden="true">
-              <Ikon nama={tautan.ikon} ukuran={20} />
-            </span>
-            <span>{tautan.label}</span>
-          </Link>
-        );
-      })}
+      <div className="sidebar-pencarian">
+        <Ikon nama="cari" ukuran={16} tebal={1.8} />
+        <input
+          type="search"
+          aria-label="Cari menu"
+          placeholder="Cari menu..."
+          value={cari}
+          onChange={e => setCari(e.target.value)}
+        />
+        {cari && (
+          <button type="button" aria-label="Hapus pencarian menu" onClick={() => setCari("")}>
+            <Ikon nama="tutup" ukuran={14} tebal={1.8} />
+          </button>
+        )}
+      </div>
+      <div className="sidebar-daftar">
+        {KELOMPOK_NAV.map(kelompok => {
+          const tautanKelompok = hasil.filter(tautan => tautan.kelompok === kelompok.kunci);
+          if (!tautanKelompok.length) return null;
+          return (
+            <section className="sidebar-kelompok" key={kelompok.kunci} aria-label={kelompok.label}>
+              {kelompok.kunci !== "utama" && <h2 className="sidebar-judul-kelompok">{kelompok.label}</h2>}
+              {tautanKelompok.map(tautan => {
+                const aktif = tautan.href === "/" ? pathname === "/" :
+                  pathname === tautan.href || pathname.startsWith(`${tautan.href}/`);
+                return (
+                  <Link
+                    key={tautan.href}
+                    href={tautan.href}
+                    onClick={() => {
+                      const pemilik = peranPemilikModul(profil?.semuaPeran, profil?.peran, tautan.modul);
+                      if (pemilik && pemilik !== profil?.peran) aturPeranAktif(pemilik);
+                      setCari("");
+                    }}
+                    className={`nav-tautan${aktif ? " nav-tautan--aktif" : ""}`}
+                    aria-current={aktif ? "page" : undefined}
+                  >
+                    <span className="nav-ikon" aria-hidden="true">
+                      <Ikon nama={tautan.ikon} ukuran={17} tebal={1.65} varian="navigasi" />
+                    </span>
+                    <span className="nav-tautan-label">{tautan.label}</span>
+                  </Link>
+                );
+              })}
+            </section>
+          );
+        })}
+        {hasil.length === 0 && <p className="sidebar-hasil-kosong" role="status">Tidak ada menu yang cocok.</p>}
+      </div>
     </>
   );
 }
