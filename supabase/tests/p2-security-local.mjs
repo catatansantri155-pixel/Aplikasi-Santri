@@ -22,8 +22,10 @@ try {
   const dir = new URL("../migrations/", import.meta.url);
   const files = fs.readdirSync(dir).filter(x => x.endsWith(".sql")).sort();
   const migrasiP2 = files.find(f=>f.includes("p2_pengamanan_integritas"));
+  const migrasiP5 = files.find(f=>f.includes("p5_optimasi_rls_indeks"));
+  assert.ok(migrasiP5);
   assert.ok(migrasiP2);
-  for (const f of files.filter(f=>f!==migrasiP2)) {
+  for (const f of files.filter(f=>f<migrasiP2)) {
     try { await db.exec(fs.readFileSync(new URL(f, dir), "utf8")); }
     catch(e) { throw new Error("Migration " + f + ": " + e.message, {cause:e}); }
   }
@@ -45,6 +47,15 @@ try {
   assert.ok(before, "historical attendance fixture exists");
   assert.equal((await db.query("select has_function_privilege('anon','public.wa_kirim_santri(uuid,text,uuid,text,text)','execute') as allowed")).rows[0].allowed,true);
   await db.exec(fs.readFileSync(new URL(migrasiP2,dir),"utf8"));
+  const example = `select public.tanggal_indonesia('2026-12-29'::date), public.wa_bulan_tahun('2026-12-29'::date), public.wa_bungkus('Fiksi','Santri Fiksi','Contoh',null), public.wa_hari_tanggal_waktu('2026-12-29T03:00:00Z'), public.wa_hijriah('2026-12-29'::date), public.wa_rupiah(1234567), public.wa_tanggal_lengkap('2026-12-29'::date), public.wa_tanggal_waktu('2026-12-29T03:00:00Z')`;
+  const priorFormatting = (await db.query(example)).rows;
+  const policyMeta = async () => (await db.query(`select schemaname,tablename,policyname,permissive,roles,cmd from pg_policies order by 1,2,3`)).rows;
+  const priorPolicies = await policyMeta();
+  await db.exec(fs.readFileSync(new URL(migrasiP5,dir),'utf8'));
+  assert.deepEqual((await db.query(example)).rows,priorFormatting,'8 formatter results unchanged');
+  assert.deepEqual(await policyMeta(),priorPolicies,'policy metadata unchanged');
+  console.log('PASS P5 optimization: formatter outputs and policy metadata unchanged');
+
   assert.equal(await fingerprint(),before,"historical attendance records preserved");
   assert.equal((await db.query("select has_function_privilege('anon','public.wa_kirim_santri(uuid,text,uuid,text,text)','execute') as allowed")).rows[0].allowed,false);
   console.log("PASS existing data upgrade and formerly public WhatsApp RPC closed");
@@ -58,6 +69,7 @@ try {
   await db.exec(fs.readFileSync(new URL(migrasiP2,dir),"utf8"));
   await db.exec(sql);
   console.log("PASS P2 migration reapplied and SQL regression repeated");
+  await db.exec(fs.readFileSync(new URL(migrasiP5,dir),'utf8')); await db.exec(sql); console.log("PASS optimization reapplied and RLS assertions repeated");
   assert.equal(await fingerprint(),before,"historical attendance unchanged after regression");
   await db.exec(fs.readFileSync(new URL("./status_telat_rls.sql",import.meta.url),"utf8"));
   console.log("PASS existing Telat RLS regression");
