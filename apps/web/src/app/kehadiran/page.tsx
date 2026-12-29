@@ -56,6 +56,7 @@ import PenandaTahap from "@/components/PenandaTahap";
 import KartuGalat from "@/components/KartuGalat";
 import PenjagaModul from "@/components/PenjagaModul";
 import AvatarInisial from "@/components/AvatarInisial";
+import PilihStatusRingkas from "@/components/PilihStatusRingkas";
 import {
   bolehInputSemuaPeran,
   bolehRevisiKehadiran,
@@ -756,6 +757,17 @@ function IsiHalamanKehadiran() {
                     )}
                   </div>
                 ) : (
+                  <>
+                  <PilihStatusRingkas
+                    label={`Status kehadiran ${s.nama}`}
+                    nilai={pilihan[s.id]}
+                    nonaktif={sibuk}
+                    onUbah={(st) => {
+                      if (kunciAksi.current) return;
+                      setPilihan((lama) => ({ ...lama, [s.id]: st }));
+                      setKotor(true);
+                    }}
+                  />
                   <div
                     className="pil-status-grup"
                     role="group"
@@ -786,6 +798,7 @@ function IsiHalamanKehadiran() {
                       );
                     })}
                   </div>
+                  </>
                 )}
               </div>
             );
