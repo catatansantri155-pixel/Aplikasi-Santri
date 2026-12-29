@@ -13,6 +13,7 @@
 
 ## Sisa advisor dan batas rilis
 - 12 SECURITY DEFINER functions authenticated merupakan helper RLS atau RPC berotorisasi yang digunakan aplikasi; jangan menutupnya tanpa pengujian arsitektur. 8 policy permissive tumpang tindih perlu kajian lanjutan, bukan bukti bypass. Indeks belum terpakai tidak dihapus; sebagian baru terpasang. Auth pool allocation info tetap.
-- Proteksi sandi bocor membutuhkan Supabase Pro atau lebih tinggi menurut dokumentasi password security. Tidak ada upgrade atau perubahan billing. Arsip sandi lama masih berisiko, fitur tetap dipertahankan berdasarkan arahan pemilik.
-- Dashboard sebelumnya menampilkan Egress Exceeded dan masa tenggang hingga 18 Januari 2027; pantau dan selesaikan pembatasan sebelum memperluas penggunaan.
+- Pengecekan dashboard terakhir menunjukkan organisasi sudah menggunakan Pro. Proteksi sandi bocor diaktifkan pada pengaturan email Auth, berhasil disimpan dan Security Advisor tidak lagi melaporkannya. Operator tidak mengubah paket/billing. Arsip sandi lama masih berisiko dan dipertahankan berdasarkan arahan pemilik.
+- Pengecekan dashboard terakhir menunjukkan Pro Plan, kuota egress 250 GB, tidak melampaui kuota dalam periode berjalan; peringatan Egress Exceeded/18 Januari tidak lagi tampil. Tetap pantau usage.
+- Retest akhir setelah migrasi optimasi: TypeScript lulus, 20/20 QC lokal lulus; gelombang 10/25/50/100 pengguna dummy semuanya lulus (185/185 peserta, 1.751 permintaan, 0 data tertimpa, 10 checksum tabel cocok setelah restore dummy). P95 gelombang 100 pengguna 11,326 detik pada satu koneksi embedded yang terserialisasi, bukan SLA hosted.
 - P5 liveness web, RLS hosted dan database telah diverifikasi, tetapi belum ada load test Supabase hosted terisolasi dengan 100 pengguna, Auth/SMTP nyata, push/WhatsApp nyata, serta perangkat iOS/Android fisik. Lakukan pilot terbatas, pemantauan log dan uji layanan tersebut sebelum klaim siap produksi penuh.
