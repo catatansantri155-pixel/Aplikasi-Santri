@@ -28,12 +28,26 @@ const out = "node_modules/.cache/verifikasi-konfigurasi.cjs";
       assert.notEqual(run(csp, { SANTRI_STAGING_LOCAL: "1", NEXT_PUBLIC_SUPABASE_URL: url }).status, 0);
     }
     const preflight = extra => spawnSync(process.execPath, ["scripts/preflight-rilis.cjs"], { env: { ...env, ...extra }, encoding: "utf8" }).status;
-    const dummy = { NEXT_PUBLIC_SUPABASE_URL: "https://qa-dummy.supabase.co", NEXT_PUBLIC_SUPABASE_ANON_KEY: "sb_publishable_dummy" };
-    assert.equal(preflight(dummy), 0);
-    assert.notEqual(preflight({}), 0);
-    assert.notEqual(preflight({ ...dummy, SANTRI_STAGING_LOCAL: "1" }), 0);
-    assert.notEqual(preflight({ ...dummy, NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY: "dummy-do-not-expose" }), 0);
-    assert.notEqual(preflight({ ...dummy, NEXT_PUBLIC_SUPABASE_ANON_KEY: "sb_secret_dummy" }), 0);
+    const project = "abcdefghijklmnopqrst";
+    const sample = { NEXT_PUBLIC_SUPABASE_URL: `https://${project}.supabase.co`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "sb_publishable_12345678901234567890" };
+    const jwt = (role, ref = project, exp = Math.floor(Date.now()/1000) + 3600) =>
+      [Buffer.from(JSON.stringify({ alg: "HS256", typ:"JWT" })).toString("base64url"),
+        Buffer.from(JSON.stringify({ role, ref, exp })).toString("base64url"), "x".repeat(43)].join(".");
+    assert.equal(preflight(sample), 0);
+    assert.equal(preflight({ ...sample, NEXT_PUBLIC_SUPABASE_ANON_KEY: jwt("anon") }), 0);
+    for (const extra of [
+      {}, { ...sample, SANTRI_STAGING_LOCAL: "1" },
+      { ...sample, NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY: "example" },
+      { ...sample, NEXT_PUBLIC_SUPABASE_SECRET_KEY: "example" },
+      { ...sample, NEXT_PUBLIC_SUPABASE_ANON_KEY: "sb_secret_example" },
+      { ...sample, NEXT_PUBLIC_SUPABASE_ANON_KEY: "sb_publishable_dummy" },
+      { ...sample, NEXT_PUBLIC_SUPABASE_URL: "https://stage4-qa.supabase.co" },
+      { ...sample, NEXT_PUBLIC_SUPABASE_ANON_KEY: jwt("service_role") },
+      { ...sample, NEXT_PUBLIC_SUPABASE_ANON_KEY: jwt("anon", "zyxwvutsrqponmlkjihg") },
+      { ...sample, NEXT_PUBLIC_SUPABASE_ANON_KEY: jwt("anon", project, 1) },
+      { ...sample, NEXT_PUBLIC_SUPABASE_ANON_KEY: "x." + jwt("anon").split(".")[1] },
+    ]) assert.notEqual(preflight(extra), 0);
+    assert.match(require("../package.json").scripts.deploy, /^npm run preflight:release && /);
     console.log("PASS: CSP produksi tetap, loopback opt-in, hosted/path/credential invalid ditolak; gate bentuk konfigurasi rilis.");
   } finally { if (fs.existsSync(out)) fs.unlinkSync(out); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

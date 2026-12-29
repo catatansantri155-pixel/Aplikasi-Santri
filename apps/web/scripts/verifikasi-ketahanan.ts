@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { denganBatasWaktu, fetchTerbatas } from "../src/lib/jaringan";
 import { periksaProfilLogin } from "../src/lib/sesi";
-import { simpanSetoran } from "../src/lib/data/hifzh";
+import { saringanKelasModulSaya } from "../src/lib/data/santri";
+import { simpanSetoran, ambilDaftarSantri } from "../src/lib/data/hifzh";
 import type { SetoranBaru } from "../src/lib/data/hifzh";
 
 async function main() {
@@ -33,6 +34,7 @@ async function main() {
   let id = "akun-a", token = "token-a", sessionAda = true, peran = "pengajar_hifzh";
   let mode = "", authCalls = 0, profilCalls = 0, tahan: Promise<void> | null = null;
   let baris: Record<string, unknown> | null = null, insertCalls=0;
+  let scopeRows = ["kelas-1"], santriReads = 0, scopeFilter: string[] | undefined;
   const client = {
     auth: {
       getSession: async () => ({data:{session:sessionAda ? {user:{id},access_token:token} : null},error:null}),
@@ -55,6 +57,21 @@ async function main() {
         },
       };
       if(table==="wali_santri") return { select(){return this;}, eq:async()=>({data:[],error:null}) };
+      if(table==="pengajar_kelas") return {
+        select(){return this;}, eq(){return this;},
+        in: async () => mode === "scope-missing"
+          ? { data:null, error:{code:"PGRST205"} }
+          : mode === "scope-offline"
+            ? {data:null,error:{code:"503"}}
+            : {data:scopeRows.map(kelas_id=>({kelas_id})),error:null},
+      };
+      if(table==="santri") {
+        santriReads++;
+        return {select(){return this;},eq(){return this;},order(){return this;},
+          in(_column:string, values:string[]){scopeFilter=values; return this;},
+          range:async()=>({data:[{id:"p1",nama:"Fiksi 1",kelas_id:"kelas-1",kelas:{tingkat:1}},
+                                 {id:"p2",nama:"Fiksi 2",kelas_id:"kelas-2",kelas:{tingkat:2}}],error:null,count:2})};
+      }
       if(table==="hifzh_setoran") return {
         insert: async (payload: Record<string, unknown>) => {
           insertCalls++;
@@ -118,6 +135,24 @@ async function main() {
   await assert.rejects(()=>simpanSetoran({...input,halaman:2},uuid),/belum dapat dikonfirmasi/);
   assert.equal((baris as Record<string, unknown> | null)?.halaman,1);
   lulus("Respons simpan hilang: retry UUID yang sama tidak menduplikasi atau menimpa setoran");
-  console.log("TOTAL",cek,"pemeriksaan P3 lulus");
+  peran="pengajar_hifzh";
+  for (const galat of ["auth-gagal","profil-gagal","profil-kosong","scope-missing","scope-offline"]) {
+    mode=galat;
+    await assert.rejects(()=>saringanKelasModulSaya("pengajar_hifzh"));
+    await assert.rejects(()=>ambilDaftarSantri(), /Data Hifzh belum dapat dimuat/);
+    assert.equal(santriReads,0, "Jangan baca daftar saat cakupan akses belum terverifikasi");
+  }
+  mode="";
+  scopeRows=[];
+  assert.deepEqual(await saringanKelasModulSaya("pengajar_hifzh"),new Set());
+  assert.deepEqual((await ambilDaftarSantri()).data,[]);
+  assert.equal(santriReads,0);
+  scopeRows=["kelas-1"];
+  assert.deepEqual((await ambilDaftarSantri()).data.map(x=>x.id),["p1"]);
+  assert.deepEqual(scopeFilter,["kelas-1"]);
+  peran="admin";
+  assert.equal(await saringanKelasModulSaya("pengajar_hifzh"),null);
+  console.log("PASS P5: Auth/profil/tautan gagal (termasuk migrasi belum ada) ditolak; tanpa kelas kosong; filter query dan hasil; admin tetap dapat membaca.");
+  console.log("TOTAL",cek,"pemeriksaan P3 dan regresi cakupan kelas P5 lulus");
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

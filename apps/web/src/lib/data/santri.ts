@@ -94,62 +94,45 @@ const PILIHAN_SANTRI =
   "id, nama, nama_ayah_wali, kelas_id, nis, status_aktif, kelas:kelas_id ( id, tingkat, nama )";
 
 /**
- * Saringan kelas tautan saya untuk satu modul (penautan
- * pengajar-kelas 21 Des 2026): himpunan id kelas yang boleh saya
- * isi untuk peran modul itu, atau null bila tanpa saringan
- * (admin, mode contoh, atau tabel pengajar_kelas belum ada —
- * deploy sebelum migrasi tidak boleh mengunci aplikasi).
- * Pengajar tanpa tautan untuk peran itu: himpunan kosong.
- * Kegagalan membaca profil/tautan FAIL-CLOSED (himpunan kosong):
- * pemilih tidak boleh menampilkan santri kelas lain hanya karena
- * saringan gagal dimuat (audit fungsional 27 Des 2026).
+ * Cakupan kelas per modul: null hanya untuk admin atau mode contoh.
+ * Set kosong berarti akun memang tidak memiliki tautan untuk modul.
+ * Kegagalan Auth, profil, atau migrasi tidak dianggap daftar kosong
+ * maupun akses tak terbatas: pemanggil menampilkan galat & coba lagi.
  */
 export async function saringanKelasModulSaya(
   peranModul: PeranTautanKelas | readonly PeranTautanKelas[],
 ): Promise<Set<string> | null> {
   if (!supabaseTerhubung()) return null;
-  try {
-    const supabase = buatKlienBrowser();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return new Set();
-    const profil = await supabase
-      .from("profiles")
-      .select("peran, peran_tambahan")
-      .eq("id", user.id)
-      .maybeSingle();
-    const barisProfil = profil.data as {
-      peran: string;
-      peran_tambahan: string[] | null;
-    } | null;
-    if (!barisProfil) return new Set();
-    const semuaPeran = [
-      barisProfil.peran,
-      ...(barisProfil.peran_tambahan ?? []),
-    ];
-    if (semuaPeran.includes("admin")) return null;
-    const peranDicari = (
-      Array.isArray(peranModul) ? peranModul : [peranModul]
-    ).filter((peran) => semuaPeran.includes(peran));
-    if (peranDicari.length === 0) return new Set();
-    const tautan = await supabase
-      .from("pengajar_kelas")
-      .select("kelas_id")
-      .eq("profile_id", user.id)
-      .in("peran", peranDicari);
-    if (tautan.error) {
-      // Tabel belum ada (deploy sebelum migrasi): jangan kunci.
-      // Galat lain: fail-closed, jangan tampilkan semua santri.
-      const kode = (tautan.error as { code?: string }).code;
-      return kode === "PGRST205" || kode === "42P01" ? null : new Set();
-    }
-    return new Set(
-      (tautan.data as { kelas_id: string }[]).map((b) => b.kelas_id),
-    );
-  } catch {
-    return new Set();
+  const supabase = buatKlienBrowser();
+  const { data: { user }, error: galatAuth } = await supabase.auth.getUser();
+  if (galatAuth || !user) throw new Error("Sesi akun belum dapat diperiksa. Coba lagi.");
+  const profil = await supabase
+    .from("profiles")
+    .select("peran, peran_tambahan")
+    .eq("id", user.id)
+    .maybeSingle();
+  const barisProfil = profil.data as {
+    peran: string;
+    peran_tambahan: string[] | null;
+  } | null;
+  if (profil.error || !barisProfil) {
+    throw new Error("Profil dan hak akses kelas belum dapat diperiksa. Coba lagi.");
   }
+  const semuaPeran = [barisProfil.peran, ...(barisProfil.peran_tambahan ?? [])];
+  if (semuaPeran.includes("admin")) return null;
+  const peranDicari = (
+    Array.isArray(peranModul) ? peranModul : [peranModul]
+  ).filter((peran) => semuaPeran.includes(peran));
+  if (peranDicari.length === 0) return new Set();
+  const tautan = await supabase
+    .from("pengajar_kelas")
+    .select("kelas_id")
+    .eq("profile_id", user.id)
+    .in("peran", peranDicari);
+  if (tautan.error || !tautan.data) {
+    throw new Error("Hak akses kelas belum dapat dimuat. Coba lagi atau hubungi admin.");
+  }
+  return new Set((tautan.data as { kelas_id: string }[]).map((b) => b.kelas_id));
 }
 
 /**

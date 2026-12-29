@@ -201,6 +201,10 @@ async function main() {
       send(status,{error:status===500?"Unexpected local error":e.message,code});
     }finally{active--;}
   });
+  // Embedded SQL serializes each cohort; keep local HTTP connections alive
+  // longer than a queued batch so idle socket expiry cannot masquerade as a DB failure.
+  server.keepAliveTimeout=70_000;
+  server.headersTimeout=75_000;
   await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve);});
   const base="http://127.0.0.1:"+server.address().port;
   async function request(path,{method="GET",token,b,expect=200}={}){
