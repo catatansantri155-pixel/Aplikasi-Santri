@@ -154,3 +154,9 @@
   .subject, .subject:last-child { padding: 12px; background: var(--permukaan); border: 1px solid var(--ui-card-border); border-radius: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .help summary svg { transition: none; } }
+
+@media (max-width:767px) {
+ .recordHead .badge:is(:global(.lencana--hadir),:global(.lencana--telat),:global(.lencana--sakit),:global(.lencana--izin),:global(.lencana--alpa)) {
+   justify-self:end; align-self:center; white-space:nowrap;
+ }
+}
