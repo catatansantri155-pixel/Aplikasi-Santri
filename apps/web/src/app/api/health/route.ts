@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 export function GET() {
   return Response.json(
-    { status: "ok", service: "web", scope: "liveness-only" },
+    { status: "ok", service: "web", scope: "liveness-only", release: "p5-2026-12-29" },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

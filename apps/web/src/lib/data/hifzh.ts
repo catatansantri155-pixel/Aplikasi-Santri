@@ -360,21 +360,22 @@ export async function ambilDaftarSantri(): Promise<HasilMuat<SantriRingkas[]>> {
   }
   try {
     const supabase = buatKlienBrowser();
-    const data = await semuaBaris<Record<string, unknown>>(() =>
-      supabase
+    const kelasModul = await saringanKelasModulSaya("pengajar_hifzh");
+    if (kelasModul?.size === 0) return { sumber: "supabase", data: [] };
+    const data = await semuaBaris<Record<string, unknown>>(() => {
+      let query = supabase
         .from("santri")
         .select("id,nama,kelas_id,kelas:kelas_id(tingkat)", { count: "exact" })
-        .eq("status_aktif", true)
-        .order("nama")
-        .order("id"),
-    );
+        .eq("status_aktif", true);
+      if (kelasModul && kelasModul.size <= 50) query = query.in("kelas_id", [...kelasModul]);
+      return query.order("nama").order("id");
+    });
     const baris = (data ?? []) as unknown as Array<{
       id: string;
       nama: string;
       kelas_id: string;
       kelas: { tingkat: number } | null;
     }>;
-    const kelasModul = await saringanKelasModulSaya("pengajar_hifzh");
     return {
       sumber: "supabase",
       data: baris

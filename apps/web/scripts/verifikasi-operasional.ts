@@ -7,7 +7,7 @@ async function main(){
   const health=GET();
   assert.equal(health.status,200);
   assert.equal(health.headers.get("cache-control"),"no-store");
-  assert.deepEqual(await health.json(),{status:"ok",service:"web",scope:"liveness-only"});
+  assert.deepEqual(await health.json(),{status:"ok",service:"web",scope:"liveness-only",release:"p5-2026-12-29"});
   assert.equal(batasWaktuSupabase("https://fixture.invalid/auth/v1/user"),12000);
   assert.equal(batasWaktuSupabase(new URL("https://fixture.invalid/storage/v1/object")),60000);
   assert.equal(batasWaktuSupabase(new Request("https://fixture.invalid/rest/v1/kehadiran")),25000);
