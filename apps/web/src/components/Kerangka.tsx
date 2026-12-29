@@ -60,15 +60,14 @@ export default function Kerangka({ children }: { children: ReactNode }) {
       <a className="lewati-konten" href="#konten">
         Lewati ke konten
       </a>
-      <aside className="sidebar">
+      <aside className="sidebar sidebar-rapi">
         <div className="sidebar-merek">
-          <Logo ukuran={36} />
+          <Logo ukuran={30} />
           <span className="sidebar-merek-teks">
             <span className="sidebar-merek-nama">Monitoring Santri</span>
             <span className="sidebar-merek-sub">Marhalah Wustha</span>
           </span>
         </div>
-        <p className="sidebar-keterangan">RUANG KERJA</p>
         <nav
           data-panduan="navigasi-pc"
           className="nav-samping"
@@ -76,7 +75,9 @@ export default function Kerangka({ children }: { children: ReactNode }) {
         >
           <NavTautan />
         </nav>
-        <InfoPengguna varian="samping" />
+        <div className="sidebar-footer">
+          <InfoPengguna varian="samping" />
+        </div>
       </aside>
 
       <div className="kolom-utama">

@@ -1,0 +1,278 @@
+/* Sidebar PC ringkas; ikon navigasi bawah HP mengikuti gaya yang sama.
+   Seluruh aturan dibatasi pada kerangka, bukan konten / autentikasi. */
+.kerangka[data-halaman] .sidebar.sidebar-rapi {
+  --sidebar-fill: #f2f5f4;
+  --sidebar-search: #e6ece9;
+  --sidebar-hover: #e9efec;
+  --sidebar-ink: #263b37;
+  --sidebar-muted: #62726e;
+  --sidebar-accent: #15625d;
+  --sidebar-selected: #fff;
+  --sidebar-edge: #dce5e1;
+  --sidebar-shadow: 0 2px 4px #263d3520;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px 12px 12px;
+  color: var(--sidebar-ink);
+  background: var(--sidebar-fill);
+  border: 0;
+  border-inline-end: 1px solid var(--sidebar-edge);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+[data-tema="gelap"] .kerangka[data-halaman] .sidebar.sidebar-rapi {
+  --sidebar-fill: #172322;
+  --sidebar-search: #22312e;
+  --sidebar-hover: #243633;
+  --sidebar-ink: #e9f0ed;
+  --sidebar-muted: #a6b8b2;
+  --sidebar-accent: #95d9cd;
+  --sidebar-selected: #2c423d;
+  --sidebar-edge: #31423e;
+  --sidebar-shadow: 0 2px 5px #0003;
+}
+.sidebar-rapi .sidebar-merek {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 7px;
+  margin: 0 0 19px;
+}
+.sidebar-rapi .sidebar-merek-teks {
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+.sidebar-rapi .sidebar-merek-nama {
+  color: var(--sidebar-ink);
+  font-size: calc(13px * var(--skala-teks,1));
+  font-weight: 700;
+  letter-spacing: -.025em;
+  line-height: 1.25;
+}
+.sidebar-rapi .sidebar-merek-sub {
+  font-size: calc(10.5px * var(--skala-teks,1));
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--sidebar-muted);
+}
+.kerangka[data-halaman] .sidebar-rapi .nav-samping {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 10px;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.sidebar-rapi .sidebar-pencarian {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+  min-height: 37px;
+  margin: 0 1px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--sidebar-muted);
+  background: var(--sidebar-search);
+}
+.sidebar-rapi .sidebar-pencarian:focus-within {
+  border-color: var(--sidebar-accent);
+}
+.sidebar-rapi .sidebar-pencarian > svg {
+  flex-shrink: 0;
+}
+.kerangka[data-halaman] .sidebar-rapi .sidebar-pencarian input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--sidebar-ink);
+  font: inherit;
+  font-size: calc(12px * var(--skala-teks,1));
+  line-height: 1.45;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.sidebar-rapi .sidebar-pencarian input::placeholder { color: var(--sidebar-muted); }
+.sidebar-rapi .sidebar-pencarian input::-webkit-search-cancel-button { display: none; }
+.sidebar-rapi .sidebar-pencarian button {
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: var(--sidebar-muted);
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+}
+.sidebar-rapi .sidebar-pencarian button:hover { background: var(--sidebar-hover); }
+.sidebar-rapi .sidebar-daftar {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sidebar-edge) transparent;
+  padding: 3px 2px 12px;
+}
+.sidebar-rapi .sidebar-kelompok {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.sidebar-rapi .sidebar-kelompok + .sidebar-kelompok {
+  border-top: 1px solid var(--sidebar-edge);
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.sidebar-rapi .sidebar-judul-kelompok {
+  margin: 1px 9px 5px;
+  font-size: calc(10.5px * var(--skala-teks,1));
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: .01em;
+  color: var(--sidebar-muted);
+}
+.kerangka[data-halaman] .sidebar-rapi .nav-tautan {
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sidebar-ink);
+  box-shadow: none;
+  font-size: calc(12.5px * var(--skala-teks,1));
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -.01em;
+  text-decoration: none;
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+.sidebar-rapi .nav-tautan-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kerangka[data-halaman] .sidebar-rapi .nav-tautan .nav-ikon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 19px;
+  color: var(--sidebar-muted);
+}
+.sidebar-rapi .nav-ikon svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.85;
+}
+.kerangka[data-halaman] .sidebar-rapi .nav-tautan:hover {
+  background: var(--sidebar-hover);
+  color: var(--sidebar-ink);
+}
+.kerangka[data-halaman] .sidebar-rapi .nav-tautan--aktif {
+  background: var(--sidebar-selected);
+  color: var(--sidebar-accent);
+  font-weight: 600;
+  border-color: var(--sidebar-edge);
+  box-shadow: var(--sidebar-shadow);
+}
+.kerangka[data-halaman] .sidebar-rapi .nav-tautan--aktif .nav-ikon {
+  color: var(--sidebar-accent);
+}
+.sidebar-rapi .nav-tautan--aktif::before {
+  content: "";
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: 0;
+  width: 2px;
+  border-radius: 5px;
+  background: var(--sidebar-accent);
+}
+.sidebar-rapi .sidebar-hasil-kosong {
+  margin: 8px 7px;
+  color: var(--sidebar-muted);
+  font-size: calc(12px * var(--skala-teks,1));
+  line-height: 1.5;
+}
+.sidebar-rapi .sidebar-footer {
+  flex: 0 0 auto;
+  min-width: 0;
+  border-top: 1px solid var(--sidebar-edge);
+  padding-top: 9px;
+  margin-top: 5px;
+}
+.kerangka[data-halaman] .sidebar-rapi .info-pengguna-samping {
+  min-width: 0;
+  border: 0;
+  border-radius: 7px;
+  padding: 8px 5px;
+  margin: 0;
+  gap: 9px;
+  color: var(--sidebar-ink);
+  background: transparent;
+}
+.kerangka[data-halaman] .sidebar-rapi .info-pengguna-samping:hover,
+.kerangka[data-halaman] .sidebar-rapi .info-pengguna-samping[aria-current="page"] {
+  background: var(--sidebar-selected);
+}
+.sidebar-rapi .info-pengguna-nama {
+  color: var(--sidebar-ink);
+  font-size: calc(11.5px * var(--skala-teks,1));
+  font-weight: 600;
+  line-height: 1.35;
+}
+.sidebar-rapi .info-pengguna-peran {
+  color: var(--sidebar-muted);
+  font-size: calc(10.5px * var(--skala-teks,1));
+  line-height: 1.3;
+}
+.sidebar-rapi .sidebar-footer select {
+  max-width: 100%;
+  min-width: 0;
+  color: var(--sidebar-ink);
+  background: var(--sidebar-selected);
+  border: 1px solid var(--sidebar-edge);
+  border-radius: 7px;
+}
+
+/* PC tetap memakai lebar kerangka lama agar modul tidak bergeser. */
+@media (min-width: 1024px) {
+  .kerangka[data-halaman] .sidebar.sidebar-rapi {
+    display: flex;
+    width: var(--lebar-sidebar);
+    flex: 0 0 var(--lebar-sidebar);
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+  }
+}
+
+/* HP: hanya ketebalan bentuk ikon. Tidak mengubah label, ukuran slot,
+   warna aktif, posisi, header, atau susunan navigasi per peran. */
+@media (max-width: 1023px) {
+  .kerangka[data-halaman] .sidebar.sidebar-rapi { display: none; }
+  .kerangka[data-halaman] .nav-bawah .nav-slot .nav-ikon svg {
+    stroke-width: 1.65;
+  }
+}
