@@ -27,3 +27,21 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://stage4-qa.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: stage4-dummy-key
+      - name: Pasang Chromium untuk uji lokal
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Uji kedipan halaman (Auth/REST dummy)
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://stage4-qa.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: stage4-dummy-key
+          QA_DUMMY_BUILD: '1'
+        run: |
+          npm start -- --hostname 127.0.0.1 --port 3188 > /tmp/santri-transisi.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 50); do
+            if curl -fsS http://127.0.0.1:3188/login > /dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/uji-transisi-browser-lokal.cjs
