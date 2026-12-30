@@ -1,0 +1,238 @@
+/* Satu resep Liquid Glass untuk login dan seluruh kerangka aplikasi.
+   Token berasal dari akses-kaca.css; autentikasi mempertahankan warna,
+   blur, ilustrasi, ukuran, dan alur yang sudah disetujui.
+   Khusus presentasi: tanpa pola bulat, gambar tambahan, animasi latar,
+   perubahan grid, navigasi, data, status semantik, atau hak akses. */
+:root {
+  --liquid-ink: #163b32;
+  --liquid-muted: #44635a;
+  --liquid-panel: linear-gradient(155deg, #fcfefdd9, #eff6f0c7);
+  --liquid-input: #ffffffbb;
+  --liquid-input-edge: #bdcfc6;
+  --liquid-rim: #ffffffda;
+  --liquid-base: #b6cfc2;
+  --liquid-blur: blur(26px) saturate(135%);
+  --liquid-solid: #f6fbf7;
+  --liquid-surface: #fcfefde6;
+  --liquid-edge: #c7d8ce;
+  --liquid-neutral: #e8f1eb;
+  --liquid-canvas: linear-gradient(125deg, #d7e9df 0%, #f0f6ed 48%, #e3eee6 100%);
+  --liquid-highlight: #ffffffa6;
+  --liquid-shadow: 0 5px 18px -10px #163b3238;
+  --liquid-float-shadow: 0 12px 32px -13px #163b324d;
+  --liquid-active: linear-gradient(155deg, #e6f2eb, #d9e8df);
+  --liquid-active-text: #155c5b;
+  --liquid-active-edge: #b4cdbf;
+}
+html[data-tema="gelap"] {
+  --liquid-ink: #e1eee4;
+  --liquid-muted: #c0d2c9;
+  --liquid-panel: linear-gradient(155deg, #192e28dc, #11261ed3);
+  --liquid-input: #0d211bbf;
+  --liquid-input-edge: #577768;
+  --liquid-rim: #96b2a34d;
+  --liquid-base: #213e36;
+  --liquid-solid: #172c24;
+  --liquid-surface: #192e28e8;
+  --liquid-edge: #3d5b50;
+  --liquid-neutral: #223a31;
+  --liquid-canvas: linear-gradient(125deg, #213e36 0%, #10231c 48%, #1b342a 100%);
+  --liquid-highlight: #ffffff16;
+  --liquid-shadow: 0 5px 18px -10px #0008;
+  --liquid-float-shadow: 0 12px 32px -13px #000b;
+  --liquid-active: linear-gradient(155deg, #36584c, #233e34);
+  --liquid-active-text: #d9f5ef;
+  --liquid-active-edge: #577768;
+}
+
+/* Token yang digunakan semua CSS module, grafik, form inline, kartu,
+   tabel dan filter. --permukaan tetap berupa warna (bukan gradient)
+   agar penggunaan color-mix, SVG dan kontrol native tetap valid. */
+.kerangka[data-halaman],
+.layar-muat-akses {
+  --latar: var(--liquid-solid);
+  --permukaan: var(--liquid-surface);
+  --teks: var(--liquid-ink);
+  --teks-redup: var(--liquid-muted);
+  --garis: var(--liquid-edge);
+  --masukan: var(--liquid-input-edge);
+  --redup: var(--liquid-neutral);
+  --ui-card-border: var(--liquid-edge);
+  --ui-card-fill: var(--liquid-panel);
+  --ui-accent: #155c5b;
+  --ui-accent-strong: #104e50;
+  --ui-accent-soft: #e0eee7;
+  --ui-primary: #155c5b;
+  --hijau-kop: var(--ui-accent);
+  --hijau-gelap: var(--ui-accent-strong);
+  --hijau-muda: var(--ui-accent-soft);
+  --hijau-logo: #216f65;
+  --kaca: var(--liquid-panel);
+  --kaca-tepi: var(--liquid-rim);
+  --kaca-sorot: var(--liquid-highlight);
+  --kaca-buram: var(--liquid-blur);
+  --bayang: var(--liquid-shadow);
+  --bayang-halus: var(--liquid-shadow);
+  --bayang-apung: var(--liquid-float-shadow);
+  --bayang-pil: var(--liquid-float-shadow);
+  --liquid-menu: var(--liquid-solid);
+  --liquid-menu-ink: var(--liquid-ink);
+  --liquid-menu-edge: var(--liquid-edge);
+  --liquid-menu-hover: var(--liquid-neutral);
+  --liquid-menu-active: var(--liquid-active-text);
+  --liquid-menu-muted: var(--liquid-muted);
+  color: var(--teks);
+  background: var(--liquid-canvas);
+  color-scheme: light;
+}
+html[data-tema="gelap"] :is(.kerangka[data-halaman], .layar-muat-akses) {
+  --ui-card-border: var(--liquid-edge);
+  --ui-card-fill: var(--liquid-panel);
+  --ui-accent: #a6d9d2;
+  --ui-accent-strong: #d9f5ef;
+  --ui-accent-soft: #25473d;
+  --hijau-logo: #a6d9d2;
+  --teks-di-primer: #11261e;
+  color-scheme: dark;
+}
+
+/* Latar satu hamparan gradasi, bukan lapisan bulatan dekoratif.
+   Kolom utama Beranda PC sebelumnya memiliki latar solid terpisah. */
+.kerangka[data-halaman] .kolom-utama,
+.kerangka[data-halaman="beranda"] .kolom-utama,
+.kerangka[data-halaman] .konten {
+  background: transparent;
+}
+
+/* Chrome hanya mengganti permukaan: posisi sticky, kapsul HP, ukuran
+   slot, sidebar PC, breakpoint dan ruang aman tidak diubah. */
+.kerangka[data-halaman] :is(.bilah-aplikasi, .kepala, .bilah-simpan, .bilah-aksi),
+.kerangka[data-halaman] .sidebar.sidebar-rapi,
+.kerangka[data-halaman] .nav-bawah,
+html[data-tema="gelap"] .kerangka[data-halaman] .nav-bawah {
+  background: var(--liquid-panel);
+  border-color: var(--liquid-rim);
+  -webkit-backdrop-filter: var(--liquid-blur);
+  backdrop-filter: var(--liquid-blur);
+  box-shadow: inset 0 1px 0 var(--liquid-highlight), var(--liquid-float-shadow);
+}
+.kerangka[data-halaman] .sidebar.sidebar-rapi,
+html[data-tema="gelap"] .kerangka[data-halaman] .sidebar.sidebar-rapi {
+  --sidebar-fill: var(--liquid-panel);
+  --sidebar-search: var(--liquid-input);
+  --sidebar-hover: var(--liquid-neutral);
+  --sidebar-ink: var(--liquid-ink);
+  --sidebar-muted: var(--liquid-muted);
+  --sidebar-accent: var(--ui-accent);
+  --sidebar-selected: var(--liquid-active);
+  --sidebar-edge: var(--liquid-edge);
+  --sidebar-shadow: inset 0 1px 0 var(--liquid-highlight), var(--liquid-shadow);
+  border-inline-end-color: var(--liquid-edge);
+}
+.kerangka[data-halaman] .sidebar-rapi .sidebar-footer select {
+  background: var(--liquid-solid);
+}
+.kerangka[data-halaman] .nav-bawah .nav-slot,
+html[data-tema="gelap"] .kerangka[data-halaman] .nav-bawah .nav-slot {
+  color: var(--liquid-muted);
+}
+.kerangka[data-halaman] .nav-bawah :is(.nav-slot--aktif, .nav-slot:active, .nav-slot:focus-visible),
+html[data-tema="gelap"] .kerangka[data-halaman] .nav-bawah :is(.nav-slot--aktif, .nav-slot:active, .nav-slot:focus-visible) {
+  background: var(--liquid-active);
+  color: var(--liquid-active-text);
+  border-color: var(--liquid-active-edge);
+  box-shadow: inset 0 1px 0 var(--liquid-highlight);
+}
+
+/* Kartu dan panel operasional tetap pada ukuran, padding
+   dan struktur sebelumnya. Card interaktif menggunakan alpha + tepi
+   kaca tanpa filter bersarang: backdrop-filter dapat menjebak popup,
+   mengubah stacking context dan membebani HP saat scroll. Panel
+   statis boleh memakai blur, tetapi tidak setiap baris atau input. */
+.kerangka[data-halaman] .konten :is(
+  .kartu, .kartu-stat, .kartu-akun, .kartu-semester, .kartu-samping,
+  .kartu-penilaian, .kartu-profil, .daftar-kartu, .daftar-ringkas,
+  .izin-panel, .pondok-kartu, .izin-item, .admin-panel-v2,
+  .akun-profil-v2, .akun-pengaturan-v2, .akun-detail-v3,
+  .aktivitas-panel, .informasi-kartu
+),
+.kerangka[data-halaman]:not([data-halaman="beranda"]) .konten :is(
+  .kartu, .kartu-stat, .kartu-akun, .kartu-samping, .kartu-penilaian,
+  .daftar-kartu, .izin-panel, .pondok-kartu, .izin-item, .kartu-profil
+),
+html[data-tema="gelap"] .kerangka[data-halaman] .konten .izin-panel {
+  background: var(--liquid-panel);
+  border-color: var(--liquid-edge);
+  box-shadow: inset 0 1px 0 var(--liquid-highlight), var(--liquid-shadow);
+}
+.kerangka[data-halaman] .konten :is(.kartu,.daftar-kartu,.izin-panel,.pondok-kartu,.admin-panel-v2):not(:has(input,select,textarea,button,a[href],details,[role="dialog"])) {
+  -webkit-backdrop-filter: blur(12px) saturate(115%);
+  backdrop-filter: blur(12px) saturate(115%);
+}
+/* Dropdown, menu native/read-only dan status tetap mengikuti semantik;
+   input biasa menggunakan warna isian login, tanpa opacity pada teks. */
+.kerangka[data-halaman] :is(
+  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([readonly]),
+  textarea:not([readonly]), select
+) {
+  --permukaan: var(--liquid-input);
+  accent-color: var(--ui-accent);
+}
+.kerangka[data-halaman] select option,
+.kerangka[data-halaman] select optgroup {
+  background: var(--liquid-solid);
+  color: var(--teks);
+}
+.kerangka[data-halaman] .konten input::placeholder,
+.kerangka[data-halaman] .konten textarea::placeholder {
+  color: var(--teks-redup);
+  opacity: 1;
+}
+
+/* Harmonisasi aturan netral gelap lawas yang masih hard-code biru.
+   Warna hadis/grafik, logo, gambar, status hadir/sakit/izin/alpa/telat,
+   lencana nilai, tagihan, peringatan dan tombol bahaya tidak ditimpa. */
+html[data-tema="gelap"] .kerangka[data-halaman] :is(.catatan-pantauan,.kolom-terkunci) {
+  background: var(--liquid-neutral);
+  border-color: var(--liquid-edge);
+  color: var(--teks);
+}
+html[data-tema="gelap"] .kerangka[data-halaman] :is(.avatar-inisial,.lencana--netral,.tombol-kecil,.ikon-lingkaran--hijau) {
+  color: var(--ui-accent-strong);
+}
+html[data-tema="gelap"] .kerangka[data-halaman] .ikon-lingkaran--hijau {
+  background: var(--ui-accent-soft);
+}
+html[data-tema="gelap"] .kerangka[data-halaman] .fitur-bulat {
+  color: var(--teks);
+}
+/* Tur/panel bantuan tetap di dekat area yang disorot; kaca lebih pekat
+   untuk menjaga keterbacaan di atas scrim. */
+.kerangka[data-halaman] .panduan-panel {
+  background: var(--liquid-solid);
+  border-color: var(--liquid-edge);
+  box-shadow: inset 0 1px 0 var(--liquid-highlight), var(--liquid-float-shadow);
+}
+
+/* Fallback solid bila browser tidak mendukung kaca buram. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .kerangka[data-halaman], .layar-muat-akses {
+    --liquid-panel: var(--liquid-solid);
+    --liquid-input: var(--liquid-solid);
+    --liquid-surface: var(--liquid-solid);
+  }
+}
+/* Cetak tetap jelas dan tidak mencetak efek blur; generator PDF/CSV
+   tidak berubah karena merender dokumennya sendiri. */
+@media print {
+  .kerangka[data-halaman] {
+    --liquid-panel: var(--liquid-solid);
+    --liquid-surface: var(--liquid-solid);
+    --liquid-input: var(--liquid-solid);
+    --liquid-blur: none;
+    --liquid-canvas: var(--liquid-solid);
+    --liquid-highlight: transparent;
+    --liquid-shadow: none;
+    --liquid-float-shadow: none;
+  }
+}

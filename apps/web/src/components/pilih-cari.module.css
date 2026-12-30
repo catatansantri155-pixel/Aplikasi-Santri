@@ -47,8 +47,9 @@
 .wadah[data-terbuka="true"] .panah { color: var(--hijau-kop); }
 .wadah[data-disabled="true"] .panah { opacity: .65; }
 
-/* Preserve the requested native-HP dark picker and radio affordance,
-   but align its density, text scale and accent with the application. */
+/* Picker mengikuti tema operasional. Di luar kerangka, fallback lama
+   tetap dipakai (autentikasi/onboarding). Permukaan solid untuk kontras
+   saat panel menutupi teks halaman. */
 .daftar {
   position: absolute;
   z-index: 60;
@@ -63,9 +64,9 @@
   margin: 0;
   padding: 4px 0;
   list-style: none;
-  background: #20312e;
-  color: #f4faf8;
-  border: 1px solid #405651;
+  background: var(--liquid-menu, #20312e);
+  color: var(--liquid-menu-ink, #f4faf8);
+  border: 1px solid var(--liquid-menu-edge, #405651);
   border-radius: 16px;
   box-shadow: 0 12px 26px rgba(6, 24, 17, .26);
   font-family: inherit;
@@ -91,30 +92,30 @@
   -webkit-tap-highlight-color: transparent;
 }
 .opsi > span:first-child { min-width: 0; overflow-wrap: anywhere; }
-.opsi + .opsi { border-top: 1px solid #405651; }
-.sorot { background: #354b45; }
+.opsi + .opsi { border-top: 1px solid var(--liquid-menu-edge, #405651); }
+.sorot { background: var(--liquid-menu-hover, #354b45); }
 .terpilih { font-weight: 600; }
 .radio {
   flex: none;
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 1.5px solid #b9cbc6;
+  border: 1.5px solid var(--liquid-menu-muted, #b9cbc6);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
-.radioTerpilih { border-color: #9fdfcc; }
+.radioTerpilih { border-color: var(--liquid-menu-active, #9fdfcc); }
 .radioTerpilih::after {
   content: "";
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #9fdfcc;
+  background: var(--liquid-menu-active, #9fdfcc);
 }
 .kosong {
   padding: 14px;
-  color: #c3d5cf;
+  color: var(--liquid-menu-muted, #c3d5cf);
   font-size: var(--ui-size-body, calc(14px * var(--skala-teks, 1)));
   font-weight: 400;
   line-height: 1.5;
