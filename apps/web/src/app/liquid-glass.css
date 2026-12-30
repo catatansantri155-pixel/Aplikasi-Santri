@@ -236,3 +236,24 @@ html[data-tema="gelap"] .kerangka[data-halaman] .fitur-bulat {
     --liquid-float-shadow: none;
   }
 }
+
+/* Latar yang pertama kali digambar harus sama dengan kerangka.
+   Matikan cahaya radial lama dari kaca.css, termasuk sela navigasi
+   ketika shell belum terpasang. Tidak mengubah panel autentikasi. */
+html {
+  background-color: var(--liquid-solid);
+}
+body,
+html[data-tema="gelap"] body {
+  background-color: var(--liquid-solid);
+  background-image: var(--liquid-canvas);
+  background-attachment: scroll;
+}
+/* Loading singkat tidak menayangkan tiruan halaman atau indikator kilat. */
+.penanda-muat {
+  flex-direction: column;
+  animation: tampil-muat-akses 120ms ease-out 180ms both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .penanda-muat { animation: none; }
+}
