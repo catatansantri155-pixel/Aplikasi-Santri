@@ -35,6 +35,13 @@ async function main() {
   const loading = render(<LayarMuatAkses />);
   assert.ok(loading.includes('role="status"') && loading.includes("Menyiapkan aplikasi"));
   assert.ok(!loading.includes("<img"), "Loading tanpa logo header");
+  assert.ok(loading.includes('class="layar-muat-indikator"') && !loading.includes('class="putaran"'),
+    "Loader awal hanya menggunakan bilah kecil, bukan lingkaran");
+  const cssMuat = readFileSync("src/app/akses-awal-ui.css", "utf8");
+  const blokMuat = cssMuat.match(/\.layar-muat-akses\s*\{([^}]+)\}/)?.[1] ?? "";
+  assert.match(blokMuat, /background:\s*var\(--latar\)/, "Loader mengikuti latar tema");
+  assert.doesNotMatch(blokMuat, /gradient|box-shadow/, "Loader tanpa bayangan atau gradasi besar");
+
   assert.ok(render(<RangkaHalaman />).includes("rangka-halaman"));
   // Pastikan Beranda tidak lagi membaca sumber riwayat modul.
   const homeRoute = readFileSync("src/app/page.tsx", "utf8");
