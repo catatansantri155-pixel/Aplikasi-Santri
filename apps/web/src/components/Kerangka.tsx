@@ -14,7 +14,7 @@ import Logo from "@/components/Logo";
 import NavTautan from "@/components/NavTautan";
 import LoncengNotifikasi from "@/components/LoncengNotifikasi";
 import NavBawah from "@/components/NavBawah";
-import { LayarMuatAkses } from "@/components/Muat";
+import { LayarMuatAkses, PenandaMuat } from "@/components/Muat";
 import KartuGalat from "@/components/KartuGalat";
 import { supabaseTerhubung } from "@/lib/data/santri";
 import { PESAN_GALAT_SESI } from "@/lib/jaringan";
@@ -33,6 +33,16 @@ const PATH_TANPA_KERANGKA = [
 export default function Kerangka({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
+  // Rilis tidak boleh beralih ke akun/data fiksi bila konfigurasi hilang.
+  // Mode contoh tetap tersedia untuk pengembangan lokal, bukan pengguna PWA.
+  if (process.env.NODE_ENV === "production" && !supabaseTerhubung()) {
+    return (
+      <main className="layar-muat-akses">
+        <KartuGalat pesan="Aplikasi belum dapat terhubung ke layanan. Coba lagi atau hubungi admin." onCobaLagi={() => window.location.reload()} />
+      </main>
+    );
+  }
+
   if (PATH_TANPA_KERANGKA.includes(pathname)) {
     return <>{children}</>;
   }
@@ -40,20 +50,25 @@ export default function Kerangka({ children }: { children: ReactNode }) {
   return <RuangKerja pathname={pathname}>{children}</RuangKerja>;
 }
 
-/** Hanya tutup tampilan saat masuk pertama kali ke ruang kerja.
- *  InfoPengguna tetap menjadi penjaga sesi dan pengarah halaman.
- *  Komponen data boleh memuat secara paralel seperti sebelumnya, tetapi
- *  tidak terlihat/terfokus sebelum hasil sesi awal diketahui. */
+/** Jangan buka isi rute baru sebelum sesi rute itu terverifikasi.
+ *  Pada perpindahan biasa, navigasi yang sudah sah tetap terlihat;
+ *  hanya area konten menampilkan indikator netral. Hasil sesi gagal
+ *  atau tanpa profil menutup kerangka (InfoPengguna mengarah ke login).
+ */
 function RuangKerja({ pathname, children }: { pathname: string; children: ReactNode }) {
-  const [statusAwal, setStatusAwal] = useState<"periksa" | "siap" | "gagal">(
-    supabaseTerhubung() ? "periksa" : "siap",
-  );
+  const modeContoh = !supabaseTerhubung();
+  const [hasilSesi, setHasilSesi] = useState<{
+    pathname: string;
+    status: StatusProfil["status"] | "periksa";
+  }>({ pathname, status: "periksa" });
   const laporStatusSesi = useCallback((status: StatusProfil["status"]) => {
-    setStatusAwal((lama) =>
-      lama === "siap" ? lama : status === "siap" ? "siap" : status === "gagal" ? "gagal" : "periksa",
-    );
-  }, []);
+    setHasilSesi({ pathname, status });
+  }, [pathname]);
+  const statusAwal = modeContoh ? "siap" : hasilSesi.status === "siap" ? "siap" :
+    hasilSesi.pathname === pathname && hasilSesi.status === "gagal" ? "gagal" : "periksa";
   const tampak = statusAwal === "siap";
+  const kontenSiap = modeContoh ||
+    (hasilSesi.pathname === pathname && hasilSesi.status === "siap");
   const halaman = pathname.split("/")[1] || "beranda";
   const namaHalaman: Record<string, string> = {
     beranda: "Beranda",
@@ -136,7 +151,7 @@ function RuangKerja({ pathname, children }: { pathname: string; children: ReactN
             <LoncengNotifikasi />
           </header>
           <main className="konten" id="konten" tabIndex={-1}>
-            {children}
+            {kontenSiap ? children : tampak ? <PenandaMuat teks="Memeriksa akses…" /> : null}
           </main>
 
           <nav
