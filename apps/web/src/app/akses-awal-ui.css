@@ -1,35 +1,51 @@
 /* Tahap akses awal: hanya loading, gerbang pasang, sambutan, dan tur.
    Jangan ubah desain formulir autentikasi atau Beranda yang disetujui. */
+body:has(.layar-muat-akses) { background-image: none; }
 .layar-muat-akses {
   min-height: 100svh;
   display: grid;
   place-items: center;
   padding: 24px;
-  background: radial-gradient(ellipse at 50% 30%, var(--hijau-muda), transparent 64%), var(--latar);
+  background: var(--latar);
   box-sizing: border-box;
 }
 .layar-muat-kartu {
   display: grid;
   justify-items: center;
-  gap: 14px;
-  padding: 22px 24px;
+  gap: 10px;
+  padding: 12px;
+  /* Jangan menampilkan indikator yang hanya muncul sekejap. */
+  animation: tampil-muat-akses 160ms ease-out 180ms both;
   text-align: center;
   color: var(--teks-redup);
   font-size: calc(13px * var(--skala-teks, 1));
   font-weight: 500;
 }
+/* Bilah kecil, tanpa lingkaran, bayangan atau kartu placeholder. */
 .layar-muat-indikator {
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  border-radius: 16px;
-  background: var(--permukaan);
-  border: 1px solid var(--garis);
-  color: var(--hijau-kop);
-  box-shadow: 0 6px 20px #103c3209;
+  display: block;
+  width: 72px;
+  height: 3px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--garis);
 }
-.layar-muat-indikator .putaran { border-width: 2px; }
+.layar-muat-indikator > span {
+  display: block;
+  width: 35%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--hijau-kop);
+  animation: gerak-muat-akses 1s ease-in-out infinite alternate;
+}
+@keyframes tampil-muat-akses {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes gerak-muat-akses {
+  from { transform: translateX(0); }
+  to { transform: translateX(185%); }
+}
 .rangka-halaman { display: grid; gap: 12px; max-width: 100%; }
 .rangka-halaman > .rangka { margin-bottom: 0 !important; max-width: 100%; }
 .rangka-halaman > .kartu, .rangka-halaman > .daftar-kartu {
@@ -92,7 +108,7 @@
   .pwa-akses-awal .pwa-ilustrasi { max-height: 150px; }
 }
 @media(prefers-reduced-motion:reduce){
-  .layar-muat-indikator .putaran { animation: none; }
+  .layar-muat-kartu, .layar-muat-indikator > span { animation: none; }
 }
 
 /* Sambutan: foto suasana memenuhi area atas, panel menyatu dengan dasar layar.
