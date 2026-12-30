@@ -36,6 +36,7 @@ import {
   periksaProfilLogin,
   aturPeranAktif,
   type ProfilLogin,
+  type StatusProfil,
 } from "@/lib/sesi";
 import { Ikon } from "@/components/Ikon";
 import AvatarProfil from "@/components/AvatarProfil";
@@ -124,8 +125,11 @@ function PemilihPeranAktif({
 
 export default function InfoPengguna({
   varian,
+  onStatusSesi,
 }: {
   varian: "samping" | "kepala";
+  /** Hanya untuk penampilan awal kerangka; keputusan sesi tetap di sini. */
+  onStatusSesi?: (status: StatusProfil["status"]) => void;
 }) {
   const modeSupabase = supabaseTerhubung();
   const pathname = usePathname();
@@ -144,6 +148,7 @@ export default function InfoPengguna({
       setGalatSesi(hasil.status === "gagal");
       setProfil(p);
       setCekSelesai(true);
+      onStatusSesi?.(hasil.status);
       if (!modeSupabase) return;
       if (hasil.status === "gagal") return; // bukan bukti logout
       if (!p && pathname !== "/login") {
@@ -169,7 +174,7 @@ export default function InfoPengguna({
     return () => {
       aktif = false;
     };
-  }, [modeSupabase, pathname, router, ulang]);
+  }, [modeSupabase, pathname, router, ulang, onStatusSesi]);
 
   // Mode contoh: perilaku lama persis (tautan Masuk), kecuali
   // penanda uji profil rangkap contoh sedang aktif.
