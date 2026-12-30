@@ -48,7 +48,8 @@ import {
   type SumberData,
 } from "@/lib/data/hifzh";
 import { formatHijriahLengkap } from "@/lib/tanggal";
-import { opsiSurat } from "@/lib/surat";
+import { formatRentangSurat, normalisasiSuratSampai, validasiRentangSurat } from "@/lib/surat";
+import KolomRentangSurat from "./KolomRentangSurat";
 import { gayaLabel, gayaMasukan } from "./gaya";
 
 interface PropertiFormSetoran {
@@ -169,6 +170,7 @@ export default function FormSetoran({
   const [jenis, setJenis] = useState<JenisSetoran>("BR");
   const [halaman, setHalaman] = useState("");
   const [surat, setSurat] = useState("");
+  const [suratSampai, setSuratSampai] = useState("");
   const [ayatDari, setAyatDari] = useState("");
   const [ayatSampai, setAyatSampai] = useState("");
   const [rg, setRg] = useState("0");
@@ -212,8 +214,8 @@ export default function FormSetoran({
       return;
     }
     const halamanN = keAngka(halaman);
-    const ayatDariN = keAngka(ayatDari);
-    const ayatSampaiN = keAngka(ayatSampai);
+    const ayatDariN = Number(ayatDari);
+    const ayatSampaiN = Number(ayatSampai);
     if (halamanN < 1) {
       setRalat("Halaman harus diisi (angka mulai dari 1).");
       return;
@@ -222,10 +224,9 @@ export default function FormSetoran({
       setRalat("Pilih surat dulu dari daftar 114 surat.");
       return;
     }
-    if (ayatDariN < 1 || ayatSampaiN < ayatDariN) {
-      setRalat(
-        "Ayat harus benar: ayat dari mulai 1 dan ayat sampai tidak boleh lebih kecil.",
-      );
+    const galatRentang = validasiRentangSurat({ surat, suratSampai, ayatDari: ayatDariN, ayatSampai: ayatSampaiN });
+    if (galatRentang) {
+      setRalat(galatRentang);
       return;
     }
 
@@ -236,6 +237,7 @@ export default function FormSetoran({
       jenis,
       halaman: halamanN,
       surat: surat.trim(),
+      suratSampai: normalisasiSuratSampai(surat, suratSampai),
       ayatDari: ayatDariN,
       ayatSampai: ayatSampaiN,
       rg: Math.max(0, rgN),
@@ -265,6 +267,7 @@ export default function FormSetoran({
         jenis: masukan.jenis,
         halaman: masukan.halaman,
         surat: masukan.surat,
+        suratSampai: masukan.suratSampai,
         ayatDari: masukan.ayatDari,
         ayatSampai: masukan.ayatSampai,
         rg: masukan.rg,
@@ -289,6 +292,7 @@ export default function FormSetoran({
       // Siapkan form untuk setoran berikutnya; santri & tanggal dipertahankan.
       setHalaman("");
       setSurat("");
+      setSuratSampai("");
       setAyatDari("");
       setAyatSampai("");
       setRg("0");
@@ -384,50 +388,12 @@ export default function FormSetoran({
                 {LABEL_JENIS_SETORAN[jenis].replace(/^[A-Z0-9]+ — /, "")}
               </p>
             </fieldset>
-            <div className="form-materi">
-              <label style={gayaLabel} className="kolom-surat">
-                Surat
-                <PilihCari ariaLabel="Surat" required nilai={surat} onUbah={setSurat} placeholder="Ketik nama atau nomor surat…" opsi={opsiSurat(surat)} />
-              </label>
+            <div style={{ display: "grid", gap: 10 }}>
               <label style={gayaLabel}>
                 Halaman
-                <input
-                  type="number"
-                  min={1}
-                  inputMode="numeric"
-                  value={halaman}
-                  onChange={(e) => setHalaman(e.target.value)}
-                  style={gayaMasukan}
-                  placeholder="214"
-                  required
-                />
+                <input type="number" min={1} inputMode="numeric" value={halaman} onChange={(e) => setHalaman(e.target.value)} style={gayaMasukan} placeholder="214" required />
               </label>
-              <label style={gayaLabel}>
-                Ayat dari
-                <input
-                  type="number"
-                  min={1}
-                  inputMode="numeric"
-                  value={ayatDari}
-                  onChange={(e) => setAyatDari(e.target.value)}
-                  style={gayaMasukan}
-                  placeholder="1"
-                  required
-                />
-              </label>
-              <label style={gayaLabel}>
-                Ayat sampai
-                <input
-                  type="number"
-                  min={1}
-                  inputMode="numeric"
-                  value={ayatSampai}
-                  onChange={(e) => setAyatSampai(e.target.value)}
-                  style={gayaMasukan}
-                  placeholder="10"
-                  required
-                />
-              </label>
+              <KolomRentangSurat surat={surat} suratSampai={suratSampai} ayatDari={ayatDari} ayatSampai={ayatSampai} setSurat={setSurat} setSuratSampai={setSuratSampai} setAyatDari={setAyatDari} setAyatSampai={setAyatSampai} required />
             </div>
           </section>
 
@@ -523,7 +489,7 @@ export default function FormSetoran({
               <span>Materi</span>
               <strong>
                 {surat.trim()
-                  ? `${surat}${ayatDari ? ` ${ayatDari}${ayatSampai ? `–${ayatSampai}` : ""}` : ""}`
+                  ? (ayatDari && ayatSampai ? formatRentangSurat({ surat, suratSampai, ayatDari: Number(ayatDari), ayatSampai: Number(ayatSampai) }) : surat)
                   : "Belum diisi"}
               </strong>
             </div>
