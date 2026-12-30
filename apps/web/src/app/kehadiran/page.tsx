@@ -1,4 +1,6 @@
 "use client";
+import { baca, hapus, perubahan, pulihkan } from "@/lib/draf-absensi";
+import { useDrafAbsensi } from "@/lib/use-draf-absensi";
 import TombolLaporan from "@/components/TombolLaporan";
 import PilihCari from "@/components/PilihCari";
 import { kehadiranLaporan } from "@/lib/laporan-bagian";
@@ -214,6 +216,7 @@ function IsiHalamanKehadiran() {
     : (sesiBoleh[0] ?? "hifzh");
 
   /* Muat profil + daftar santri sekali; juga target tombol coba lagi. */
+  const slotAwal = useRef<string | null>(null);
   const muatAwal = useCallback(async () => {
     setProfilDimuat(false);
     setGalatMuat(null);
@@ -233,6 +236,15 @@ function IsiHalamanKehadiran() {
         setDaftarKegiatan(
           kegiatanHasil.data.filter((k) => k.aktif).map((k) => k.nama),
         );
+      const p = profilHasil.data;
+      const a = baca(p.id, "kehadiran")?.akademik;
+      if (a && tanggalKehadiranValid(a.tanggal) && [1,2,3].includes(a.tingkat) &&
+          daftarSesiUntukSemuaPeran(p.semuaPeran).includes(a.sesi)) {
+        setTanggal(a.tanggal);
+        setSesi(a.sesi);
+        setTingkat(a.tingkat);
+        slotAwal.current = a.jadwalId;
+      }
       setProfil(profilHasil.data);
       setSemuaSantri(santriHasil.data);
       const [tautanHifzh, tautanDiniyyah, tautanEkstra] = await Promise.all([
@@ -271,6 +283,8 @@ function IsiHalamanKehadiran() {
     ambilJadwalSesi(sesiEfektif)
       .then((hasil) => {
         if (!aktif) return;
+        setJadwalId(slotAwal.current);
+        slotAwal.current = null;
         setDaftarJadwal(hasil.data);
         setJadwalUntukSesi(sesiEfektif);
       })
@@ -322,6 +336,14 @@ function IsiHalamanKehadiran() {
   const sibuk = sedangMenyimpan || sedangRevisi;
   const anggotaKelas = useMemo(() => new Set(santriKelas.map(s => s.id)), [santriKelas]);
 
+  const akun = profil?.id ?? "";
+  const asal = Object.fromEntries(barisTersimpan.map(b => [b.santriId, b.status]));
+  const { posisi, pesan: pesanDraf } = useDrafAbsensi(akun, barisSiap && kotor ? {
+    halaman: "kehadiran", kunci: kunciKonteks, pilihan: perubahan(pilihan, asal), asal: {},
+    kelas: String(tingkat),
+    akademik: { tanggal, sesi: sesiEfektif, tingkat, jadwalId, mapel: mapelPilihan },
+  } : null);
+
   const bersihkanBaris = useCallback(() => {
     setKunciBarisSiap(null);
     setGalatBaris(null);
@@ -347,13 +369,24 @@ function IsiHalamanKehadiran() {
       setMapelPilihan(sesiEfektif === "hifzh" ? "" : data.find(b => b.mapel)?.mapel ?? jadwalTerpilih?.mapel ?? "");
       const awal: Record<string, StatusKehadiran> = {};
       for (const b of data) awal[b.santriId] = b.status;
+      const d = baca(akun, "kehadiran", kunciKonteks);
+      if (d?.akademik && anggotaKelas.size && profil &&
+          (sumberContoh || bolehInputSemuaPeran(profil.semuaPeran, "kehadiran"))) {
+        const lanjut = pulihkan(d, awal, anggotaKelas);
+        Object.assign(awal, lanjut);
+        if (sesiEfektif !== "hifzh" && !data.some(b => b.mapel)) setMapelPilihan(d.akademik.mapel);
+        if (Object.keys(lanjut).length || !Object.keys(d.pilihan).length) {
+          posisi.current = d.y;
+          setKotor(true);
+        } else hapus(akun, "kehadiran", kunciKonteks);
+      }
       setPilihan(awal);
       setRevisiId(data[0]?.id ?? "");
       setKunciBarisSiap(kunciKonteks);
     } catch (e: unknown) {
       if (masihAktif()) setGalatBaris(e instanceof Error ? e.message : "Gagal membaca kehadiran.");
     }
-  }, [konteksValid, tanggal, sesiEfektif, jadwalId, anggotaKelas, jadwalTerpilih, kunciKonteks, bersihkanBaris]);
+  }, [konteksValid, tanggal, sesiEfektif, jadwalId, anggotaKelas, jadwalTerpilih, kunciKonteks, bersihkanBaris, akun, posisi, profil, sumberContoh]);
 
   useEffect(() => {
     const penjaga = penjagaBaris.current;
@@ -437,6 +470,7 @@ function IsiHalamanKehadiran() {
     ) {
       return;
     }
+    if (kotor) hapus(akun, "kehadiran", kunciKonteks);
     penjagaBaris.current.batalkan();
     bersihkanBaris();
     setPesanSimpan(null);
@@ -472,6 +506,8 @@ function IsiHalamanKehadiran() {
         mapel: sesiEfektif === "hifzh" ? null : mapelPilihan || null,
         entri,
       });
+      hapus(akun, "kehadiran", kunciKonteks);
+      setKotor(false);
       setPesanSimpan(
         `Tersimpan: ${hasil.data.tersimpan} santri untuk sesi ${LABEL_SESI[sesiEfektif]}${sesiEfektif !== "hifzh" && mapelPilihan ? ` mata pelajaran ${mapelPilihan}` : ""} tanggal ${tanggal}.` +
           (hasil.data.sudahTersimpan > 0 ? ` ${hasil.data.sudahTersimpan} status sudah dicatat sebelumnya; tidak ditimpa.` : "") +
@@ -624,6 +660,7 @@ function IsiHalamanKehadiran() {
       )}
       </section>
 
+      {pesanDraf && <p className="catatan-kaki" role="status">{pesanDraf}</p>}
       {pesanSimpan && <p className="catatan-kaki" role="status">{pesanSimpan}</p>}
       {pesanRevisi && <p className="catatan-kaki" role="status">{pesanRevisi}</p>}
       {!tanggalKehadiranValid(tanggal) ? <KartuGalat pesan="Pilih tanggal yang valid." /> :
