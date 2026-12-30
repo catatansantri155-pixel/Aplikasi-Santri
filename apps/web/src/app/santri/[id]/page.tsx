@@ -1,4 +1,5 @@
 "use client";
+import { formatRentangSurat } from "@/lib/surat";
 import TombolLaporan from "@/components/TombolLaporan";
 import RingkasanNilaiMapel from "@/components/RingkasanNilaiMapel";
 import { daftarSantriLaporan, kehadiranLaporan, setoranLaporan, ujianHifzhLaporan, nilaiHarianLaporan, nilaiUjianLaporan, ringkasanMapelLaporan, catatanLaporan } from "@/lib/laporan-bagian";
@@ -620,7 +621,7 @@ export default function HalamanDetailSantri({
                       <li key={s.id} className={gaya.record}>
                         <div className={gaya.recordHead}>
                           <div className={gaya.recordInfo}>
-                            <span className={gaya.rowTitle}>{s.surat} · ayat {s.ayatDari}–{s.ayatSampai}</span>
+                            <span className={gaya.rowTitle}>{formatRentangSurat(s)}</span>
                             <span className={gaya.meta}>{JENIS_RINGKAS[s.jenis]}</span>
                           </div>
                           <LencanaNilai nilai={s.nilaiHuruf} />
