@@ -3,16 +3,17 @@
    perangkat tidak terhalang oleh panel position:fixed. */
 .akses-shell.akses-kaca {
   --akses-tinggi-visual: clamp(210px, 44svh, 430px);
-  --akses-panel-kaca: linear-gradient(155deg, #fcfefdd9, #eff6f0c7);
-  --akses-muted: #44635a;
-  --akses-kaca-input: #ffffffbb;
-  --akses-kaca-garis: #bdcfc6;
-  --akses-kaca-bingkai: #ffffffda;
+  --akses-panel-kaca: var(--liquid-panel);
+  --akses-ink: var(--liquid-ink);
+  --akses-muted: var(--liquid-muted);
+  --akses-kaca-input: var(--liquid-input);
+  --akses-kaca-garis: var(--liquid-input-edge);
+  --akses-kaca-bingkai: var(--liquid-rim);
   display: block;
   min-height: 100svh;
   height: auto;
   padding: 0;
-  background: #b6cfc2;
+  background: var(--liquid-base);
 }
 .akses-shell.akses-kaca[data-varian="daftar"] {
   --akses-tinggi-visual: clamp(180px, 35svh, 345px);
@@ -78,8 +79,8 @@
   min-height: 0;
   padding: 23px max(22px, env(safe-area-inset-right)) max(20px, calc(env(safe-area-inset-bottom) + 16px)) max(22px, env(safe-area-inset-left));
   background: var(--akses-panel-kaca);
-  -webkit-backdrop-filter: blur(26px) saturate(135%);
-  backdrop-filter: blur(26px) saturate(135%);
+  -webkit-backdrop-filter: var(--liquid-blur);
+  backdrop-filter: var(--liquid-blur);
   border: 1px solid var(--akses-kaca-bingkai);
   border-bottom: 0;
   border-radius: 28px 28px 0 0;
@@ -185,12 +186,12 @@
   overflow-wrap: anywhere;
 }
 [data-tema="gelap"] .akses-shell.akses-kaca {
-  --akses-panel-kaca: linear-gradient(155deg,#192e28dc,#11261ed3);
-  --akses-muted: #c0d2c9;
-  --akses-kaca-input: #0d211bbf;
-  --akses-kaca-garis: #577768;
-  --akses-kaca-bingkai: #96b2a34d;
-  background: #213e36;
+  --akses-panel-kaca: var(--liquid-panel);
+  --akses-muted: var(--liquid-muted);
+  --akses-kaca-input: var(--liquid-input);
+  --akses-kaca-garis: var(--liquid-input-edge);
+  --akses-kaca-bingkai: var(--liquid-rim);
+  background: var(--liquid-base);
 }
 [data-tema="gelap"] .akses-kaca .akses-form-panel {
   box-shadow: 0 -7px 30px #02130e55, inset 0 1px 0 #ffffff12;
