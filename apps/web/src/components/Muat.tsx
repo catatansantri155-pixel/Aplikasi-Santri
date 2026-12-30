@@ -35,7 +35,7 @@ export function LayarMuatAkses({ teks = "Menyiapkan aplikasi…" }: { teks?: str
   return (
     <main className="layar-muat-akses" role="status" aria-live="polite" aria-busy="true">
       <div className="layar-muat-kartu">
-        <span className="layar-muat-indikator"><Putaran ukuran={32} /></span>
+        <span className="layar-muat-indikator" aria-hidden="true"><span /></span>
         <span>{teks}</span>
       </div>
     </main>

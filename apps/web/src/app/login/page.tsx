@@ -1,5 +1,5 @@
 "use client";
-import { Putaran } from "@/components/Muat";
+import { LayarMuatAkses, Putaran } from "@/components/Muat";
 
 /**
  * Halaman masuk — LOGIN ASLI Supabase Auth (Tahap 3).
@@ -82,6 +82,7 @@ const PESAN_PROFIL_BELUM_DISIAPKAN =
 export default function HalamanLogin() {
   const router = useRouter();
   const modeSupabase = supabaseTerhubung();
+  const [memeriksaAwal, setMemeriksaAwal] = useState(modeSupabase);
   const [email, setEmail] = useState("");
   const [kataSandi, setKataSandi] = useState("");
   const [sandiTerlihat, setSandiTerlihat] = useState(false);
@@ -100,6 +101,7 @@ export default function HalamanLogin() {
   useEffect(() => {
     if (!modeSupabase) return;
     let aktif = true;
+    let dialihkan = false;
     (async () => {
       // Pesan dari callback auth (tautan surel tidak valid).
       try {
@@ -131,6 +133,7 @@ export default function HalamanLogin() {
         return;
       }
       if (statusProfil.status === "siap") {
+        dialihkan = true;
         router.replace("/");
         return;
       }
@@ -147,6 +150,7 @@ export default function HalamanLogin() {
           if (!aktif) return;
           if (profilBaru.status === "gagal") { setGalat(PESAN_GALAT_SESI); return; }
           if (profilBaru.status === "siap") {
+            dialihkan = true;
             router.replace("/");
             return;
           }
@@ -156,9 +160,12 @@ export default function HalamanLogin() {
       }
       // Tanpa sesi sama sekali: gerbang sambutan sekali per perangkat.
       if (!sambutanSudahSelesai()) {
+        dialihkan = true;
         router.replace("/sambutan");
       }
-    })().catch(() => { if (aktif) setGalat(PESAN_GALAT_SESI); });
+    })()
+      .catch(() => { if (aktif) setGalat(PESAN_GALAT_SESI); })
+      .finally(() => { if (aktif && !dialihkan) setMemeriksaAwal(false); });
     return () => {
       aktif = false;
     };
@@ -208,6 +215,7 @@ export default function HalamanLogin() {
         setProfilBelumDisiapkan(true);
         return;
       }
+      setMemeriksaAwal(true);
       router.replace("/");
       router.refresh();
     } catch {
@@ -219,6 +227,9 @@ export default function HalamanLogin() {
       setMengirim(false);
     }
   }
+
+  // Formulir hanya tampil jika memang tujuan akhir pembukaan halaman.
+  if (memeriksaAwal) return <LayarMuatAkses />;
 
   return (
     <RangkaAuth>

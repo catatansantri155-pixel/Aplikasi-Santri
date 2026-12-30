@@ -5,7 +5,7 @@
  * dan navigasi mobile sesuai peran. Halaman autentikasi memakai
  * ruang penuh; pemeriksaan sesi tetap dijalankan InfoPengguna.
  */
-import type { ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Ikon } from "@/components/Ikon";
 import { usePathname } from "next/navigation";
@@ -14,6 +14,11 @@ import Logo from "@/components/Logo";
 import NavTautan from "@/components/NavTautan";
 import LoncengNotifikasi from "@/components/LoncengNotifikasi";
 import NavBawah from "@/components/NavBawah";
+import { LayarMuatAkses } from "@/components/Muat";
+import KartuGalat from "@/components/KartuGalat";
+import { supabaseTerhubung } from "@/lib/data/santri";
+import { PESAN_GALAT_SESI } from "@/lib/jaringan";
+import type { StatusProfil } from "@/lib/sesi";
 
 /** Pathname halaman polos tanpa kerangka (pra-sesi / alur akun). */
 const PATH_TANPA_KERANGKA = [
@@ -32,6 +37,23 @@ export default function Kerangka({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
 
+  return <RuangKerja pathname={pathname}>{children}</RuangKerja>;
+}
+
+/** Hanya tutup tampilan saat masuk pertama kali ke ruang kerja.
+ *  InfoPengguna tetap menjadi penjaga sesi dan pengarah halaman.
+ *  Komponen data boleh memuat secara paralel seperti sebelumnya, tetapi
+ *  tidak terlihat/terfokus sebelum hasil sesi awal diketahui. */
+function RuangKerja({ pathname, children }: { pathname: string; children: ReactNode }) {
+  const [statusAwal, setStatusAwal] = useState<"periksa" | "siap" | "gagal">(
+    supabaseTerhubung() ? "periksa" : "siap",
+  );
+  const laporStatusSesi = useCallback((status: StatusProfil["status"]) => {
+    setStatusAwal((lama) =>
+      lama === "siap" ? lama : status === "siap" ? "siap" : status === "gagal" ? "gagal" : "periksa",
+    );
+  }, []);
+  const tampak = statusAwal === "siap";
   const halaman = pathname.split("/")[1] || "beranda";
   const namaHalaman: Record<string, string> = {
     beranda: "Beranda",
@@ -56,64 +78,78 @@ export default function Kerangka({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="kerangka" data-halaman={halaman}>
-      <a className="lewati-konten" href="#konten">
-        Lewati ke konten
-      </a>
-      <aside className="sidebar sidebar-rapi">
-        <div className="sidebar-merek">
-          <Logo ukuran={30} />
-          <span className="sidebar-merek-teks">
-            <span className="sidebar-merek-nama">Monitoring Santri</span>
-            <span className="sidebar-merek-sub">Marhalah Wustha</span>
-          </span>
-        </div>
-        <nav
-          data-panduan="navigasi-pc"
-          className="nav-samping"
-          aria-label="Navigasi utama"
-        >
-          <NavTautan />
-        </nav>
-        <div className="sidebar-footer">
-          <InfoPengguna varian="samping" />
-        </div>
-      </aside>
-
-      <div className="kolom-utama">
-        <header className="bilah-aplikasi">
-          <Link
-            href="/"
-            className="merek-mobile"
-            aria-label="Beranda Monitoring Santri"
-          >
-            <Logo ukuran={28} />
-            <span>
-              Aplikasi Santri
-              <span className="merek-mobile-sub">Minhajus Sunnah Magelang</span>
-            </span>
-          </Link>
-          <div className="jejak-halaman">
-            <span>Ruang kerja</span>
-            <Ikon nama="chevron-kanan" ukuran={14} />
-            <strong>{namaHalaman[halaman] ?? "Aplikasi Santri"}</strong>
-          </div>
-          <LoncengNotifikasi />
-        </header>
-        <main className="konten" id="konten" tabIndex={-1}>
-          {children}
+    <>
+      {statusAwal === "periksa" && <LayarMuatAkses />}
+      {statusAwal === "gagal" && (
+        <main className="layar-muat-akses">
+          <KartuGalat pesan={PESAN_GALAT_SESI} onCobaLagi={() => window.location.reload()} />
         </main>
-
-        <nav
-          data-panduan="navigasi-mobile"
-          className="nav-bawah"
-          aria-label="Navigasi bawah"
-        >
-          <div className="nav-bawah-dalam">
-            <NavBawah />
+      )}
+      <div
+        className="kerangka"
+        data-halaman={halaman}
+        aria-hidden={!tampak || undefined}
+        inert={!tampak}
+        style={tampak ? undefined : { display: "none" }}
+      >
+        <a className="lewati-konten" href="#konten">
+          Lewati ke konten
+        </a>
+        <aside className="sidebar sidebar-rapi">
+          <div className="sidebar-merek">
+            <Logo ukuran={30} />
+            <span className="sidebar-merek-teks">
+              <span className="sidebar-merek-nama">Monitoring Santri</span>
+              <span className="sidebar-merek-sub">Marhalah Wustha</span>
+            </span>
           </div>
-        </nav>
+          <nav
+            data-panduan="navigasi-pc"
+            className="nav-samping"
+            aria-label="Navigasi utama"
+          >
+            <NavTautan />
+          </nav>
+          <div className="sidebar-footer">
+            <InfoPengguna varian="samping" onStatusSesi={laporStatusSesi} />
+          </div>
+        </aside>
+
+        <div className="kolom-utama">
+          <header className="bilah-aplikasi">
+            <Link
+              href="/"
+              className="merek-mobile"
+              aria-label="Beranda Monitoring Santri"
+            >
+              <Logo ukuran={28} />
+              <span>
+                Aplikasi Santri
+                <span className="merek-mobile-sub">Minhajus Sunnah Magelang</span>
+              </span>
+            </Link>
+            <div className="jejak-halaman">
+              <span>Ruang kerja</span>
+              <Ikon nama="chevron-kanan" ukuran={14} />
+              <strong>{namaHalaman[halaman] ?? "Aplikasi Santri"}</strong>
+            </div>
+            <LoncengNotifikasi />
+          </header>
+          <main className="konten" id="konten" tabIndex={-1}>
+            {children}
+          </main>
+
+          <nav
+            data-panduan="navigasi-mobile"
+            className="nav-bawah"
+            aria-label="Navigasi bawah"
+          >
+            <div className="nav-bawah-dalam">
+              <NavBawah />
+            </div>
+          </nav>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
