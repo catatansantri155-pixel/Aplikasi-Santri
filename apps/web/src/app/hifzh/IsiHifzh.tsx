@@ -53,8 +53,8 @@ import {
   type SumberData,
 } from "@/lib/data/hifzh";
 import { ambilProfilLogin } from "@/lib/sesi";
-import PilihCari from "@/components/PilihCari";
-import { opsiSurat } from "@/lib/surat";
+import { formatRentangSurat, normalisasiSuratSampai, validasiRentangSurat } from "@/lib/surat";
+import KolomRentangSurat from "./KolomRentangSurat";
 import FormSetoran, { formatHijriah } from "./FormSetoran";
 import BagianUjian from "./BagianUjian";
 import {
@@ -127,6 +127,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
   const [eJenis, setEJenis] = useState<JenisSetoran>("BR");
   const [eHalaman, setEHalaman] = useState("");
   const [eSurat, setESurat] = useState("");
+  const [eSuratSampai, setESuratSampai] = useState("");
   const [eAyatDari, setEAyatDari] = useState("");
   const [eAyatSampai, setEAyatSampai] = useState("");
   const [eRg, setERg] = useState("0");
@@ -214,6 +215,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
     setEJenis(s.jenis);
     setEHalaman(String(s.halaman));
     setESurat(s.surat);
+    setESuratSampai(normalisasiSuratSampai(s.surat, s.suratSampai) ?? "");
     setEAyatDari(String(s.ayatDari));
     setEAyatSampai(String(s.ayatSampai));
     setERg(String(s.rg));
@@ -230,8 +232,8 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
       return Number.isFinite(n) ? n : 0;
     };
     const halamanN = keAngka(eHalaman);
-    const ayatDariN = keAngka(eAyatDari);
-    const ayatSampaiN = keAngka(eAyatSampai);
+    const ayatDariN = Number(eAyatDari);
+    const ayatSampaiN = Number(eAyatSampai);
     if (!eTanggal) {
       setPesanAksi("Tanggal setoran wajib diisi.");
       return;
@@ -244,10 +246,9 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
       setPesanAksi("Surat harus diisi.");
       return;
     }
-    if (ayatDariN < 1 || ayatSampaiN < ayatDariN) {
-      setPesanAksi(
-        "Ayat harus benar: ayat dari mulai 1 dan ayat sampai tidak boleh lebih kecil.",
-      );
+    const galatRentang = validasiRentangSurat({ surat: eSurat, suratSampai: eSuratSampai, ayatDari: ayatDariN, ayatSampai: ayatSampaiN });
+    if (galatRentang) {
+      setPesanAksi(galatRentang);
       return;
     }
     const masukan = {
@@ -256,6 +257,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
       jenis: eJenis,
       halaman: halamanN,
       surat: eSurat.trim(),
+      suratSampai: normalisasiSuratSampai(eSurat, eSuratSampai),
       ayatDari: ayatDariN,
       ayatSampai: ayatSampaiN,
       rg: Math.max(0, keAngka(eRg)),
@@ -286,7 +288,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
       );
       setEditId(null);
       setPesanAksi(
-        `Setoran ${s.santriNama} (${masukan.surat} ayat ${masukan.ayatDari}–${masukan.ayatSampai}) diperbarui.`,
+        `Setoran ${s.santriNama} (${formatRentangSurat(masukan)}) diperbarui.`,
       );
     } catch (e: unknown) {
       setPesanAksi(e instanceof Error ? e.message : "Gagal mengubah setoran.");
@@ -298,7 +300,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
   async function tanganiHapusSetoran(s: SetoranHifzh) {
     if (
       !window.confirm(
-        `Hapus setoran ${s.santriNama} — ${s.surat} ayat ${s.ayatDari}–${s.ayatSampai} (${s.tanggalMasehi})? Tindakan ini tidak dapat dibatalkan.`,
+        `Hapus setoran ${s.santriNama} — ${formatRentangSurat(s)} (${s.tanggalMasehi})? Tindakan ini tidak dapat dibatalkan.`,
       )
     ) {
       return;
@@ -310,7 +312,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
       setSetoran((lama) => lama.filter((x) => x.id !== s.id));
       if (editId === s.id) setEditId(null);
       setPesanAksi(
-        `Setoran ${s.santriNama} (${s.surat} ayat ${s.ayatDari}–${s.ayatSampai}) dihapus.`,
+        `Setoran ${s.santriNama} (${formatRentangSurat(s)}) dihapus.`,
       );
     } catch (e: unknown) {
       setPesanAksi(e instanceof Error ? e.message : "Gagal menghapus setoran.");
@@ -333,7 +335,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
     );
   const kataCari = cariRiwayat.trim().toLocaleLowerCase("id-ID");
   const setoranTampil = setoran.filter((s) =>
-    `${s.santriNama} ${s.surat} ${s.jenis}`
+    `${s.santriNama} ${formatRentangSurat(s)} ${s.jenis}`
       .toLocaleLowerCase("id-ID")
       .includes(kataCari),
   );
@@ -477,7 +479,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
                         </span>
                       </div>
                       <p className="hifzh-rincian">
-                        <strong>{s.surat} · ayat {s.ayatDari}–{s.ayatSampai}</strong><br />Halaman {s.halaman}
+                        <strong>{formatRentangSurat(s)}</strong><br />Halaman {s.halaman}
                       </p>
                       <div className={styles.inlineStats}><span>RG <strong>{s.rg}</strong></span><span>KK <strong>{s.kk}</strong></span><span>KB <strong>{s.kb}</strong></span></div>
                       {s.catatanRincian && (
@@ -542,47 +544,11 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
                               </select>
                             </label>
                           </div>
-                          <div style={gayaKisiDua}>
-                            <label style={gayaLabel}>
-                              Halaman
-                              <input
-                                type="number"
-                                min={1}
-                                inputMode="numeric"
-                                value={eHalaman}
-                                onChange={(e) => setEHalaman(e.target.value)}
-                                style={gayaMasukan}
-                              />
-                            </label>
-                            <label style={gayaLabel}>
-                              Surat
-                              <PilihCari ariaLabel="Surat" nilai={eSurat} onUbah={setESurat} placeholder="Ketik nama atau nomor surat…" opsi={opsiSurat(eSurat)} />
-                            </label>
-                          </div>
-                          <div style={gayaKisiDua}>
-                            <label style={gayaLabel}>
-                              Ayat dari
-                              <input
-                                type="number"
-                                min={1}
-                                inputMode="numeric"
-                                value={eAyatDari}
-                                onChange={(e) => setEAyatDari(e.target.value)}
-                                style={gayaMasukan}
-                              />
-                            </label>
-                            <label style={gayaLabel}>
-                              Ayat sampai
-                              <input
-                                type="number"
-                                min={1}
-                                inputMode="numeric"
-                                value={eAyatSampai}
-                                onChange={(e) => setEAyatSampai(e.target.value)}
-                                style={gayaMasukan}
-                              />
-                            </label>
-                          </div>
+                          <label style={gayaLabel}>
+                            Halaman
+                            <input type="number" min={1} inputMode="numeric" value={eHalaman} onChange={(e) => setEHalaman(e.target.value)} style={gayaMasukan} />
+                          </label>
+                          <KolomRentangSurat surat={eSurat} suratSampai={eSuratSampai} ayatDari={eAyatDari} ayatSampai={eAyatSampai} setSurat={setESurat} setSuratSampai={setESuratSampai} setAyatDari={setEAyatDari} setAyatSampai={setEAyatSampai} />
                           <div style={gayaKisiDua}>
                             <label style={gayaLabel}>
                               RG

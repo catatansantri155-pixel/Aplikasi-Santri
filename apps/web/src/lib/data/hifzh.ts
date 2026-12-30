@@ -1,3 +1,4 @@
+import { normalisasiSuratSampai, validasiRentangSurat } from "@/lib/surat";
 /**
  * Lapisan data modul Hifzh (setoran Buku Hafalan & tes semester).
  *
@@ -56,6 +57,8 @@ export interface SetoranHifzh {
   jenis: JenisSetoran;
   halaman: number;
   surat: string;
+  /** NULL / tidak ada: surat akhir sama dengan surat awal. */
+  suratSampai?: string | null;
   ayatDari: number;
   ayatSampai: number;
   rg: number;
@@ -77,6 +80,8 @@ export interface SetoranBaru {
   jenis: JenisSetoran;
   halaman: number;
   surat: string;
+  /** NULL / tidak ada: surat akhir sama dengan surat awal. */
+  suratSampai?: string | null;
   ayatDari: number;
   ayatSampai: number;
   rg: number;
@@ -405,7 +410,7 @@ export async function ambilSetoranTerakhir(
     const { data, error } = await supabase
       .from("hifzh_setoran")
       .select(
-        "id, santri_id, penyimak_id, tanggal_masehi, tanggal_hijriah, jenis, halaman, surat, ayat_dari, ayat_sampai, rg, kk, kb, catatan_rincian, nilai_huruf, tugas_berikutnya, santri:santri_id ( nama ), penyimak:penyimak_id ( nama )",
+        "id, santri_id, penyimak_id, tanggal_masehi, tanggal_hijriah, jenis, halaman, surat, surat_sampai, ayat_dari, ayat_sampai, rg, kk, kb, catatan_rincian, nilai_huruf, tugas_berikutnya, santri:santri_id ( nama ), penyimak:penyimak_id ( nama )",
       )
       .order("tanggal_masehi", { ascending: false })
       .order("created_at", { ascending: false })
@@ -442,7 +447,7 @@ export async function ambilSetoranSantri(
     const buat = () => supabase
       .from("hifzh_setoran")
       .select(
-        "id, santri_id, penyimak_id, tanggal_masehi, tanggal_hijriah, jenis, halaman, surat, ayat_dari, ayat_sampai, rg, kk, kb, catatan_rincian, nilai_huruf, tugas_berikutnya, santri:santri_id ( nama ), penyimak:penyimak_id ( nama )", { count: "exact" },
+        "id, santri_id, penyimak_id, tanggal_masehi, tanggal_hijriah, jenis, halaman, surat, surat_sampai, ayat_dari, ayat_sampai, rg, kk, kb, catatan_rincian, nilai_huruf, tugas_berikutnya, santri:santri_id ( nama ), penyimak:penyimak_id ( nama )", { count: "exact" },
       )
       .eq("santri_id", santriId)
       .order("tanggal_masehi", { ascending: false })
@@ -527,6 +532,8 @@ export async function simpanSetoran(
   masukan: SetoranBaru,
   idPermintaan: string = crypto.randomUUID(),
 ): Promise<HasilSimpan> {
+  const galatRentang = validasiRentangSurat(masukan);
+  if (galatRentang) throw new Error(galatRentang);
   await pastikanBukanAnakSendiri(masukan.santriId);
   if (!envSupabaseTerisi()) {
     return { sumber: "contoh", tersimpanKeDatabase: false };
@@ -546,6 +553,7 @@ export async function simpanSetoran(
     jenis: masukan.jenis,
     halaman: masukan.halaman,
     surat: masukan.surat,
+    surat_sampai: normalisasiSuratSampai(masukan.surat, masukan.suratSampai),
     ayat_dari: masukan.ayatDari,
     ayat_sampai: masukan.ayatSampai,
     rg: masukan.rg,
@@ -584,6 +592,8 @@ export async function ubahSetoran(
   id: string,
   masukan: MasukanUbahSetoran,
 ): Promise<HasilSimpan> {
+  const galatRentang = validasiRentangSurat(masukan);
+  if (galatRentang) throw new Error(galatRentang);
   await pastikanBukanAnakSendiriDariBaris("hifzh_setoran", id);
   if (!envSupabaseTerisi()) {
     const lama = SETORAN_CONTOH.find((s) => s.id === id);
@@ -603,6 +613,7 @@ export async function ubahSetoran(
       jenis: masukan.jenis,
       halaman: masukan.halaman,
       surat: masukan.surat,
+      surat_sampai: normalisasiSuratSampai(masukan.surat, masukan.suratSampai),
       ayat_dari: masukan.ayatDari,
       ayat_sampai: masukan.ayatSampai,
       rg: masukan.rg,
@@ -761,6 +772,7 @@ function petakanSetoran(baris: Record<string, unknown>): SetoranHifzh {
     jenis,
     halaman: Number(baris.halaman ?? 0),
     surat: String(baris.surat ?? ""),
+    suratSampai: (baris.surat_sampai as string | null) ?? null,
     ayatDari: Number(baris.ayat_dari ?? 0),
     ayatSampai: Number(baris.ayat_sampai ?? 0),
     rg,
