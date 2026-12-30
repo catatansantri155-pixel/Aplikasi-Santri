@@ -5,7 +5,7 @@ import RingkasanNilaiMapel from "@/components/RingkasanNilaiMapel";
 import { nilaiHarianLaporan, nilaiUjianLaporan, ringkasanMapelLaporan } from "@/lib/laporan-bagian";
 
 import styles from "../akademik-ui.module.css";
-import { Putaran } from "@/components/Muat";
+import { Putaran, PenandaMuat } from "@/components/Muat";
 
 /**
  * Isi Halaman Diniyyah (komponen klien) — Jalur E, Tahap 2; dipecah
@@ -57,7 +57,7 @@ import Link from "next/link";
 import { Ikon } from "@/components/Ikon";
 import PenandaTahap from "@/components/PenandaTahap";
 import KartuGalat from "@/components/KartuGalat";
-import { ambilDaftarSantri, type Santri } from "@/lib/data/santri";
+import { ambilDaftarSantri, supabaseTerhubung, type Santri } from "@/lib/data/santri";
 import { bolehInputSemuaPeran, pesanModePantauan } from "@/lib/akses";
 import { ambilProfilLogin } from "@/lib/sesi";
 import type { Peran } from "@/lib/peran";
@@ -163,6 +163,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
 
   /* Muat daftar santri + semester + mapel sekali; juga target coba lagi. */
   const muatAwal = useCallback(async () => {
+    setMuatSelesai(false);
     setGalatMuat(null);
     try {
       const [santriHasil, semesterHasil, profilLogin, mapelHasil] =
@@ -175,6 +176,9 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
           // cadangan, bagian kelola menampilkan pesannya.
           ambilDaftarMapel().catch(() => null),
         ]);
+      if (supabaseTerhubung() && (!profilLogin || santriHasil.sumberContoh || semesterHasil.sumberContoh)) {
+        throw new Error("Profil atau sumber data Diniyyah belum terverifikasi. Coba lagi.");
+      }
       setPeranMasuk(profilLogin?.peran ?? null);
       setSemuaPeranMasuk(profilLogin?.semuaPeran ?? []);
       setIdMasuk(profilLogin?.id ?? null);
@@ -629,6 +633,10 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
     }
   }
 
+  // Daftar/pilihan awal belum tentu merupakan data akun yang sudah dimuat.
+  if (galatMuat) return <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />;
+  if (!muatSelesai) return <PenandaMuat teks="Memuat Diniyyah…" />;
+
   return (
     <div className={styles.root}>
       {sumberContoh && (
@@ -641,9 +649,6 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
       </p></div></header>
 
 
-      {galatMuat && (
-        <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />
-      )}
 
       <nav aria-label="Bagian diniyyah" className={styles.tabs}>
         {DAFTAR_TAB_DINIYYAH.map((t) => {

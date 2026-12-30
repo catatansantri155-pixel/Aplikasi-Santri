@@ -6,7 +6,7 @@ import TombolLaporan from "@/components/TombolLaporan";
 import { bagian } from "@/lib/laporan-unduh";
 
 import styles from "../akademik-ui.module.css";
-import { Putaran, RangkaKartu } from "@/components/Muat";
+import { Putaran, RangkaKartu, PenandaMuat } from "@/components/Muat";
 
 /**
  * Isi Halaman Ekstrakurikuler (komponen klien) — meniru struktur
@@ -32,7 +32,7 @@ import { Putaran, RangkaKartu } from "@/components/Muat";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PenandaTahap from "@/components/PenandaTahap";
 import KartuGalat from "@/components/KartuGalat";
-import { ambilDaftarSantri, type Santri } from "@/lib/data/santri";
+import { ambilDaftarSantri, supabaseTerhubung, type Santri } from "@/lib/data/santri";
 import { bolehInputSemuaPeran } from "@/lib/akses";
 import { ambilProfilLogin } from "@/lib/sesi";
 import type { Peran } from "@/lib/peran";
@@ -127,6 +127,7 @@ export default function IsiHalamanEkstrakurikuler({ tab }: { tab: TabEkstrakurik
 
   /* Muat daftar santri + semester + kegiatan sekali; juga target coba lagi. */
   const muatAwal = useCallback(async () => {
+    setMuatSelesai(false);
     setGalatMuat(null);
     try {
       const [santriHasil, semesterHasil, profilLogin, kegiatanHasil] =
@@ -148,6 +149,9 @@ export default function IsiHalamanEkstrakurikuler({ tab }: { tab: TabEkstrakurik
             }),
           ),
         ]);
+      if (supabaseTerhubung() && (!profilLogin || santriHasil.sumberContoh || semesterHasil.sumberContoh)) {
+        throw new Error("Profil atau sumber data Ekstrakurikuler belum terverifikasi. Coba lagi.");
+      }
       setPeranMasuk(profilLogin?.peran ?? null);
       setSemuaPeranMasuk(profilLogin?.semuaPeran ?? []);
       setSemuaSantri(santriHasil.data);
@@ -423,6 +427,10 @@ export default function IsiHalamanEkstrakurikuler({ tab }: { tab: TabEkstrakurik
     }
   }
 
+  // Daftar/pilihan awal belum tentu merupakan data akun yang sudah dimuat.
+  if (galatMuat) return <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />;
+  if (!muatSelesai) return <PenandaMuat teks="Memuat Ekstrakurikuler…" />;
+
   return (
     <div className={styles.root}>
       {sumberContoh && <PenandaTahap teks="DATA CONTOH · FIKSI" />}
@@ -436,9 +444,6 @@ export default function IsiHalamanEkstrakurikuler({ tab }: { tab: TabEkstrakurik
         </div>
       </header>
 
-      {galatMuat && (
-        <KartuGalat pesan={galatMuat} onCobaLagi={() => void muatAwal()} />
-      )}
       {galatKegiatan && (
         <p className="catatan-kaki" role="status">
           {galatKegiatan} Pilihan kegiatan di bawah sementara memakai

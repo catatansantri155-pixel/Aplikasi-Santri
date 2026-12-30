@@ -53,6 +53,7 @@ import {
   type SumberData,
 } from "@/lib/data/hifzh";
 import { ambilProfilLogin } from "@/lib/sesi";
+import { supabaseTerhubung } from "@/lib/data/santri";
 import { formatRentangSurat, normalisasiSuratSampai, validasiRentangSurat } from "@/lib/surat";
 import KolomRentangSurat from "./KolomRentangSurat";
 import FormSetoran, { formatHijriah } from "./FormSetoran";
@@ -114,9 +115,10 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
   const [daftarSantri, setDaftarSantri] = useState<SantriRingkas[]>([]);
   const [setoran, setSetoran] = useState<SetoranHifzh[]>([]);
   const [cariRiwayat, setCariRiwayat] = useState("");
-  const [sumber, setSumber] = useState<SumberData>("contoh");
+  const modeContoh = !supabaseTerhubung();
+  const [sumber, setSumber] = useState<SumberData>(modeContoh ? "contoh" : "supabase");
   const [memuat, setMemuat] = useState(true);
-  const [penggunaMasuk, setPenggunaMasuk] = useState(PENGGUNA_MASUK_CONTOH);
+  const [penggunaMasuk, setPenggunaMasuk] = useState(modeContoh ? PENGGUNA_MASUK_CONTOH : { nama: "", labelPeran: "" });
   const [peranMasuk, setPeranMasuk] = useState<Peran | null>(null);
   const [semuaPeranMasuk, setSemuaPeranMasuk] = useState<Peran[]>([]);
   const [idMasuk, setIdMasuk] = useState<string | null>(null);
@@ -144,25 +146,28 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
     Promise.all([ambilDaftarSantri(), ambilSetoranTerakhir(10)])
       .then(async ([hasilSantri, hasilSetoran]) => {
         if (batal) return;
-        setDaftarSantri(hasilSantri.data);
-        setSetoran(hasilSetoran.data);
         const dariSupabase =
           hasilSantri.sumber === "supabase" &&
           hasilSetoran.sumber === "supabase";
-        setSumber(dariSupabase ? "supabase" : "contoh");
-        if (dariSupabase) {
-          // Paraf penyimak = profil pengguna yang login (mode Supabase).
-          const profil = await ambilProfilLogin();
-          if (!batal && profil) {
-            setPenggunaMasuk({
-              nama: profil.nama,
-              labelPeran: LABEL_PERAN[profil.peran],
-            });
-            setPeranMasuk(profil.peran);
-            setSemuaPeranMasuk(profil.semuaPeran);
-            setIdMasuk(profil.id);
-          }
+        if (!modeContoh && !dariSupabase) {
+          throw new Error("Sumber data Hifzh belum terverifikasi.");
         }
+        if (dariSupabase) {
+          // Jangan buka formulir atau tab admin berdasarkan paraf contoh.
+          const profil = await ambilProfilLogin();
+          if (batal) return;
+          if (!profil) throw new Error("Profil penyimak belum dapat diperiksa.");
+          setPenggunaMasuk({
+            nama: profil.nama,
+            labelPeran: LABEL_PERAN[profil.peran],
+          });
+          setPeranMasuk(profil.peran);
+          setSemuaPeranMasuk(profil.semuaPeran);
+          setIdMasuk(profil.id);
+        }
+        setDaftarSantri(hasilSantri.data);
+        setSetoran(hasilSetoran.data);
+        setSumber(dariSupabase ? "supabase" : "contoh");
       })
       .catch(() => {
         if (!batal) {
@@ -179,7 +184,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
     return () => {
       batal = true;
     };
-  }, []);
+  }, [modeContoh]);
 
   /* Mode pantauan admin: hanya pada mode Supabase dan peran admin
      terkonfirmasi dari profil login — formulir setoran & ujian
@@ -333,6 +338,7 @@ export default function IsiHalamanHifzh({ tab }: { tab: TabHifzh }) {
         </button>
       </section>
     );
+  if (memuat) return <PenandaMuat teks="Memuat Hifzh…" />;
   const kataCari = cariRiwayat.trim().toLocaleLowerCase("id-ID");
   const setoranTampil = setoran.filter((s) =>
     `${s.santriNama} ${formatRentangSurat(s)} ${s.jenis}`

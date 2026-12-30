@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import BerandaMonitoring from "@/components/BerandaMonitoring";
 import KartuGalat from "@/components/KartuGalat";
+import { PenandaMuat } from "@/components/Muat";
 import { PESAN_GALAT_SESI } from "@/lib/jaringan";
 import {
   ambilDaftarSantri,
@@ -67,6 +68,7 @@ export default function HalamanBeranda() {
   const ulangi = () => setPercobaan((n) => n + 1);
 
   if (galatProfil) return <KartuGalat pesan={PESAN_GALAT_SESI} onCobaLagi={() => setUlangProfil(n => n + 1)} />;
+  if (memuatProfil) return <PenandaMuat teks="Memuat beranda…" />;
   return (
     <BerandaMonitoring
       profil={identitas}
