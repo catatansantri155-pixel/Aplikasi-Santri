@@ -1,4 +1,6 @@
 "use client";
+import { baca, hapus, perubahan, pulihkan } from "@/lib/draf-absensi";
+import { useDrafAbsensi } from "@/lib/use-draf-absensi";
 import TombolLaporan from "@/components/TombolLaporan";
 import { sesiOlahragaLaporan, hadirOlahragaLaporan } from "@/lib/laporan-bagian";
 import { labelPeriodeLaporan } from "@/lib/laporan-unduh";
@@ -154,7 +156,10 @@ function IsiHalamanOlahraga() {
       setProfil(profilHasil.data);
       setSemuaSantri(santriHasil.data);
       setDaftarSesi(sesiHasil.data);
-      setSesiId(sesiHasil.data[0]?.id ?? null);
+      const d = baca(profilHasil.data.id, "olahraga");
+      if (d && sesiHasil.data.some(s => s.id === d.kunci)) {
+        setSesiId(d.kunci);
+      } else setSesiId(sesiHasil.data[0]?.id ?? null);
       setSumberContoh(
         profilHasil.sumberContoh ||
           santriHasil.sumberContoh ||
@@ -171,9 +176,29 @@ function IsiHalamanOlahraga() {
     void muatAwal();
   }, [muatAwal]);
 
+  const [filterPeriode, setFilterPeriode] =
+    useState<NilaiFilter>(SEMUA_PERIODE);
+  const akun = profil?.id ?? "";
+  const [asal, setAsal] = useState<Record<string, StatusKehadiran>>({});
+  const [siap, setSiap] = useState<string | null>(null);
+  const beda = perubahan(pilihan, asal);
+  const jumlahBerubah = Object.keys(beda).length;
+  useEffect(() => {
+    if (sesiId && siap === sesiId && !jumlahBerubah && !memuatKehadiran) {
+      hapus(akun, "olahraga", sesiId);
+    }
+  }, [akun, sesiId, siap, jumlahBerubah, memuatKehadiran]);
+  const { posisi, pesan: pesanDraf } = useDrafAbsensi(akun,
+    sesiId && siap === sesiId && jumlahBerubah ? {
+      halaman: "olahraga", kunci: sesiId, pilihan: beda,
+      asal: Object.fromEntries(Object.entries(asal).filter(([id]) => id in beda)),
+      kelas: filterKelas, periode: filterPeriode, batas: batasSesi,
+    } : null);
+
   /* Kehadiran tersimpan untuk sesi terpilih → isi awal formulir. */
   const muatKehadiran = useCallback(async (id: string) => {
     const generasi = ++generasiKehadiran.current;
+    setSiap(null);
     setMemuatKehadiran(true);
     setGalatKehadiran("");
     try {
@@ -181,7 +206,18 @@ function IsiHalamanOlahraga() {
       if (generasi !== generasiKehadiran.current) return;
       const awal: Record<string, StatusKehadiran> = {};
       for (const b of hasil.data) awal[b.santriId] = b.status;
-      setPilihan(awal);
+      setAsal(awal);
+      const d = baca(akun, "olahraga", id);
+      const lanjut = d && profil && (sumberContoh || bolehInputSemuaPeran(profil.semuaPeran, "olahraga"))
+        ? pulihkan(d, awal, new Set(semuaSantri.map(s => s.id))) : {};
+      if (d && Object.keys(lanjut).length) {
+        setFilterKelas(d.kelas);
+        setFilterPeriode(d.periode ?? SEMUA_PERIODE);
+        setBatasSesi(d.batas ?? 10);
+        posisi.current = d.y;
+      } else if (d) hapus(akun, "olahraga", id);
+      setPilihan({ ...awal, ...lanjut });
+      setSiap(id);
     } catch (e) {
       if (generasi === generasiKehadiran.current) {
         setPilihan({});
@@ -190,7 +226,7 @@ function IsiHalamanOlahraga() {
     } finally {
       if (generasi === generasiKehadiran.current) setMemuatKehadiran(false);
     }
-  }, []);
+  }, [akun, posisi, profil, semuaSantri, sumberContoh]);
 
   useEffect(() => {
     setPilihan({});
@@ -211,8 +247,6 @@ function IsiHalamanOlahraga() {
   /* Daftar sesi selalu urut tanggal terbaru dulu (audit Fase 3),
      apa pun urutan dari lapisan data; yang dirender dibatasi
      batasSesi dan diperluas lewat tombol "Muat lebih banyak". */
-  const [filterPeriode, setFilterPeriode] =
-    useState<NilaiFilter>(SEMUA_PERIODE);
   const sesiTerurut = useMemo(
     () =>
       [...daftarSesi]
@@ -332,6 +366,8 @@ function IsiHalamanOlahraga() {
     setPesanSesi(null);
     try {
       await hapusSesiOlahraga(sesiTerpilih.id);
+      hapus(akun, "olahraga", sesiTerpilih.id);
+      setSiap(null);
       setEditSesiTerbuka(false);
       setPesanSesi(
         `Sesi "${sesiTerpilih.kegiatan}" (${formatTanggalPanjang(sesiTerpilih.tanggal)}) dihapus beserta kehadirannya.`,
@@ -353,19 +389,22 @@ function IsiHalamanOlahraga() {
       setPesanSimpan("Pilih dulu sesi olahraganya.");
       return;
     }
-    const entri = Object.entries(pilihan).map(([santriId, status]) => ({
+    const entri = Object.entries(beda).map(([santriId, status]) => ({
       santriId,
       status,
     }));
     if (entri.length === 0) {
       setPesanSimpan(
-        "Belum ada santri yang diberi status. Ketuk H/S/I/A/T dulu.",
+        "Belum ada perubahan status untuk disimpan.",
       );
       return;
     }
     setSedangMenyimpan(true);
     try {
       const hasil = await simpanKehadiranSesi(sesiTerpilih.id, entri);
+      hapus(akun, "olahraga", sesiTerpilih.id);
+      setSiap(null);
+      setAsal(pilihan);
       setPesanSimpan(
         `Tersimpan: kehadiran ${hasil.data.tersimpan} santri untuk sesi ${formatTanggalPanjang(sesiTerpilih.tanggal)}.` +
           (hasil.data.dilewatiAnakSendiri > 0
@@ -789,20 +828,21 @@ function IsiHalamanOlahraga() {
                   type="button"
                   className="tombol"
                   onClick={tanganiSimpan}
-                  disabled={sedangMenyimpan || jumlahTerisi === 0 || memuatKehadiran || !!galatKehadiran}
+                  disabled={sedangMenyimpan || jumlahBerubah === 0 || memuatKehadiran || !!galatKehadiran}
                 >
                   {sedangMenyimpan && <Putaran />} {sedangMenyimpan
                     ? "Menyimpan…"
-                    : `Simpan kehadiran · ${jumlahTerisi} terisi`}
+                    : `Simpan kehadiran · ${jumlahBerubah} perubahan`}
                 </button>
               </div>
               <p className="catatan-kaki" style={{ marginTop: 8 }}>
                 {filterKelas === "semua"
-                  ? "Tombol Simpan mengirim semua status yang terisi pada sesi ini."
-                  : `Tombol Simpan mengirim semua status yang terisi pada sesi ini (${jumlahTerisi} santri), termasuk santri di luar filter kelas yang sedang tampil — filter hanya membatasi tampilan, bukan cakupan simpan.`}
+                  ? "Tombol Simpan mengirim perubahan status pada sesi ini."
+                  : `Tombol Simpan mengirim perubahan status pada sesi ini (${jumlahBerubah} santri), termasuk santri di luar filter kelas yang sedang tampil — filter hanya membatasi tampilan, bukan cakupan simpan.`}
               </p>
             </>
           )}
+          {pesanDraf && <p className="catatan-kaki" role="status">{pesanDraf}</p>}
           {pesanSimpan && (
             <p className="catatan-kaki" role="status" style={{ marginTop: 10 }}>
               {pesanSimpan}

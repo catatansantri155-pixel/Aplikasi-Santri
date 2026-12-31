@@ -63,6 +63,7 @@ async function context(browser, role, width, theme) {
     else if(u.pathname.startsWith("/auth/v1/")) data=session;
     else if(table==="profiles"){await new Promise(x=>setTimeout(x,220));data=[{id:uid,nama:"Akun QA",peran:role,peran_tambahan:[]}];}
     else if(table==="santri"){await new Promise(x=>setTimeout(x,240));data=[pupil];}
+    else if(table==="olahraga_sesi" && method==="GET") data=[{id:detail,tanggal:"2026-12-31",kegiatan:"Lari QA",pengisi_id:uid}];
     else if(table==="kelas") data=[klass];
     else if(table==="pengajar_kelas") data=[{profile_id:uid,kelas_id:kid,peran:role}];
     else if(table==="hifzh_setoran"){await new Promise(x=>setTimeout(x,280));data=[];}
@@ -105,6 +106,26 @@ async function visit(p,path,role) {
          await noFlash(p,"navigasi client ke Hifzh");
          assert.equal(await p.getByRole("form",{name:"Form setoran hafalan"}).count(),1);
          count++;
+       }
+       if(role.startsWith("pengajar_") || role==="musyrif"){
+         const path=role==="musyrif"?"/olahraga":"/kehadiran";
+         await p.goto(base.origin+path,{waitUntil:"domcontentloaded"});
+         const status=p.locator(".pil-status--telat").first();
+         await status.waitFor({state:"attached",timeout:15000});
+         await status.evaluate(button=>button.click());
+         await p.getByText(/Draf tersimpan otomatis/).first().waitFor({state:"attached"});
+         const y=await p.evaluate(()=>{ window.scrollTo({top:320,behavior:"instant"});return window.scrollY; });
+         assert.ok(y>0,role+" harus dapat digulir");
+         await p.waitForTimeout(350);
+         await p.close();
+         const q=await c.newPage();
+         await q.addInitScript(()=>{const now=Date.now.bind(Date); Date.now=()=>now()+16*60000;});
+         await q.goto(base.origin+"/",{waitUntil:"domcontentloaded"});
+         await q.waitForURL(url=>url.pathname.replace(/\/$/,"")===path,{timeout:15000});
+         await q.locator('.pil-status--telat[aria-pressed="true"]').first().waitFor({state:"attached",timeout:15000});
+         await q.waitForTimeout(350);
+         assert.ok(Math.abs(await q.evaluate(()=>window.scrollY)-y)<5,role+" posisi gulir");
+         console.log("PASS pulih setelah 16 menit simulasi",role,path,y);
        }
        assert.deepEqual(errors,[],role+" pageerror");
      }finally{await c.close();}

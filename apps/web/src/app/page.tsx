@@ -1,5 +1,7 @@
 "use client";
 
+import { tujuan } from "@/lib/draf-absensi";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import BerandaMonitoring from "@/components/BerandaMonitoring";
 import KartuGalat from "@/components/KartuGalat";
@@ -17,7 +19,10 @@ import { periksaProfilLogin, type ProfilLogin } from "@/lib/sesi";
  * Wali membuka data pribadi anak melalui modul Santri atau navigasi bawah.
  * Detail setoran, kehadiran, catatan, dan riwayat lainnya tetap di modul asal.
  */
+let sudahDiperiksa = false;
+
 export default function HalamanBeranda() {
+  const router = useRouter();
   const modeContoh = !supabaseTerhubung();
   const [profil, setProfil] = useState<ProfilLogin | null>(null);
   const [memuatProfil, setMemuatProfil] = useState(!modeContoh);
@@ -34,10 +39,18 @@ export default function HalamanBeranda() {
     setMemuatProfil(!modeContoh);
     setGalatProfil(false);
     periksaProfilLogin()
-      .then((r) => { if (aktif) { setProfil(r.profil); setGalatProfil(r.status === "gagal"); } })
+      .then((r) => { if (aktif) { setProfil(r.profil);
+        if (!sudahDiperiksa && (r.profil || modeContoh)) {
+          sudahDiperiksa = true;
+          const awal = window.performance.getEntriesByType("navigation")[0]?.name;
+          const path = awal && new URL(awal).pathname;
+          const lanjut = tujuan(r.profil?.id ?? "profil-contoh-admin");
+          if (lanjut && (path === "/" || path === "/login")) router.replace(lanjut);
+        }
+        setGalatProfil(r.status === "gagal"); } })
       .finally(() => { if (aktif) setMemuatProfil(false); });
     return () => { aktif = false; };
-  }, [modeContoh, ulangProfil]);
+  }, [modeContoh, ulangProfil, router]);
 
   useEffect(() => {
     if (!mulaiCari || (!modeContoh && !profil)) return;
