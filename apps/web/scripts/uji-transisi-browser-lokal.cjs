@@ -98,6 +98,24 @@ async function visit(p,path,role) {
        const p=await c.newPage();
        const errors=[];p.on("pageerror",e=>errors.push(String(e)));
        for(const path of paths){await visit(p,path,role);count++;}
+       await visit(p,"/lainnya",role);
+       await p.locator("[data-kisi-fitur] a").first().waitFor({state:"visible"});
+       for(const width of [320,390,1280]){
+         await p.setViewportSize({width,height:844});
+         const valid=await p.evaluate(()=>Array.from(document.querySelectorAll("[data-kisi-fitur]")).every(grid=>{
+           if(getComputedStyle(grid).gridTemplateColumns.split(" ").length!==4) return false;
+           return Array.from(grid.querySelectorAll("a")).every(link=>{
+             const style=getComputedStyle(link);
+             const icon=link.querySelector("img").getBoundingClientRect();
+             const label=link.querySelector("strong").getBoundingClientRect();
+             return style.backgroundColor==="rgba(0, 0, 0, 0)" && style.borderTopWidth==="0px" &&
+               style.boxShadow==="none" && !link.querySelector("svg") && label.top>=icon.bottom &&
+               Math.abs(label.left+label.width/2-icon.left-icon.width/2)<2 && link.scrollWidth<=link.clientWidth+1;
+           });
+         }));
+         assert.ok(valid,role+" ikon Lainnya "+width);
+       }
+       await p.setViewportSize({width:390,height:844});
        if(role==="pengajar_hifzh"){
          await visit(p,"/",role);
          await p.locator(".nav-bawah a[href='/hifzh']").click();
