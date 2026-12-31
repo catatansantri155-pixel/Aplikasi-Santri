@@ -79,7 +79,7 @@ export default function Lainnya() {
       {hasil.filter(k=>k.items.length>0).map((k) => (
         <section className="fitur-kelompok" key={k.judul}>
           <h2>{k.judul}</h2>
-          <div className={ui.kisiFitur} data-kisi-fitur="">
+          <div className={`fitur-bulat-kisi ${ui.kisiFitur}`} data-kisi-fitur="">
             {k.items.map((f) => (
               <Link className={ui.tautanFitur} key={f.href} href={f.href} onClick={() => {
                 const pemilik = peranPemilikModul(semuaPeran, peran, f.akses as KunciModul);
