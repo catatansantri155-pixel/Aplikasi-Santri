@@ -305,3 +305,11 @@
    display:none;
  }
 }
+
+/* Baris input nilai kelas mengikuti daftar kehadiran. */
+.nilaiKelasDaftar { display:grid; margin:8px 0; }
+.nilaiKelasBaris { display:grid; grid-template-columns:minmax(0,1fr) minmax(64px,88px); align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid var(--garis); }
+.nilaiKelasIdentitas { display:flex; align-items:center; gap:9px; min-width:0; }
+.nilaiKelasIdentitas > div { min-width:0; overflow-wrap:anywhere; }
+.nilaiKelasBaris > input { width:100%; min-width:0; box-sizing:border-box; text-align:center; min-height:44px; background:var(--masukan); color:var(--teks); border:1px solid var(--garis); border-radius:8px; font-size:16px; }
+.nilaiKelasBaris > input:focus { outline:2px solid var(--teks-redup); outline-offset:1px; }
