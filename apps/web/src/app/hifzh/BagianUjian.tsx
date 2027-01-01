@@ -291,7 +291,7 @@ export default function BagianUjian({
       )}
       <label className="formulir" style={{ ...gayaLabel, maxWidth: 420, marginBottom: 12 }}>
         Santri yang Diuji
-        <PilihCari ariaLabel="Santri yang diuji" disabled={mengirim} nilai={santriId} onUbah={setSantriId} placeholder={daftarSantri.length===0?"Belum ada santri":"Ketik nama santri…"} opsi={[{nilai:"",label:daftarSantri.length===0?"Belum ada santri":"Pilih santri…"},...daftarSantri.map(s=>({nilai:s.id,label:s.nama+(s.kelasTingkat?` — Kelas ${s.kelasTingkat}`:"")}))]} />
+        <PilihCari ariaLabel="Santri yang diuji" disabled={mengirim} nilai={santriId} onUbah={(v)=>{setSantriId(v);setJuz("");setSetoran([{ ...SETORAN_KOSONG }]);setPesan(null);}} placeholder={daftarSantri.length===0?"Belum ada santri":"Ketik nama santri…"} opsi={[{nilai:"",label:daftarSantri.length===0?"Belum ada santri":"Pilih santri…"},...daftarSantri.map(s=>({nilai:s.id,label:s.nama+(s.kelasTingkat?` — Kelas ${s.kelasTingkat}`:"")}))]} />
       </label>
 
       <details className={styles.help}>
@@ -469,6 +469,7 @@ export default function BagianUjian({
           )}
         </p>
 
+        {ralat && <p role="alert" className="pesan-galat">{ralat}</p>}
         {barisJuzIni && (
           <p style={{ ...gayaPetunjuk, margin: 0 }} aria-live="polite">
             Baris Juz {barisJuzIni.juz} sudah ada untuk santri ini: halaman{" "}
@@ -479,6 +480,7 @@ export default function BagianUjian({
           </p>
         )}
 
+        <p className={styles.meta}>Tekan SIMPAN untuk mencatat hasil juz ini. Setelah berhasil, Anda dapat mengisi juz berikutnya.</p>
         <button
           type="submit"
           className="tombol"
@@ -490,8 +492,8 @@ export default function BagianUjian({
           {mengirim
             ? "Menyimpan…"
             : barisJuzIni
-              ? `Perbarui Juz ${barisJuzIni.juz}`
-              : "Tambah Baris Juz"}
+              ? `SIMPAN Perubahan Juz ${barisJuzIni.juz}`
+              : "SIMPAN HASIL UJIAN"}
         </button>
       </form>}
     </div>
