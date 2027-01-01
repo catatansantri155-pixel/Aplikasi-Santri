@@ -18,6 +18,7 @@ const user = { id: uid, aud: "authenticated", role: "authenticated", email: "qa-
 const token = [{ alg: "HS256", typ: "JWT" }, { sub: uid, role: "authenticated", aud: "authenticated", exp: Math.floor(Date.now()/1000)+3600 }].map(x=>Buffer.from(JSON.stringify(x)).toString("base64url")).join(".")+".dummy";
 const session = { access_token: token, refresh_token: "qa-frame-invalid", expires_in: 3600, expires_at: Math.floor(Date.now()/1000)+3600, token_type: "bearer", user };
 const klass = { id: kid, tingkat: 1, nama: "Kelas QA" };
+const pupil2Id = "00000000-0000-4000-8000-000000000052";
 const pupil = { id: sid, nama: "Santri QA", nama_ayah_wali: "Wali QA", kelas_id: kid, kelas: klass, nis: "QA-001", status_aktif: true };
 const routes = {
   admin: ["/","/santri","/santri/"+sid,"/kehadiran","/hifzh","/hifzh?tab=riwayat","/hifzh?tab=ujian","/diniyyah","/ekstrakurikuler","/catatan","/olahraga","/kalender","/kesehatan","/perizinan","/perizinan/"+detail,"/keuangan","/keuangan/"+detail,"/laporan","/laporan?tab=tabel","/laporan?tab=unduh","/rekap","/grafik","/admin","/akun","/notifikasi","/informasi","/informasi/"+detail,"/banner","/lainnya","/menu"],
@@ -51,19 +52,29 @@ async function context(browser, role, width, theme) {
     requestAnimationFrame(check);
   },{theme});
   if(role) await c.addCookies([{name:"sb-stage4-qa-auth-token",value:"base64-"+Buffer.from(JSON.stringify(session)).toString("base64url"),domain:base.hostname,path:"/"}]);
+  const nilaiDummy = [];
   await c.route("**/*",async r=>{
     const req=r.request(),u=new URL(req.url()),method=req.method();
     if(u.origin===base.origin) return r.continue();
     if(u.origin!==fake) return r.abort();
-    const headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-expose-headers":"content-range","cache-control":"no-store"};
+    const headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"GET,POST,PATCH,OPTIONS","access-control-expose-headers":"content-range","cache-control":"no-store"};
     if(method==="OPTIONS") return r.fulfill({status:204,headers});
     const table=u.pathname.split("/").pop(),single=req.headers().accept?.includes("vnd.pgrst.object");
     let data=[],status=200;
     if(u.pathname==="/auth/v1/user"){await new Promise(x=>setTimeout(x,120));data=user;}
     else if(u.pathname.startsWith("/auth/v1/")) data=session;
     else if(table==="profiles"){await new Promise(x=>setTimeout(x,220));data=[{id:uid,nama:"Akun QA",peran:role,peran_tambahan:[]}];}
-    else if(table==="santri"){await new Promise(x=>setTimeout(x,240));data=[pupil];}
+    else if(table==="santri"){await new Promise(x=>setTimeout(x,240));data=role==="pengajar_diniyyah" && !single ? [pupil,{...pupil,id:pupil2Id,nama:"Santri QA Dua",nis:"QA-002"}] : [pupil];}
     else if(table==="olahraga_sesi" && method==="GET") data=[{id:detail,tanggal:"2026-12-31",kegiatan:"Lari QA",pengisi_id:uid}];
+    else if(table==="semester") data=[{id:detail,nama:"Semester QA",jenis:"genap",tahun_ajaran:"2026/2027",tanggal_mulai:"2026-12-01",tanggal_selesai:"2027-06-30"}];
+    else if(["diniyyah_nilai_harian","diniyyah_ujian","hifzh_ujian"].includes(table)){
+      if(method==="POST" || method==="PATCH"){
+        const n=req.postDataJSON();
+        const baris={...n,id:detail,pengisi:{nama:"Akun QA"},semester:{jenis:"genap",nama:"Semester QA"},hasil:"M"};
+        nilaiDummy.push({table,baris});
+        data=[baris];
+      } else data=nilaiDummy.filter(n=>n.table===table && (!u.searchParams.get("santri_id") || u.searchParams.get("santri_id")==="eq."+n.baris.santri_id)).map(n=>n.baris);
+    }
     else if(table==="kelas") data=[klass];
     else if(table==="pengajar_kelas") data=[{profile_id:uid,kelas_id:kid,peran:role}];
     else if(table==="hifzh_setoran"){await new Promise(x=>setTimeout(x,280));data=[];}
@@ -124,6 +135,35 @@ async function visit(p,path,role) {
          await noFlash(p,"navigasi client ke Hifzh");
          assert.equal(await p.getByRole("form",{name:"Form setoran hafalan"}).count(),1);
          count++;
+       }
+       if(role==="pengajar_diniyyah"){
+         for(const [path,table] of [["/diniyyah","diniyyah_nilai_harian"],["/diniyyah?tab=ujian","diniyyah_ujian"]]){
+           await p.goto(base.origin+path,{waitUntil:"domcontentloaded"});
+           const nilai=p.getByRole("spinbutton",{name:"Nilai Santri QA",exact:true});
+           await nilai.fill("0");
+           await p.getByRole("spinbutton",{name:"Nilai Santri QA Dua",exact:true}).fill("87");
+           const reqs=[];
+           const listener=r=>{if(r.method()==="POST"&&r.url().includes("/"+table+"?"))reqs.push(r.postDataJSON());};
+           p.on("request",listener);
+           await p.getByRole("button",{name:"SIMPAN 2 NILAI"}).click();
+           await p.getByText("2 nilai tersimpan.",{exact:true}).waitFor();
+           assert.deepEqual(reqs.map(v=>[v.santri_id,v.nilai]).sort(),[[sid,0],[pupil2Id,87]].sort());
+           p.off("request",listener);
+           assert.equal(await nilai.inputValue(),"0");
+           assert.equal(await p.getByRole("spinbutton",{name:"Nilai Santri QA Dua",exact:true}).inputValue(),"87");
+           console.log("PASS simpan nilai dua santri satu layar",table);
+         }
+       }
+       if(role==="pengajar_hifzh"){
+         await p.goto(base.origin+"/hifzh?tab=ujian",{waitUntil:"domcontentloaded"});
+         await p.getByRole("combobox",{name:"Santri yang diuji"}).click();
+         await p.getByRole("option",{name:/Santri QA/}).click();
+         await p.getByLabel("Juz",{exact:true}).fill("1");
+         await p.getByLabel("Halaman awal",{exact:true}).fill("1");
+         await p.getByLabel("Halaman akhir",{exact:true}).fill("2");
+         await p.getByRole("button",{name:"SIMPAN HASIL UJIAN"}).click();
+         await p.getByText("Baris Juz 1 tersimpan ke database.",{exact:true}).waitFor();
+         console.log("PASS tombol SIMPAN Hifzh");
        }
        if(role.startsWith("pengajar_") || role==="musyrif"){
          const path=role==="musyrif"?"/olahraga":"/kehadiran";
