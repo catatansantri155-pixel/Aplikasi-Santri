@@ -98,13 +98,7 @@
 .menuSearch label { flex:1; display:grid; gap:5px; }
 :global(.kerangka[data-halaman=lainnya] .konten) .menu :global(.fitur-kelompok) { margin:0 0 6px; }
 :global(.kerangka[data-halaman=lainnya] .konten) .menu :global(.fitur-kelompok h2) { margin:8px 0; font-size:var(--ui-size-section); font-weight:600; }
-:global(.kerangka[data-halaman=lainnya] .konten) .menu :global(.fitur-bulat-kisi) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-:global(.kerangka[data-halaman=lainnya] .konten) .menu :global(.fitur-bulat) { display:flex; align-items:center; justify-content:flex-start; flex-direction:row; text-align:left; gap:7px; min-height:76px; background:var(--ui-card-fill); border:1px solid var(--ui-card-border); border-radius:var(--ui-radius-card); padding:9px 7px; color:var(--teks); }
-:global(.kerangka[data-halaman=lainnya] .konten) .menu :global(.fitur-bulat > span) { width:42px; flex:none; }
-:global(.kerangka[data-halaman=lainnya] .konten) .menu :global(.fitur-bulat strong) { flex:1; font-size:var(--ui-size-control); font-weight:500; line-height:1.35; }
-.menu :global(.fitur-bulat svg) { flex:none; color:var(--teks-redup); }
 @media(max-width:350px) {
- :global(.kerangka[data-halaman=lainnya] .konten) .menu :global(.fitur-bulat-kisi) { grid-template-columns:minmax(0,1fr); }
  .root :global(.informasi-paginasi),.root :global(.izin-paginasi) { grid-template-columns:1fr 1fr; }
  .root :global(.informasi-paginasi) span,.root :global(.izin-paginasi) span { grid-row:1; grid-column:1/-1; }
 }
@@ -116,7 +110,6 @@
  .informasi :global(.info-filter-baris) { grid-template-columns:1fr auto; align-items:end; }
  .informasi :global(.info-filter-baris .filter-periode) { grid-template-columns:repeat(2,minmax(0,1fr)); }
  .banner :global(.izin-form),.banner :global(.pondok-daftar) { grid-template-columns:repeat(2,minmax(0,1fr)); }
- :global(.kerangka[data-halaman=lainnya] .konten) .menu :global(.fitur-bulat-kisi) { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 /* Aksi detail di baris utama; ubah/hapus tetap berdampingan dan urutan DOM sesuai fokus. */
 :global(.kerangka[data-halaman] .konten) .informasi :global(.informasi-kartu .informasi-aksi > a.aksi-ringkas-teks) { flex:1 1 100%; justify-content:space-between; }
@@ -173,20 +166,52 @@
 .banner :global(.izin-tindakan button) { min-width:0; }
 .banner :global(.pondok-kartu .izin-tindakan) { padding-top:9px; border-top:1px solid var(--ui-card-border); }
 .searchResult { color:var(--teks-redup); font-size:var(--ui-size-caption); }
-:global(.kerangka[data-halaman=lainnya] .konten) .menu :global(.fitur-bulat) { gap:6px; padding:9px 8px; min-height:64px; }
-:global(.kerangka[data-halaman=lainnya] .konten) .menu :global(.fitur-bulat > span) { width:36px; }
-:global(.kerangka[data-halaman=lainnya] .konten) .menu :global(.fitur-bulat strong) { overflow-wrap:normal; word-break:normal; }
-.menu :global(.fitur-bulat > svg) { width:13px; }
 @media(max-width:480px) {
  .notifikasi :global(.notifikasi-filter button:last-child span),.informasi :global(.info-refresh span) { display:none; }
 }
-@media(max-width:380px) {
- :global(.kerangka[data-halaman=lainnya] .konten) .menu :global(.fitur-bulat-kisi) { grid-template-columns:minmax(0,1fr); }
-}
-@media(max-width:600px) {
- :global(html[data-teks=besar] .kerangka[data-halaman=lainnya] .konten) .menu :global(.fitur-bulat-kisi) { grid-template-columns:minmax(0,1fr); }
-}
+
+
 @media(min-width:700px) {
  .notifikasi :global(.notifikasi-ringkasan) { grid-template-columns:minmax(0,1fr) auto; }
  :global(.kerangka[data-halaman] .konten) .notifikasi :global(.notifikasi-baca-semua) { width:auto; }
 }
+
+/* Menu Lainnya mengikuti ikon dan label Beranda di semua ukuran layar. */
+.menu .kisiFitur {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 6px;
+  margin-top: 12px;
+}
+.menu .tautanFitur {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 76px;
+  padding: 4px 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--teks);
+  text-decoration: none;
+  text-align: center;
+}
+.menu .tautanFitur img {
+  width: min(56px, 100%);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.menu .tautanFitur strong {
+  max-width: 100%;
+  font-size: clamp(11px, 3.5vw, var(--ui-size-caption));
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.menu .tautanFitur:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.menu .tautanFitur:active img { transform: scale(.96); }

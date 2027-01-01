@@ -79,17 +79,14 @@ export default function Lainnya() {
       {hasil.filter(k=>k.items.length>0).map((k) => (
         <section className="fitur-kelompok" key={k.judul}>
           <h2>{k.judul}</h2>
-          <div className="fitur-bulat-kisi">
+          <div className={`fitur-bulat-kisi ${ui.kisiFitur}`} data-kisi-fitur="">
             {k.items.map((f) => (
-              <Link className="fitur-bulat" key={f.href} href={f.href} onClick={() => {
+              <Link className={ui.tautanFitur} key={f.href} href={f.href} onClick={() => {
                 const pemilik = peranPemilikModul(semuaPeran, peran, f.akses as KunciModul);
                 if (pemilik && pemilik !== peran) aturPeranAktif(pemilik);
               }}>
-                <span>
-                  <Image src={f.gambar} alt="" width={120} height={120} />
-                </span>
+                <Image src={f.gambar} alt="" width={120} height={120} />
                 <strong>{f.label}</strong>
-                <Ikon nama="chevron-kanan" ukuran={15} />
               </Link>
             ))}
           </div>
