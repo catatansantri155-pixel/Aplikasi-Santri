@@ -1,5 +1,6 @@
 "use client";
 import TombolLaporan from "@/components/TombolLaporan";
+import NilaiPerKelas from "./NilaiPerKelas";
 import PilihCari from "@/components/PilihCari";
 import RingkasanNilaiMapel from "@/components/RingkasanNilaiMapel";
 import { nilaiHarianLaporan, nilaiUjianLaporan, ringkasanMapelLaporan } from "@/lib/laporan-bagian";
@@ -111,6 +112,7 @@ const DAFTAR_TAB_DINIYYAH: {
  * untuk admin & pengajar diniyyah.
  */
 export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
+  const [inputPerSantri, setInputPerSantri] = useState(false);
   const [semuaSantri, setSemuaSantri] = useState<Santri[]>([]);
   const [daftarSemester, setDaftarSemester] = useState<SemesterRef[]>([]);
   const [sumberContoh, setSumberContoh] = useState(false);
@@ -667,7 +669,17 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
       </nav>
 
       <div className={styles.panel}>
+        {tab !== "ringkasan" && !pantauanAdmin && (
+          <>
+            <div className="grup-chip" role="group" aria-label="Cara input nilai">
+              <button type="button" className="chip" aria-pressed={!inputPerSantri} onClick={()=>setInputPerSantri(false)}>Per kelas</button>
+              <button type="button" className="chip" aria-pressed={inputPerSantri} onClick={()=>{if(inputPerSantri || window.confirm("Beralih ke input per santri? Pastikan nilai kelas sudah disimpan.")) setInputPerSantri(true);}}>Per santri</button>
+            </div>
+            {!inputPerSantri && <NilaiPerKelas key={tab} tab={tab} santri={semuaSantri} mapel={namaMapelAktif} semester={daftarSemester} semesterAwal={semesterUjianId} tanggalAwal={tanggalHarian} akun={idMasuk} contoh={sumberContoh} admin={semuaPeranMasuk.includes("admin")} />}
+          </>
+        )}
         {/* ------------ Pilih santri & mapel ------------ */}
+        {(tab === "ringkasan" || pantauanAdmin || inputPerSantri) && (
         <section className={`kartu diniyyah-bagian ${styles.card}`}>
           <h2>{tab === "ringkasan" ? "Pilih santri" : "Santri & mata pelajaran"}</h2>
           <div className="formulir" style={{ maxWidth: "100%" }}>
@@ -701,10 +713,10 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
             )}
           </div>
 
-        </section>
+        </section>)}
 
         {/* ------------ Form nilai harian ------------ */}
-        {tab === "harian" && (
+        {tab === "harian" && (pantauanAdmin || inputPerSantri) && (
           <section className={`kartu diniyyah-bagian ${styles.card}`}>
             <h2>Nilai harian</h2>
             <p className={styles.meta}>Satu nilai per tanggal dan mapel. Menyimpan ulang akan memperbarui nilai.</p>
@@ -774,7 +786,7 @@ export default function IsiHalamanDiniyyah({ tab }: { tab: TabDiniyyah }) {
         )}
 
         {/* ------------ Form nilai ujian ------------ */}
-        {tab === "ujian" && (
+        {tab === "ujian" && (pantauanAdmin || inputPerSantri) && (
           <section className={`kartu diniyyah-bagian ${styles.card}`}>
             <h2>Nilai ujian semester</h2>
             <p className={styles.meta}>Nilai per mapel untuk semester gasal atau genap.</p>
