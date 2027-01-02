@@ -667,6 +667,7 @@ export async function simpanBarisUjian(
   masukan: BarisUjianBaru,
   semesterId?: string,
   id?: string,
+  sebelumnya?: BarisUjianHifzh,
 ): Promise<HasilSimpan> {
   await pastikanBukanAnakSendiri(masukan.santriId);
   if (!semesterId) throw new Error("Pilih semester ujian terlebih dahulu.");
@@ -696,7 +697,7 @@ export async function simpanBarisUjian(
     kb: masukan.kb,
     setoran: masukan.setoran ?? [],
   };
-  const q = id
+  let q = id
     ? db
         .from("hifzh_ujian")
         .update(nilai)
@@ -711,10 +712,16 @@ export async function simpanBarisUjian(
           semester_id: semesterId,
           penguji_id: user.id,
         });
+  // Tolak pembaruan bila penguji lain sudah mengubah data yang dimuat.
+  if (id && sebelumnya) {
+    q = q.eq("halaman", sebelumnya.halaman).eq("rg", sebelumnya.rg)
+      .eq("kk", sebelumnya.kk).eq("kb", sebelumnya.kb);
+    if (sebelumnya.setoran) q = q.eq("setoran", JSON.stringify(sebelumnya.setoran));
+  }
   let { data, error }: { data: Record<string, unknown> | null; error: { code?: string; message?: string } | null } = await q
     .select("id,santri_id,semester_id,juz,halaman,rg,kk,kb,hasil,setoran")
     .single();
-  if (error && /setoran/.test(error.message ?? "")) {
+  if (error && !masukan.setoran?.length && /setoran/.test(error.message ?? "")) {
     // Migrasi rincian setoran belum diterapkan: simpan rekapnya saja
     // (total halaman/RG/KK/KB tetap masuk, hasil tetap otomatis).
     const { setoran: _abaikan, ...nilaiLama } = nilai;
