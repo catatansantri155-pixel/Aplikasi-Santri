@@ -118,6 +118,8 @@ export default function BagianUjian({
 
   const [juz, setJuz] = useState("");
   const [setoran, setSetoran] = useState<SetoranIsi[]>([{ ...SETORAN_KOSONG }]);
+  const [kotor, setKotor] = useState(false);
+  const [editIndex, setEditIndex] = useState<number | null>(null);
   const [pesan, setPesan] = useState<string | null>(null);
   const [ralat, setRalat] = useState<string | null>(null);
   const [mengirim, setMengirim] = useState(false);
@@ -156,28 +158,44 @@ export default function BagianUjian({
     };
   }, [santriTerpilih, semesterId, ulang]);
 
-  // Rekap LIVE seluruh setoran satu juz.
-  const rgN = setoran.reduce((j, x) => j + Math.max(0, keAngka(x.rg)), 0);
-  const kkN = setoran.reduce((j, x) => j + Math.max(0, keAngka(x.kk)), 0);
-  const kbN = setoran.reduce((j, x) => j + Math.max(0, keAngka(x.kb)), 0);
-  const halamanN = setoran.reduce((j, x) => {
-    const a = keAngka(x.halamanAwal), b = keAngka(x.halamanAkhir);
-    return j + (a >= 1 && b >= a ? b - a + 1 : 0);
-  }, 0);
-  const ubahSetoran = (i: number, ubah: Partial<SetoranIsi>) =>
-    setSetoran((lama) => lama.map((x, j) => (j === i ? { ...x, ...ubah } : x)));
+  // Rekap selalu mencakup setoran yang sudah ada di database.
+  const juzInput = keAngka(juz);
+  const barisJuzIni = baris.find(b => b.juz === juzInput) ?? null;
+  const riwayat = barisJuzIni?.setoran ?? [];
+  const diganti = editIndex === null ? undefined : riwayat[editIndex];
+  const hitungHalaman = (a: number, b: number) => a >= 1 && b >= a ? b - a + 1 : 0;
+  const rgN = (barisJuzIni?.rg ?? 0) - (diganti?.rg ?? 0) + setoran.reduce((j, x) => j + Math.max(0, keAngka(x.rg)), 0);
+  const kkN = (barisJuzIni?.kk ?? 0) - (diganti?.kk ?? 0) + setoran.reduce((j, x) => j + Math.max(0, keAngka(x.kk)), 0);
+  const kbN = (barisJuzIni?.kb ?? 0) - (diganti?.kb ?? 0) + setoran.reduce((j, x) => j + Math.max(0, keAngka(x.kb)), 0);
+  const halamanN = (barisJuzIni?.halaman ?? 0) - (diganti ? hitungHalaman(diganti.halamanAwal,diganti.halamanAkhir) : 0)
+    + setoran.reduce((j,x) => j + hitungHalaman(keAngka(x.halamanAwal),keAngka(x.halamanAkhir)),0);
+  const ubahSetoran = (i: number, ubah: Partial<SetoranIsi>) => {
+    setKotor(true);
+    setSetoran(lama => lama.map((x,j) => j===i ? {...x,...ubah} : x));
+  };
   const hasilLive = hasilUjian(rgN, kkN, kbN);
   const kbKonversiLive = kbKonversi(rgN, kkN, kbN);
 
-  /* Baris juz yang sedang diketik nomornya, bila SUDAH ada untuk
-     santri terpilih (audit Fase 3): tombol berubah menjadi
-     "Perbarui Juz <n>" dan nilai lama ditampilkan, agar pengajar
-     sadar ia memperbarui — bukan menambah baris baru. */
-  const juzInput = keAngka(juz);
-  const barisJuzIni =
-    juzInput >= 1 && juzInput <= 30
-      ? (baris.find((b) => b.juz === juzInput) ?? null)
-      : null;
+  function mulaiJuz(v: string) {
+    const akhir = baris.find(b => b.juz === keAngka(v))?.setoran?.at(-1)?.halamanAkhir;
+    setJuz(v); setEditIndex(null); setKotor(false);
+    setSetoran([{ ...SETORAN_KOSONG, halamanAwal: akhir ? String(akhir + 1) : "" }]);
+    setRalat(null);
+  }
+
+  async function pindahJuz(v: string) {
+    if (kunciKirim.current || v === juz) return;
+    if (kotor && !(await tanganiKirim())) return;
+    mulaiJuz(v);
+  }
+
+  function mulaiEdit(i: number) {
+    if (mengirim || kotor) return;
+    const x = riwayat[i];
+    if (!x) return;
+    setEditIndex(i); setKotor(false); setPesan(null);
+    setSetoran([{halamanAwal:String(x.halamanAwal),halamanAkhir:String(x.halamanAkhir),rg:String(x.rg),kk:String(x.kk),kb:String(x.kb)}]);
+  }
 
   const ringkasan = useMemo(() => {
     if (baris.length === 0) return null;
@@ -185,31 +203,36 @@ export default function BagianUjian({
     return `${baris.length} juz terisi · total ${totalHalaman} halaman`;
   }, [baris]);
 
-  async function tanganiKirim(e: React.FormEvent) {
-    e.preventDefault();
-    if (kunciKirim.current) return;
+  async function tanganiKirim(e?: React.FormEvent): Promise<boolean> {
+    e?.preventDefault();
+    if (kunciKirim.current || memuat || gagalMuat) return false;
     setRalat(null);
     setPesan(null);
     if (!semesterId) {
       setRalat("Pilih semester terlebih dahulu.");
-      return;
+      return false;
     }
     if (!santriTerpilih) {
       setRalat("Pilih santri dulu sebelum menyimpan baris ujian.");
-      return;
+      return false;
     }
     const juzN = keAngka(juz);
     if (juzN < 1 || juzN > 30) {
       setRalat("Juz harus antara 1 sampai 30.");
-      return;
+      return false;
     }
     for (let i = 0; i < setoran.length; i++) {
       const a = keAngka(setoran[i].halamanAwal), b = keAngka(setoran[i].halamanAkhir);
-      if (a < 1 || b < a) {
+      if (a < 1 || b < a || [setoran[i].halamanAwal,setoran[i].halamanAkhir,setoran[i].rg,setoran[i].kk,setoran[i].kb].some(v=>v.trim()==="" || !Number.isInteger(Number(v)) || Number(v)<0)) {
         setRalat(`Setoran ${i + 1}: isi halaman awal dan halaman akhir (akhir tidak boleh sebelum awal).`);
-        return;
+        return false;
       }
     }
+    const baru = setoran.map((x) => ({
+        halamanAwal: keAngka(x.halamanAwal), halamanAkhir: keAngka(x.halamanAkhir),
+        rg: Math.max(0, keAngka(x.rg)), kk: Math.max(0, keAngka(x.kk)), kb: Math.max(0, keAngka(x.kb)),
+    }));
+    const rincian = editIndex === null ? [...riwayat, ...baru] : riwayat.map((x,i)=>i===editIndex?baru[0]:x);
     const masukan = {
       santriId: santriTerpilih.id,
       juz: juzN,
@@ -217,15 +240,8 @@ export default function BagianUjian({
       rg: rgN,
       kk: kkN,
       kb: kbN,
-      setoran: setoran.map((x) => ({
-        halamanAwal: keAngka(x.halamanAwal),
-        halamanAkhir: keAngka(x.halamanAkhir),
-        rg: Math.max(0, keAngka(x.rg)),
-        kk: Math.max(0, keAngka(x.kk)),
-        kb: Math.max(0, keAngka(x.kb)),
-      })),
+      setoran: rincian,
     };
-    const memperbarui = baris.some((b) => b.juz === juzN);
     kunciKirim.current = true;
     setMengirim(true);
     try {
@@ -233,6 +249,7 @@ export default function BagianUjian({
         masukan,
         semesterId,
         barisJuzIni?.id,
+        barisJuzIni ?? undefined,
       );
       const barisBaru: BarisUjianHifzh = hasilSimpan.data ?? {
         id: `lokal-ujian-${santriTerpilih.id}-${juzN}`,
@@ -241,25 +258,25 @@ export default function BagianUjian({
       };
       setBaris((lama) => {
         // Satu baris per juz per santri (sama dengan UNIQUE di database):
-        // juz yang sama menimpa baris sebelumnya.
+        // rincian dan rekap lengkap untuk juz yang sama disimpan bersama.
         const tanpaJuzIni = lama.filter((b) => b.juz !== juzN);
         return [...tanpaJuzIni, barisBaru].sort((a, b) => a.juz - b.juz);
       });
-      setPesan(
-        hasilSimpan.tersimpanKeDatabase
-          ? `Baris Juz ${juzN} ${memperbarui ? "diperbarui" : "tersimpan"} ke database.`
-          : memperbarui
-            ? `Baris Juz ${juzN} diperbarui pada tabel di halaman ini sebagai CONTOH (belum masuk database).`
-            : `Baris Juz ${juzN} ditambahkan ke tabel di halaman ini sebagai CONTOH (belum masuk database).`,
-      );
-      setJuz("");
-      setSetoran([{ ...SETORAN_KOSONG }]);
+      setPesan(hasilSimpan.tersimpanKeDatabase
+        ? `Setoran ${editIndex === null ? rincian.length : editIndex+1} Juz ${juzN} tersimpan ke database.`
+        : "Setoran tersimpan sebagai CONTOH (belum masuk database).");
+      const akhir = rincian.at(-1)?.halamanAkhir;
+      setSetoran([{ ...SETORAN_KOSONG, halamanAwal: akhir ? String(akhir+1) : "" }]);
+      setEditIndex(null);
+      setKotor(false);
+      return true;
     } catch (err) {
       setRalat(
         err instanceof Error
           ? `Gagal menyimpan: ${err.message}`
           : "Gagal menyimpan baris ujian.",
       );
+      return false;
     } finally {
       kunciKirim.current = false;
       setMengirim(false);
@@ -270,7 +287,7 @@ export default function BagianUjian({
     <div>
       <label className="formulir" style={{ ...gayaLabel, maxWidth: 420, marginBottom: 16 }}>
         Semester ujian
-        <PilihCari ariaLabel="Semester ujian" disabled={mengirim} nilai={semesterId} onUbah={(v)=>{setSemesterId(v);setJuz("");setSetoran([{ ...SETORAN_KOSONG }]);setPesan(null);}} placeholder="Ketik nama semester…" opsi={[{nilai:"",label:"Pilih semester…"},...semesters.map(x=>({nilai:x.id,label:`${x.nama} · ${x.tahunAjaran}`}))]} />
+        <PilihCari ariaLabel="Semester ujian" disabled={mengirim} nilai={semesterId} onUbah={async(v)=>{if(kotor && !(await tanganiKirim())) return;setSemesterId(v);mulaiJuz("");setPesan(null);}} placeholder="Ketik nama semester…" opsi={[{nilai:"",label:"Pilih semester…"},...semesters.map(x=>({nilai:x.id,label:`${x.nama} · ${x.tahunAjaran}`}))]} />
       </label>
       {!semesters.length && (
         <p className="catatan-kaki">
@@ -291,7 +308,7 @@ export default function BagianUjian({
       )}
       <label className="formulir" style={{ ...gayaLabel, maxWidth: 420, marginBottom: 12 }}>
         Santri yang Diuji
-        <PilihCari ariaLabel="Santri yang diuji" disabled={mengirim} nilai={santriId} onUbah={(v)=>{setSantriId(v);setJuz("");setSetoran([{ ...SETORAN_KOSONG }]);setPesan(null);}} placeholder={daftarSantri.length===0?"Belum ada santri":"Ketik nama santri…"} opsi={[{nilai:"",label:daftarSantri.length===0?"Belum ada santri":"Pilih santri…"},...daftarSantri.map(s=>({nilai:s.id,label:s.nama+(s.kelasTingkat?` — Kelas ${s.kelasTingkat}`:"")}))]} />
+        <PilihCari ariaLabel="Santri yang diuji" disabled={mengirim} nilai={santriId} onUbah={async(v)=>{if(kotor && !(await tanganiKirim())) return;setSantriId(v);mulaiJuz("");setPesan(null);}} placeholder={daftarSantri.length===0?"Belum ada santri":"Ketik nama santri…"} opsi={[{nilai:"",label:daftarSantri.length===0?"Belum ada santri":"Pilih santri…"},...daftarSantri.map(s=>({nilai:s.id,label:s.nama+(s.kelasTingkat?` — Kelas ${s.kelasTingkat}`:"")}))]} />
       </label>
 
       <details className={styles.help}>
@@ -341,7 +358,7 @@ export default function BagianUjian({
                     {b.setoran.map((x, i) => (
                       <li key={i} className={styles.examHistoryItem}>
                         <div className={styles.examHistoryHead}>
-                          <strong>Setoran {i + 1}</strong>
+                          <strong>{editIndex === null ? "Setoran "+(riwayat.length+i+1) : "Ubah setoran "+(editIndex+1)}</strong>
                           <span>Hal. {x.halamanAwal}–{x.halamanAkhir}</span>
                         </div>
                         <dl className={styles.examHistoryScores}>
@@ -369,6 +386,7 @@ export default function BagianUjian({
       {santriTerpilih && <form
         onSubmit={tanganiKirim}
         className={`form-ujian ${styles.examForm}`}
+        aria-label="Form ujian per juz"
       >
         <div className={styles.examFormHead}>
           <h3 className={styles.name}>Isi hasil ujian per juz</h3>
@@ -377,8 +395,11 @@ export default function BagianUjian({
         <div className={styles.examFields}>
           <label style={gayaLabel}>
             Juz
-            <input type="number" min={1} max={30} inputMode="numeric" value={juz}
-              onChange={(e) => setJuz(e.target.value)} style={gayaMasukan} required />
+            <select aria-label="Juz" value={juz} disabled={mengirim||memuat||gagalMuat}
+              onChange={e=>void pindahJuz(e.target.value)} style={gayaMasukan} required>
+              <option value="">Pilih juz</option>
+              {Array.from({length:30},(_,i)=><option key={i+1} value={i+1}>Juz {i+1}</option>)}
+            </select>
           </label>
           <div className={styles.examResult} aria-live="polite" aria-atomic="true">
             <div className={styles.examResultHead}>
@@ -389,7 +410,7 @@ export default function BagianUjian({
               </span>
             </div>
             <dl className={styles.examMetrics}>
-              <div><dt>Setoran</dt><dd>{setoran.length}</dd></div>
+              <div><dt>Setoran tersimpan</dt><dd>{riwayat.length}</dd></div>
               <div><dt>Halaman</dt><dd>{halamanN}</dd></div>
               <div><dt>KB konversi</dt><dd>{kbKonversiLive}</dd></div>
               <div><dt>RG</dt><dd>{rgN}</dd></div>
@@ -399,6 +420,16 @@ export default function BagianUjian({
           </div>
         </div>
         <p className={styles.meta}>Halaman akhir menjadi penanda estafet setoran berikutnya.</p>
+        {riwayat.length > 0 && <div className={styles.examHistory}>
+          <h3>Setoran tersimpan · Juz {juz}</h3>
+          <ol className={styles.examHistoryList}>{riwayat.map((x,i)=><li className={styles.examHistoryItem} key={i}>
+            <strong>Setoran {i+1} ✓</strong> · Hal. {x.halamanAwal}–{x.halamanAkhir} · RG {x.rg} · KK {x.kk} · KB {x.kb}
+            <button type="button" disabled={mengirim||kotor||memuat||gagalMuat} className="tombol tombol-kecil tombol-sekunder" onClick={()=>mulaiEdit(i)}>Ubah setoran {i+1}</button>
+          </li>)}</ol>
+        </div>}
+        {barisJuzIni && barisJuzIni.halaman > riwayat.reduce((n,x)=>n+hitungHalaman(x.halamanAwal,x.halamanAkhir),0) &&
+          <p className={styles.meta}>Rekap lama tanpa rincian tetap dihitung.</p>}
+        <fieldset disabled={!juz||mengirim||memuat||gagalMuat} style={{border:0,padding:0,margin:0,minWidth:0}}>
         {setoran.map((x, i) => (
           /* Kartu + baris penilaian persis pola FormSetoran asli
              (kartu-penilaian/baris-penilaian), bukan fieldset baru. */
@@ -435,14 +466,8 @@ export default function BagianUjian({
               onUbah={(v) => ubahSetoran(i, { kb: v })} />
           </div>
         ))}
-        <button type="button" className={`tombol tombol-sekunder ${styles.examAdd}`}
-          onClick={() => setSetoran((lama) => [...lama, {
-            ...SETORAN_KOSONG,
-            halamanAwal: lama.length && keAngka(lama[lama.length - 1].halamanAkhir) >= 1
-              ? String(keAngka(lama[lama.length - 1].halamanAkhir) + 1) : "",
-          }])}>
-          + Tambah setoran
-        </button>
+        </fieldset>
+        {editIndex !== null && <button type="button" className="tombol tombol-sekunder" disabled={mengirim} onClick={()=>mulaiJuz(juz)}>Batal ubah setoran</button>}
 
         {pesan && (
           <p
@@ -470,30 +495,20 @@ export default function BagianUjian({
         </p>
 
         {ralat && <p role="alert" className="pesan-galat">{ralat}</p>}
-        {barisJuzIni && (
-          <p style={{ ...gayaPetunjuk, margin: 0 }} aria-live="polite">
-            Baris Juz {barisJuzIni.juz} sudah ada untuk santri ini: halaman{" "}
-            {barisJuzIni.halaman} · RG {barisJuzIni.rg} · KK {barisJuzIni.kk} ·
-            KB {barisJuzIni.kb} · hasil {barisJuzIni.hasil} (
-            {LABEL_HASIL_UJIAN[barisJuzIni.hasil]}). Menyimpan akan memperbarui
-            baris tersebut.
-          </p>
-        )}
 
-        <p className={styles.meta}>Tekan SIMPAN untuk mencatat hasil juz ini. Setelah berhasil, Anda dapat mengisi juz berikutnya.</p>
+
+        <p className={styles.meta}>Tekan SIMPAN SETORAN setiap kali selesai. Setoran berikutnya siap diisi; saat mengganti juz, isian yang belum disimpan akan disimpan otomatis jika lengkap.</p>
         <button
           type="submit"
           className="tombol"
           disabled={
-            mengirim || memuat || gagalMuat || !santriTerpilih || !semesterId
+            mengirim || memuat || gagalMuat || !santriTerpilih || !semesterId || !juz || !kotor
           }
         >
           {mengirim && <Putaran />}{" "}
           {mengirim
             ? "Menyimpan…"
-            : barisJuzIni
-              ? `SIMPAN Perubahan Juz ${barisJuzIni.juz}`
-              : "SIMPAN HASIL UJIAN"}
+            : editIndex !== null ? "SIMPAN PERUBAHAN SETORAN" : "SIMPAN SETORAN & LANJUT"}
         </button>
       </form>}
     </div>

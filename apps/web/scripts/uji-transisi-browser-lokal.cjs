@@ -53,6 +53,7 @@ async function context(browser, role, width, theme) {
   },{theme});
   if(role) await c.addCookies([{name:"sb-stage4-qa-auth-token",value:"base64-"+Buffer.from(JSON.stringify(session)).toString("base64url"),domain:base.hostname,path:"/"}]);
   const nilaiDummy = [];
+  let gagalSetoran = false;
   await c.route("**/*",async r=>{
     const req=r.request(),u=new URL(req.url()),method=req.method();
     if(u.origin===base.origin) return r.continue();
@@ -71,8 +72,16 @@ async function context(browser, role, width, theme) {
       if(method==="POST" || method==="PATCH"){
         const n=req.postDataJSON();
         const baris={...n,id:detail,pengisi:{nama:"Akun QA"},semester:{jenis:"genap",nama:"Semester QA"},hasil:"M"};
-        nilaiDummy.push({table,baris});
-        data=[baris];
+        if(table==="hifzh_ujian"){
+          const lama=nilaiDummy.find(x=>x.table===table && ("eq."+x.baris.id)===u.searchParams.get("id"));
+          if(method==="PATCH" && !gagalSetoran){gagalSetoran=true;status=503;data={message:"QA: koneksi terputus"};}
+          else {
+            const kb=Number(n.kb)+Math.floor((Number(n.kk)+Math.floor(Number(n.rg)/3))/3);
+            Object.assign(baris,{id:lama?.baris.id ?? detail+"-"+n.juz,santri_id:lama?.baris.santri_id??n.santri_id,semester_id:lama?.baris.semester_id??n.semester_id,hasil:kb===0?"M":kb<=2?"BS":kb<=4?"B":kb<=7?"C":kb<=10?"K":"G"});
+            if(lama) lama.baris=baris;else nilaiDummy.push({table,baris});
+            data=[baris];
+          }
+        }else{nilaiDummy.push({table,baris});data=[baris];}
       } else data=nilaiDummy.filter(n=>n.table===table && (!u.searchParams.get("santri_id") || u.searchParams.get("santri_id")==="eq."+n.baris.santri_id)).map(n=>n.baris);
     }
     else if(table==="kelas") data=[klass];
@@ -158,11 +167,47 @@ async function visit(p,path,role) {
          await p.goto(base.origin+"/hifzh?tab=ujian",{waitUntil:"domcontentloaded"});
          await p.getByRole("combobox",{name:"Santri yang diuji"}).click();
          await p.getByRole("option",{name:/Santri QA/}).click();
-         await p.getByLabel("Juz",{exact:true}).fill("1");
-         await p.getByLabel("Halaman awal",{exact:true}).fill("1");
-         await p.getByLabel("Halaman akhir",{exact:true}).fill("2");
-         await p.getByRole("button",{name:"SIMPAN HASIL UJIAN"}).click();
-         await p.getByText("Baris Juz 1 tersimpan ke database.",{exact:true}).waitFor();
+         const form=p.getByRole("form",{name:"Form ujian per juz"});
+         await form.getByLabel("Juz",{exact:true}).selectOption("1");
+         await form.getByLabel("Halaman awal",{exact:true}).fill("1");
+         await form.getByLabel("Halaman akhir",{exact:true}).fill("2");
+         await form.getByLabel("Jumlah RG · Ragu",{exact:true}).fill("3");
+         await form.getByRole("button",{name:"SIMPAN SETORAN & LANJUT"}).click();
+         await form.getByText("Setoran 1 Juz 1 tersimpan ke database.",{exact:true}).waitFor();
+         // Buka ulang halaman: setoran 1 harus dipulihkan dari REST.
+         await p.reload({waitUntil:"domcontentloaded"});
+         await p.getByRole("combobox",{name:"Santri yang diuji"}).click();
+         await p.getByRole("option",{name:/Santri QA/}).click();
+         await form.getByLabel("Juz",{exact:true}).selectOption("1");
+         assert.equal(await form.getByLabel("Halaman awal",{exact:true}).inputValue(),"3");
+         for(let i=2;i<=5;i++){
+           assert.equal(await form.getByLabel("Halaman awal",{exact:true}).inputValue(),String(i*2-1));
+           await form.getByLabel("Halaman akhir",{exact:true}).fill(String(i*2));
+           await form.getByLabel("Jumlah RG · Ragu",{exact:true}).fill("3");
+           const simpan=form.getByRole("button",{name:"SIMPAN SETORAN & LANJUT"});
+           if(i===2){
+             await simpan.click();
+             await form.getByRole("alert").filter({hasText:"QA: koneksi terputus"}).waitFor();
+             assert.equal(await form.getByLabel("Halaman akhir",{exact:true}).inputValue(),"4");
+           }
+           if(i===5){
+             const req=p.waitForRequest(r=>r.method()==="PATCH" && r.url().includes("/hifzh_ujian?"));
+             await form.getByLabel("Juz",{exact:true}).selectOption("2");
+             const data=(await req).postDataJSON();
+             assert.equal(data.setoran.length,5);
+             assert.equal(data.halaman,10);
+             assert.equal(data.rg,15);
+             assert.deepEqual(data.setoran.map(x=>x.halamanAwal),[1,3,5,7,9]);
+             await form.getByLabel("Juz",{exact:true}).evaluate(e=>new Promise((res,rej)=>{let n=0;const t=setInterval(()=>{if(e.value==="2"){clearInterval(t);res(true)}else if(++n>50){clearInterval(t);rej(Error("Juz belum berpindah"))}},100)}));
+             await form.getByLabel("Juz",{exact:true}).selectOption("1");
+             assert.equal(await form.getByLabel("Halaman awal",{exact:true}).inputValue(),"11");
+             await form.getByText("Setoran 5 ✓",{exact:true}).waitFor();
+           } else {
+             await simpan.click();
+             await form.getByText("Setoran "+i+" Juz 1 tersimpan ke database.",{exact:true}).waitFor();
+           }
+         }
+         console.log("PASS lima setoran tidak tertimpa, buka ulang, gagal simpan, dan pindah juz otomatis");
          console.log("PASS tombol SIMPAN Hifzh");
        }
        if(role.startsWith("pengajar_") || role==="musyrif"){
