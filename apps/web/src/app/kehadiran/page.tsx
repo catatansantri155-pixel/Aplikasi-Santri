@@ -172,6 +172,10 @@ function IsiHalamanKehadiran() {
       pertemuan ini; kosong untuk hifzh. Terisi otomatis dari mapel
       slot atau baris tersimpan, bisa diganti pengajar per pertemuan. */
   const [mapelPilihan, setMapelPilihan] = useState<string>("");
+  /** Topik & ringkasan materi pertemuan ini; boleh kosong, ikut
+      terkirim di notifikasi WhatsApp wali menggantikan tanda strip. */
+  const [topik, setTopik] = useState<string>("");
+  const [ringkasanMateri, setRingkasanMateri] = useState<string>("");
   const [daftarMapel, setDaftarMapel] = useState<string[]>([]);
   const [daftarKegiatan, setDaftarKegiatan] = useState<string[]>([]);
   const [tingkat, setTingkat] = useState<number>(1);
@@ -341,7 +345,7 @@ function IsiHalamanKehadiran() {
   const { posisi, pesan: pesanDraf } = useDrafAbsensi(akun, barisSiap && kotor ? {
     halaman: "kehadiran", kunci: kunciKonteks, pilihan: perubahan(pilihan, asal), asal: {},
     kelas: String(tingkat),
-    akademik: { tanggal, sesi: sesiEfektif, tingkat, jadwalId, mapel: mapelPilihan },
+    akademik: { tanggal, sesi: sesiEfektif, tingkat, jadwalId, mapel: mapelPilihan, topik, ringkasanMateri },
   } : null);
 
   const bersihkanBaris = useCallback(() => {
@@ -350,6 +354,8 @@ function IsiHalamanKehadiran() {
     setBarisTersimpan([]);
     setPilihan({});
     setMapelPilihan("");
+    setTopik("");
+    setRingkasanMateri("");
     setKotor(false);
     setRevisiId("");
     setRevisiStatus("hadir");
@@ -367,6 +373,8 @@ function IsiHalamanKehadiran() {
       const data = barisKonteksKehadiran(hasil.data, tanggal, sesiEfektif, jadwalId, anggotaKelas);
       setBarisTersimpan(data);
       setMapelPilihan(sesiEfektif === "hifzh" ? "" : data.find(b => b.mapel)?.mapel ?? jadwalTerpilih?.mapel ?? "");
+      setTopik(data.find(b => b.topik)?.topik ?? "");
+      setRingkasanMateri(data.find(b => b.ringkasanMateri)?.ringkasanMateri ?? "");
       const awal: Record<string, StatusKehadiran> = {};
       for (const b of data) awal[b.santriId] = b.status;
       const d = baca(akun, "kehadiran", kunciKonteks);
@@ -375,6 +383,8 @@ function IsiHalamanKehadiran() {
         const lanjut = pulihkan(d, awal, anggotaKelas);
         Object.assign(awal, lanjut);
         if (sesiEfektif !== "hifzh" && !data.some(b => b.mapel)) setMapelPilihan(d.akademik.mapel);
+        if (!data.some(b => b.topik) && d.akademik.topik) setTopik(d.akademik.topik);
+        if (!data.some(b => b.ringkasanMateri) && d.akademik.ringkasanMateri) setRingkasanMateri(d.akademik.ringkasanMateri);
         if (Object.keys(lanjut).length || !Object.keys(d.pilihan).length) {
           posisi.current = d.y;
           setKotor(true);
@@ -504,6 +514,8 @@ function IsiHalamanKehadiran() {
         sesiJenis: sesiEfektif,
         jadwalId,
         mapel: sesiEfektif === "hifzh" ? null : mapelPilihan || null,
+        topik: topik.trim() || null,
+        ringkasanMateri: ringkasanMateri.trim() || null,
         entri,
       });
       hapus(akun, "kehadiran", kunciKonteks);
@@ -651,6 +663,30 @@ function IsiHalamanKehadiran() {
         <PilihCari ariaLabel={sesiEfektif === "diniyyah" ? "Mata pelajaran" : "Mata pelajaran / kegiatan"} nilai={barisSiap?mapelPilihan:""} disabled={!barisSiap||sibuk||pantauanAdmin} onUbah={(v)=>{if(!kunciAksi.current&&barisSiap&&v!==mapelPilihan){setMapelPilihan(v);setKotor(true);}}} placeholder={opsiMapel.length===0?"Belum ada daftar tersedia":"Ketik nama pelajaran…"} opsi={[{nilai:"",label:"Belum dipilih"},...opsiMapel.map(nama=>({nilai:nama,label:nama}))]} />
         </label>
         )}
+        <label className={styles.field}>Topik
+        <input
+          type="text"
+          className="masukan"
+          aria-label="Topik"
+          value={barisSiap ? topik : ""}
+          disabled={!barisSiap || sibuk || pantauanAdmin}
+          maxLength={200}
+          placeholder="Tulis topik pertemuan ini… (boleh kosong)"
+          onChange={(e) => { if (!kunciAksi.current && barisSiap) { setTopik(e.target.value); setKotor(true); } }}
+        />
+        </label>
+        <label className={styles.field}>Ringkasan materi
+        <textarea
+          className="masukan"
+          aria-label="Ringkasan materi"
+          value={barisSiap ? ringkasanMateri : ""}
+          disabled={!barisSiap || sibuk || pantauanAdmin}
+          maxLength={1000}
+          rows={3}
+          placeholder="Tulis ringkasan materi pertemuan ini… (boleh kosong)"
+          onChange={(e) => { if (!kunciAksi.current && barisSiap) { setRingkasanMateri(e.target.value); setKotor(true); } }}
+        />
+        </label>
         </div>
       {jadwalSiap && jadwalKelas.length === 0 && (
         <p className="catatan-kaki" style={{ marginTop: -6 }}>

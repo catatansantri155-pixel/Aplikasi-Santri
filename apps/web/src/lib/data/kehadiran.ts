@@ -110,6 +110,10 @@ export interface BarisKehadiran {
   /** Mata pelajaran (diniyyah) / kegiatan (ekstrakurikuler) pertemuan
       ini, dipilih pengajar per pertemuan; null untuk hifzh/data lama. */
   mapel: string | null;
+  /** Topik pertemuan ini, diisi pengajar per pertemuan; null bila kosong/data lama. */
+  topik: string | null;
+  /** Ringkasan materi pertemuan ini; null bila kosong/data lama. */
+  ringkasanMateri: string | null;
   pengisiNama: string | null;
 }
 
@@ -526,6 +530,8 @@ function contohKeBaris(k: KehadiranContoh): BarisKehadiran {
     jamLabel: k.jamLabel,
     status: k.status,
     mapel: k.mapel ?? null,
+    topik: k.topik ?? null,
+    ringkasanMateri: k.ringkasanMateri ?? null,
     pengisiNama: k.pengisiNama,
   };
 }
@@ -538,11 +544,17 @@ interface BarisKehadiranDb {
   jadwal_id: string | null;
   status: StatusKehadiran;
   mapel?: string | null;
+  topik?: string | null;
+  ringkasan_materi?: string | null;
   jadwal: { jam_label: string } | null;
   pengisi: { nama: string } | null;
 }
 
 const PILIHAN_KEHADIRAN =
+  "id, santri_id, tanggal, sesi_jenis, jadwal_id, status, mapel, topik, ringkasan_materi, jadwal:jadwal_id ( jam_label ), pengisi:pengisi_id ( nama )";
+/** Pilihan tanpa kolom topik/ringkasan — cadangan bila migrasi kolom
+    topik kehadiran belum diterapkan (pola kolom mapel). */
+const PILIHAN_KEHADIRAN_TANPA_TOPIK =
   "id, santri_id, tanggal, sesi_jenis, jadwal_id, status, mapel, jadwal:jadwal_id ( jam_label ), pengisi:pengisi_id ( nama )";
 /** Pilihan lama tanpa kolom mapel — cadangan bila migrasi kolom
     mapel kehadiran belum diterapkan (pola peran_tambahan). */
@@ -558,6 +570,10 @@ function kolomMapelBelumAda(error: { code?: string; message: string }): boolean 
   return kolomBelumAda(error, "mapel");
 }
 
+function kolomTopikBelumAda(error: { code?: string; message: string }): boolean {
+  return kolomBelumAda(error, "topik") || kolomBelumAda(error, "ringkasan_materi");
+}
+
 function barisDbKeBaris(b: BarisKehadiranDb): BarisKehadiran {
   return {
     id: b.id,
@@ -568,6 +584,8 @@ function barisDbKeBaris(b: BarisKehadiranDb): BarisKehadiran {
     jamLabel: b.jadwal?.jam_label ?? "-",
     status: b.status,
     mapel: b.mapel ?? null,
+    topik: b.topik ?? null,
+    ringkasanMateri: b.ringkasan_materi ?? null,
     pengisiNama: b.pengisi?.nama ?? null,
   };
 }
@@ -605,6 +623,9 @@ export async function ambilKehadiran(
     return kueri.order("santri_id", { ascending: true });
   };
   let { data, error } = await buatKueri(PILIHAN_KEHADIRAN);
+  if (error && kolomTopikBelumAda(error)) {
+    ({ data, error } = await buatKueri(PILIHAN_KEHADIRAN_TANPA_TOPIK));
+  }
   if (error && kolomMapelBelumAda(error)) {
     ({ data, error } = await buatKueri(PILIHAN_KEHADIRAN_LAMA));
   }
@@ -643,9 +664,23 @@ export async function ambilRiwayatKehadiranSantri(
     else {const {data,error}=await buat(PILIHAN_KEHADIRAN)().limit(60);if(error)throw error;baris=(data??[]) as unknown as BarisKehadiranDb[];}
   } catch (e) {
     const galat = e as { code?: string; message?: string };
-    if (!galat.message || !kolomMapelBelumAda({code: galat.code, message: galat.message})) throw e;
-    if (lengkap) baris=await semuaBaris<BarisKehadiranDb>(buat(PILIHAN_KEHADIRAN_LAMA));
-    else {const {data,error}=await buat(PILIHAN_KEHADIRAN_LAMA)().limit(60);if(error)throw new Error(error.message, { cause: e });baris=(data??[]) as unknown as BarisKehadiranDb[];}
+    if (!galat.message) throw e;
+    const pilihanCadangan = kolomTopikBelumAda({code: galat.code, message: galat.message})
+      ? PILIHAN_KEHADIRAN_TANPA_TOPIK
+      : kolomMapelBelumAda({code: galat.code, message: galat.message})
+        ? PILIHAN_KEHADIRAN_LAMA
+        : null;
+    if (!pilihanCadangan) throw e;
+    try {
+      if (lengkap) baris=await semuaBaris<BarisKehadiranDb>(buat(pilihanCadangan));
+      else {const {data,error}=await buat(pilihanCadangan)().limit(60);if(error)throw error;baris=(data??[]) as unknown as BarisKehadiranDb[];}
+    } catch (e2) {
+      const galat2 = e2 as { code?: string; message?: string };
+      if (!galat2.message || pilihanCadangan !== PILIHAN_KEHADIRAN_TANPA_TOPIK ||
+          !kolomMapelBelumAda({code: galat2.code, message: galat2.message})) throw e2;
+      if (lengkap) baris=await semuaBaris<BarisKehadiranDb>(buat(PILIHAN_KEHADIRAN_LAMA));
+      else {const {data,error}=await buat(PILIHAN_KEHADIRAN_LAMA)().limit(60);if(error)throw new Error(error.message, { cause: e2 });baris=(data??[]) as unknown as BarisKehadiranDb[];}
+    }
   }
   return {
     data: baris.map(barisDbKeBaris),
@@ -727,6 +762,10 @@ export interface PermintaanSimpanKehadiran {
   jadwalId: string | null;
   /** Mata pelajaran/kegiatan pertemuan ini; kosong untuk hifzh. */
   mapel?: string | null;
+  /** Topik pertemuan ini; boleh kosong. */
+  topik?: string | null;
+  /** Ringkasan materi pertemuan ini; boleh kosong. */
+  ringkasanMateri?: string | null;
   entri: EntriKehadiranBaru[];
 }
 
@@ -772,6 +811,8 @@ export async function simpanKehadiranMassal(
         jamLabel: jadwal?.jamLabel ?? "-",
         status: e.status,
         mapel: permintaan.mapel?.trim() ? permintaan.mapel.trim() : null,
+        topik: permintaan.topik?.trim() ? permintaan.topik.trim() : null,
+        ringkasanMateri: permintaan.ringkasanMateri?.trim() ? permintaan.ringkasanMateri.trim() : null,
         pengisiNama: profil.data.nama,
       });
       tersimpan++;
@@ -784,6 +825,8 @@ export async function simpanKehadiranMassal(
 
   const supabase = buatKlienBrowser();
   const mapelBersih = permintaan.mapel?.trim() ? permintaan.mapel.trim() : null;
+  const topikBersih = permintaan.topik?.trim() ? permintaan.topik.trim() : null;
+  const ringkasanBersih = permintaan.ringkasanMateri?.trim() ? permintaan.ringkasanMateri.trim() : null;
   const baris = permintaan.entri.map((e) => ({
     santri_id: e.santriId,
     tanggal: permintaan.tanggal,
@@ -791,14 +834,25 @@ export async function simpanKehadiranMassal(
     jadwal_id: permintaan.jadwalId,
     status: e.status,
     mapel: mapelBersih,
+    topik: topikBersih,
+    ringkasan_materi: ringkasanBersih,
     pengisi_id: profil.data.id,
   }));
   const opsi = { onConflict: "santri_id,tanggal,sesi_jenis,jadwal_id", ignoreDuplicates: true };
   let { data, error } = await supabase.from("kehadiran").upsert(baris, opsi).select("id");
-  if (error && kolomMapelBelumAda(error) && !mapelBersih) {
+  if (error && kolomTopikBelumAda(error) && !topikBersih && !ringkasanBersih) {
+    // Hanya kompatibel bila memang tidak ada topik/ringkasan untuk
+    // disimpan. Jangan membuang isian pengguna secara diam-diam.
+    const barisTanpaTopik = baris.map(({ topik: _topik, ringkasan_materi: _ringkasan, ...sisa }) => sisa);
+    ({ data, error } = await supabase.from("kehadiran").upsert(barisTanpaTopik, opsi).select("id"));
+    if (error && kolomMapelBelumAda(error) && !mapelBersih) {
+      const barisLama = barisTanpaTopik.map(({ mapel: _mapel, ...sisa }) => sisa);
+      ({ data, error } = await supabase.from("kehadiran").upsert(barisLama, opsi).select("id"));
+    }
+  } else if (error && kolomMapelBelumAda(error) && !mapelBersih && !topikBersih && !ringkasanBersih) {
     // Hanya kompatibel bila memang tidak ada mapel untuk disimpan.
     // Jangan membuang mapel pilihan pengguna secara diam-diam.
-    const barisLama = baris.map(({ mapel: _mapel, ...sisa }) => sisa);
+    const barisLama = baris.map(({ mapel: _mapel, topik: _topik, ringkasan_materi: _ringkasan, ...sisa }) => sisa);
     ({ data, error } = await supabase.from("kehadiran").upsert(barisLama, opsi).select("id"));
   }
   if (error) {

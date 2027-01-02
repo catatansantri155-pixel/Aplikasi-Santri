@@ -26,6 +26,10 @@ export interface KehadiranContoh {
   status: StatusKehadiranContoh;
   /** Mata pelajaran/kegiatan pertemuan ini (diniyyah/ekstrakurikuler). */
   mapel?: string | null;
+  /** Topik pertemuan ini; boleh kosong. */
+  topik?: string | null;
+  /** Ringkasan materi pertemuan ini; boleh kosong. */
+  ringkasanMateri?: string | null;
   pengisiNama: string;
 }
 

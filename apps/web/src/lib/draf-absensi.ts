@@ -19,6 +19,8 @@ export type Draf = {
     tingkat: number;
     jadwalId: string | null;
     mapel: string;
+    topik?: string;
+    ringkasanMateri?: string;
   };
 };
 
